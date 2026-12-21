@@ -132,6 +132,8 @@ html[lang="my"] .brand-name { line-height: 34px; }
 .lang button + button { border-left: 1px solid var(--md-outline); }
 .lang button[aria-pressed="true"] { background: var(--md-secondary-container); color: var(--md-on-secondary-container); }
 
+.install-btn { min-height: 40px; padding: 8px 16px 8px 12px; }
+@media (display-mode: standalone) { .install-btn { display: none !important; } }
 main { flex: 1; width: 100%; max-width: 1200px; margin: 0 auto; padding: 24px 16px 40px; }
 
 /* ---------- buttons (M3 common buttons) ---------- */
@@ -364,6 +366,8 @@ footer a { color: var(--md-primary); }
   .nav { order: 3; width: 100%; margin: 0; }
   .nav button { flex: 1; justify-content: center; padding: 8px; }
   .lang { margin-left: auto; }
+  .install-btn { padding: 8px 12px; }
+  .install-btn span { display: none; }
   .hero h1 { font-size: 42px; }
   .hero h1 .en { font-size: 22px; }
   .hero p { font-size: 16px; }

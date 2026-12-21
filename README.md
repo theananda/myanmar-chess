@@ -10,6 +10,7 @@ Myanmar traditional chess in the browser, in Burmese and English.
 - Play the computer (easy, medium, hard) or a friend on the same device
 - Traditional deployment phase: arrange your eight pieces behind the staggered pawns
 - Burmese / English interface switch
+- Installable app (PWA): install from Chrome's address bar or the in-app Install button; works offline after the first visit
 - Piece set drawn in the Material icon style, with Myanmar motifs: a tiered pyatthat king, a parasol general, an elephant with howdah, a plumed horse, a canopied chariot and stupa pawns
 - Material Design 3 interface (baseline colour scheme) with automatic light and dark themes
 
