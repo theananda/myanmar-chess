@@ -35,8 +35,8 @@
   }));
 
   // ---------- piece style ----------
-  const STYLES = ['outlined', 'filled', 'tonal'];
-  let pieceStyle = 'outlined';
+  const STYLES = ['traditional', 'outlined', 'filled', 'tonal'];
+  let pieceStyle = 'traditional';
   try { const v = localStorage.getItem('sittuyin-pieces'); if (STYLES.includes(v)) pieceStyle = v; } catch (e) { /* ignore */ }
   document.documentElement.dataset.pieces = pieceStyle;
   function renderStyleSwitches() {
@@ -310,7 +310,7 @@
 
   // ---------- AI worker ----------
   let worker = null;
-  try { worker = new Worker('js/ai-worker.js?v=6'); } catch (e) { worker = null; }
+  try { worker = new Worker('js/ai-worker.js?v=7'); } catch (e) { worker = null; }
   let aiSeq = 0;
   const aiWaiting = {};
   if (worker) {

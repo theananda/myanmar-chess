@@ -235,21 +235,34 @@ html[lang="en"] .section-title, html[lang="en"] .lesson-card h2, html[lang="en"]
 .piece.enter { animation: fade var(--dur-m) var(--ease); }
 @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
 
-/* Piece styles: outlined (default), filled, tonal. Set on <html data-pieces>. */
+/* Piece styles: traditional (default, carved-piece pictures), outlined, filled, tonal.
+   Set on <html data-pieces>; each style sets its variables on that element. */
 .pc { overflow: visible; filter: drop-shadow(0 1px 1px rgba(28, 20, 22, .22)); }
+@media (prefers-color-scheme: dark) {
+  .pc.side1 { filter: drop-shadow(0 0 1px rgba(255, 255, 255, .55)) drop-shadow(0 1px 2px rgba(0, 0, 0, .5)); }
+}
 .pc .pc-face { fill: var(--tok); stroke: var(--line); stroke-width: var(--ring-w); }
 .pc .pc-ink { fill: var(--body); stroke: var(--line); stroke-width: var(--glyph-w); stroke-linejoin: round; stroke-linecap: round; }
-:root, [data-pieces="outlined"] {
+.pc .pc-img { display: var(--img-disp); }
+.pc .pc-face, .pc .pc-ink { display: var(--draw-disp); }
+:root, [data-pieces="traditional"] {
+  --img-disp: inline; --draw-disp: none;
+  --ring-w: 0; --glyph-w: 0;
+}
+[data-pieces="outlined"] {
+  --img-disp: none; --draw-disp: inline;
   --r-tok: var(--tok-light); --r-line: var(--red-strong); --r-body: var(--red-soft);
   --b-tok: var(--tok-light); --b-line: var(--black-strong); --b-body: var(--black-soft);
   --ring-w: 2.6; --glyph-w: 1.35;
 }
 [data-pieces="filled"] {
+  --img-disp: none; --draw-disp: inline;
   --r-tok: #a50100; --r-line: transparent; --r-body: #ffffff;
   --b-tok: #1c1416; --b-line: var(--piece-rim); --b-body: #ffffff;
   --ring-w: 1.2; --glyph-w: 0;
 }
 [data-pieces="tonal"] {
+  --img-disp: none; --draw-disp: inline;
   --r-tok: #f7e6e6; --r-line: transparent; --r-body: #7a0b14;
   --b-tok: #d6cdcb; --b-line: transparent; --b-body: #1c1416;
   --ring-w: 0; --glyph-w: 0;

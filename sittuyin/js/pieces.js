@@ -54,9 +54,11 @@
     <symbol id="sg-star" viewBox="0 0 24 24"><path d="m12 17.3 4.9 3-1.3-5.6L20 11l-5.7-.5L12 5.2 9.7 10.5 4 11l4.4 3.7-1.3 5.6z"/></symbol></defs>`;
   document.body.prepend(holder);
 
+  const IMG = { 1: 'K', 2: 'G', 3: 'E', 4: 'N', 5: 'R', 6: 'P' };
   window.pieceSVG = function (p, extraClass) {
     const t = p & 7, side = p >> 3;
     return `<svg class="pc side${side} ${extraClass || ''}" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+      <image class="pc-img" href="img/pieces/${side ? 'b' : 'r'}${IMG[t]}.webp" x="0" y="0" width="48" height="48" preserveAspectRatio="xMidYMid meet"/>
       <circle class="pc-face" cx="24" cy="24" r="21.5"/>
       <use class="pc-ink" href="#sg-${t}" x="8.5" y="8" width="31" height="31"/></svg>`;
   };

@@ -13,7 +13,7 @@ Myanmar traditional chess in the browser, in Burmese and English.
 - Installable app (PWA): install from Chrome's address bar or the in-app Install button; works offline after the first visit
 - Piece set after traditional carved Myanmar pieces: seated king (tiered crown), general (rounded crown) and pawns (cone helmet and shield), elephant and horse with riders, and a tiered-shrine chariot
 - Interface built on the MIGC design system's colours, type and component rules (no logos, names or graphic motifs), with automatic light and dark themes and a phone-first layout
-- Three piece styles: outlined, filled and tonal
+- Four piece styles: Traditional (default; pictures of carved red and black pieces), plus drawn Outlined, Filled and Tonal icons
 
 ## Rules implemented
 
