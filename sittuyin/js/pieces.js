@@ -1,8 +1,5 @@
-/* Sittuyin pieces after traditional carved Myanmar sets: the king, general and
- * pawns are seated figures told apart by their headdress (tiered crown, rounded
- * crown, cone helmet with shield); the elephant and horse carry riders; the
- * chariot is a tiered shrine. Drawn as simple filled icons on a 24-unit grid. Colours come from CSS custom
- * properties (--face, --ink), so one set of symbols serves both sides. */
+/* Sittuyin pieces: pictures of traditional carved red and black pieces, each on its
+ * gold panel (img/pieces). The drawn glyph symbols below are kept for the app mark. */
 (function () {
   'use strict';
   const BASE_LAP = 'M3.4 21.4c0-2.5 1.8-4.3 4.2-4.5h8.8c2.4.2 4.2 2 4.2 4.5z';
@@ -58,8 +55,6 @@
   window.pieceSVG = function (p, extraClass) {
     const t = p & 7, side = p >> 3;
     return `<svg class="pc side${side} ${extraClass || ''}" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
-      <image class="pc-img" href="img/pieces/${side ? 'b' : 'r'}${IMG[t]}.webp" x="0" y="0" width="48" height="48" preserveAspectRatio="xMidYMid meet"/>
-      <circle class="pc-face" cx="24" cy="24" r="21.5"/>
-      <use class="pc-ink" href="#sg-${t}" x="8.5" y="8" width="31" height="31"/></svg>`;
+      <image href="img/pieces/${side ? 'b' : 'r'}${IMG[t]}.webp" x="0" y="0" width="48" height="48" preserveAspectRatio="xMidYMid meet"/></svg>`;
   };
 })();

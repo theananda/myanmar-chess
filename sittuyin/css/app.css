@@ -235,45 +235,11 @@ html[lang="en"] .section-title, html[lang="en"] .lesson-card h2, html[lang="en"]
 .piece.enter { animation: fade var(--dur-m) var(--ease); }
 @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
 
-/* Piece styles: traditional (default, carved-piece pictures), outlined, filled, tonal.
-   Set on <html data-pieces>; each style sets its variables on that element. */
-.pc { overflow: visible; filter: drop-shadow(0 1px 1px rgba(28, 20, 22, .22)); }
-@media (prefers-color-scheme: dark) {
-  .pc.side1 { filter: drop-shadow(0 0 1px rgba(255, 255, 255, .55)) drop-shadow(0 1px 2px rgba(0, 0, 0, .5)); }
-}
-.pc .pc-face { fill: var(--tok); stroke: var(--line); stroke-width: var(--ring-w); }
-.pc .pc-ink { fill: var(--body); stroke: var(--line); stroke-width: var(--glyph-w); stroke-linejoin: round; stroke-linecap: round; }
-.pc .pc-img { display: var(--img-disp); }
-.pc .pc-face, .pc .pc-ink { display: var(--draw-disp); }
-:root, [data-pieces="traditional"] {
-  --img-disp: inline; --draw-disp: none;
-  --ring-w: 0; --glyph-w: 0;
-}
-[data-pieces="outlined"] {
-  --img-disp: none; --draw-disp: inline;
-  --r-tok: var(--tok-light); --r-line: var(--red-strong); --r-body: var(--red-soft);
-  --b-tok: var(--tok-light); --b-line: var(--black-strong); --b-body: var(--black-soft);
-  --ring-w: 2.6; --glyph-w: 1.35;
-}
-[data-pieces="filled"] {
-  --img-disp: none; --draw-disp: inline;
-  --r-tok: #a50100; --r-line: transparent; --r-body: #ffffff;
-  --b-tok: #1c1416; --b-line: var(--piece-rim); --b-body: #ffffff;
-  --ring-w: 1.2; --glyph-w: 0;
-}
-[data-pieces="tonal"] {
-  --img-disp: none; --draw-disp: inline;
-  --r-tok: #f7e6e6; --r-line: transparent; --r-body: #7a0b14;
-  --b-tok: #d6cdcb; --b-line: transparent; --b-body: #1c1416;
-  --ring-w: 0; --glyph-w: 0;
-}
-.side0 { --tok: var(--r-tok); --line: var(--r-line); --body: var(--r-body); }
-.side1 { --tok: var(--b-tok); --line: var(--b-line); --body: var(--b-body); }
+/* Pieces: carved-piece pictures on their gold panels */
+.pc { overflow: visible; filter: drop-shadow(0 1px 1.5px rgba(28, 20, 22, .28)); }
+@media (prefers-color-scheme: dark) { .pc { filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .6)); } }
 
-/* piece-style switch */
-.style-switch { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.section-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin: 56px 0 16px; }
-.section-head .style-switch { width: min(100%, 380px); }
+.section-head { margin: 56px 0 16px; }
 
 .board-banner {
   position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 8;
@@ -368,8 +334,6 @@ legend { font-size: 16px; font-weight: 600; color: var(--c-ink); margin-bottom: 
 .seg label:hover input + span { background: var(--c-box-2); }
 .seg input:checked + span { background: var(--c-accent-bg); color: var(--c-accent); font-weight: 600; box-shadow: inset 0 -4px 0 var(--c-accent-solid); }
 .seg input:focus-visible + span { outline: 3px solid var(--c-focus); outline-offset: -3px; box-shadow: inset 0 0 0 6px var(--c-focus-halo); }
-.style-switch .seg input + span { flex-direction: column; gap: 2px; font-size: 13px; padding: 6px 4px; }
-.style-switch .seg .pc { width: 26px; height: 26px; filter: none; }
 .dlg-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
 
 footer { background: var(--c-box); border-top: 1px solid var(--c-border-subtle); }

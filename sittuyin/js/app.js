@@ -24,7 +24,6 @@
     $$('[data-t-aria]').forEach(el => el.setAttribute('aria-label', t(el.dataset.tAria)));
     $$('.lang button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
     renderPiecesGrid();
-    renderStyleSwitches();
     renderLesson();
     if (game) { renderStrips(); renderStatus(); renderTray(); renderMoveList(); renderActions(); }
   }
@@ -33,26 +32,6 @@
     try { localStorage.setItem('sittuyin-lang', lang); } catch (e) { /* ignore */ }
     applyLang();
   }));
-
-  // ---------- piece style ----------
-  const STYLES = ['traditional', 'outlined', 'filled', 'tonal'];
-  let pieceStyle = 'traditional';
-  try { const v = localStorage.getItem('sittuyin-pieces'); if (STYLES.includes(v)) pieceStyle = v; } catch (e) { /* ignore */ }
-  document.documentElement.dataset.pieces = pieceStyle;
-  function renderStyleSwitches() {
-    $$('[data-style-host]').forEach(host => {
-      const name = 'pstyle-' + host.dataset.styleHost;
-      host.innerHTML = `<p class="label">${t('pieceStyle')}</p><div class="seg" role="radiogroup" aria-label="${t('pieceStyle')}">` +
-        STYLES.map(st => `<label><input type="radio" name="${name}" value="${st}" ${st === pieceStyle ? 'checked' : ''}>
-          <span><span data-pieces="${st}" style="display:inline-flex">${pieceSVG(pc(0, K))}</span>${t('style' + st[0].toUpperCase() + st.slice(1))}</span></label>`).join('') + '</div>';
-      $$('input', host).forEach(inp => inp.addEventListener('change', () => {
-        pieceStyle = inp.value;
-        document.documentElement.dataset.pieces = pieceStyle;
-        try { localStorage.setItem('sittuyin-pieces', pieceStyle); } catch (e) { /* ignore */ }
-        renderStyleSwitches();
-      }));
-    });
-  }
 
   // ---------- views ----------
   let view = 'home';
@@ -310,7 +289,7 @@
 
   // ---------- AI worker ----------
   let worker = null;
-  try { worker = new Worker('js/ai-worker.js?v=7'); } catch (e) { worker = null; }
+  try { worker = new Worker('js/ai-worker.js?v=8'); } catch (e) { worker = null; }
   let aiSeq = 0;
   const aiWaiting = {};
   if (worker) {
