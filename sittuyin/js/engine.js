@@ -1,6 +1,6 @@
 /* Sittuyin (Myanmar chess) rules engine.
- * Board: 64 squares, index = rank * 8 + file, rank 0 = Green's back row.
- * Side 0 = Green (plays the traditional Red role, moves first), side 1 = Black.
+ * Board: 64 squares, index = rank * 8 + file, rank 0 = Red's back row.
+ * Side 0 = Red (moves first), side 1 = Black.
  * Piece code = type | (side << 3).
  */
 (function (root) {
@@ -73,7 +73,7 @@
     }
     return out;
   }
-  // Classic Green arrangements; Black uses the same shape rotated 180°.
+  // Classic Red arrangements; Black uses the same shape rotated 180°.
   const TEMPLATES = [
     { K: 'f2', G: 'e3', E: ['d2', 'g3'], N: ['c2', 'g2'], R: ['a1', 'h1'] },
     { K: 'g2', G: 'e3', E: ['d2', 'h3'], N: ['a2', 'f3'], R: ['b1', 'h1'] },

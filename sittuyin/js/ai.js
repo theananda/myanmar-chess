@@ -7,7 +7,7 @@
   const VAL = [0, 0, 190, 290, 320, 520, 100];
   const MATE = 100000;
 
-  // Piece-square bonuses from Green's point of view; Black uses the rotated square.
+  // Piece-square bonuses from Red's point of view; Black uses the rotated square.
   const center = s => { const r = s >> 3, f = s & 7; return 7 - (Math.abs(3.5 - r) + Math.abs(3.5 - f)); };
   const PST = [];
   for (let t = 0; t <= 6; t++) PST.push(new Int16Array(64));

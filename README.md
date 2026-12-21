@@ -10,12 +10,12 @@ Myanmar traditional chess in the browser, in Burmese and English.
 - Play the computer (easy, medium, hard) or a friend on the same device
 - Traditional deployment phase: arrange your eight pieces behind the staggered pawns
 - Burmese / English interface switch
-- Piece set drawn for this app, inspired by carved Myanmar chess pieces: a tiered pyatthat king, a parasol general, an elephant with howdah, a plumed horse, a canopied chariot and stupa pawns
-- Styled with the Spring Sprouts design system (The Ananda Center of Participatory Democracy)
+- Piece set drawn in the Material icon style, with Myanmar motifs: a tiered pyatthat king, a parasol general, an elephant with howdah, a plumed horse, a canopied chariot and stupa pawns
+- Material Design 3 interface (baseline colour scheme) with automatic light and dark themes
 
 ## Rules implemented
 
-- Pawns start on a3–d3, e4–h4 (Green) and a5–d5, e6–h6 (Black); Green arranges first and moves first
+- Pawns start on a3–d3, e4–h4 (Red) and a5–d5, e6–h6 (Black); Red arranges first and moves first
 - Pieces are placed behind your own pawns; chariots only on the back row
 - Pawns promote to a general only when your general has been captured, on the long diagonals in the opponent's half (or anywhere if it is your last pawn). Promotion takes a move, in place or one diagonal step, and the new general may not capture, attack an enemy piece or give discovered check
 - Draws: stalemate, threefold repetition, 50-move rule, bare kings, and the counting rule (16 / 44 / 64 moves)
@@ -32,4 +32,4 @@ Plain HTML, CSS and JavaScript, no build step.
 - `sittuyin/js/i18n.js` Burmese and English text
 - `sittuyin/js/app.js` interface
 
-Fonts: Myanmar Khyay (Apache 2.0) for display text; body text uses Noto Sans Myanmar from Google Fonts, the design system's fallback for Z06-Walone, whose licence does not allow redistribution here.
+Fonts: Roboto and Noto Sans Myanmar, self-hosted (SIL Open Font License, see `sittuyin/fonts`).
