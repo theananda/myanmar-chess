@@ -124,8 +124,7 @@ h1, h2, h3 { overflow-wrap: anywhere; }
 .topbar { position: sticky; top: 0; z-index: 20; background: var(--c-box); border-bottom: 1px solid var(--c-border-subtle); }
 .topbar-inner { max-width: 1200px; margin: 0 auto; padding: 8px 24px; display: flex; align-items: center; gap: 16px; min-height: 64px; }
 .brand { display: flex; align-items: center; gap: 12px; background: none; border: 0; padding: 4px 0; cursor: pointer; text-align: left; min-width: 0; }
-.brand-mark { width: 40px; height: 40px; background: var(--c-accent-solid); color: var(--c-on-solid); display: grid; place-items: center; flex: none; border-radius: var(--radius-btn); }
-.brand-mark svg { width: 26px; height: 26px; fill: currentColor; }
+.brand-mark { width: 40px; height: 40px; flex: none; border-radius: 9px; display: block; }
 .brand-name { font: 800 20px/1.3 var(--font-heading); display: block; color: var(--c-ink); }
 html[lang="my"] .brand-name { font-weight: 400; line-height: 1.55; }
 .brand-sub { font-size: 13px; line-height: 1.5; color: var(--c-ink-subtle); display: block; }
