@@ -1,30 +1,31 @@
 /* Sittuyin service worker: works offline after the first visit.
  * Bump VERSION whenever any cached file changes. */
-const VERSION = 'sittuyin-v4';
+const VERSION = 'sittuyin-v5';
 const ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './css/app.css?v=4',
-  './js/i18n.js?v=4',
-  './js/engine.js?v=4',
-  './js/ai.js?v=4',
-  './js/pieces.js?v=4',
-  './js/app.js?v=4',
-  './js/ai-worker.js?v=4',
+  './css/app.css?v=5',
+  './js/i18n.js?v=5',
+  './js/engine.js?v=5',
+  './js/ai.js?v=5',
+  './js/pieces.js?v=5',
+  './js/app.js?v=5',
+  './js/ai-worker.js?v=5',
   './js/engine.js',
   './js/ai.js',
-  './img/favicon.svg?v=4',
+  './img/favicon.svg?v=5',
   './icons/icon.svg',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/maskable-512.png',
   './icons/apple-touch-icon.png',
-  './fonts/Roboto-400.woff2',
-  './fonts/Roboto-500.woff2',
-  './fonts/Roboto-700.woff2',
-  './fonts/NotoSansMyanmar-400.woff2',
-  './fonts/NotoSansMyanmar-700.woff2'
+  './fonts/Archivo-800.woff2',
+  './fonts/NotoSans-400.woff2',
+  './fonts/NotoSans-600.woff2',
+  './fonts/MyanmarThuriya.woff2',
+  './fonts/Yunghkio.woff2',
+  './fonts/NotoSansMyanmar-400.woff2'
 ];
 
 self.addEventListener('install', event => {

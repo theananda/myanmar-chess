@@ -12,7 +12,8 @@ Myanmar traditional chess in the browser, in Burmese and English.
 - Burmese / English interface switch
 - Installable app (PWA): install from Chrome's address bar or the in-app Install button; works offline after the first visit
 - Piece set drawn in the Material icon style, with Myanmar motifs: a tiered pyatthat king, a parasol general, an elephant with howdah, a plumed horse, a canopied chariot and stupa pawns
-- Material Design 3 interface (baseline colour scheme) with automatic light and dark themes
+- Interface built on the MIGC design system's colours, type and component rules (no logos, names or graphic motifs), with automatic light and dark themes and a phone-first layout
+- Three piece styles: outlined, filled and tonal
 
 ## Rules implemented
 
@@ -33,4 +34,4 @@ Plain HTML, CSS and JavaScript, no build step.
 - `sittuyin/js/i18n.js` Burmese and English text
 - `sittuyin/js/app.js` interface
 
-Fonts: Roboto and Noto Sans Myanmar, self-hosted (SIL Open Font License, see `sittuyin/fonts`).
+Fonts, self-hosted with their licences in `sittuyin/fonts`: Archivo and Noto Sans (SIL OFL), MyanmarThuriya (Apache 2.0), Yunghkio (SIL OFL), Noto Sans Myanmar (SIL OFL).
