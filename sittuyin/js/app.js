@@ -1,0 +1,642 @@
+/* Sittuyin app: home, tutorial and play views. */
+(function () {
+  'use strict';
+  const S = window.Sittuyin;
+  const { K, G, E, N, R, P, pc, typeOf, sideOf, sqName, sqFrom, mFrom, mTo, mPromo } = S;
+  const $ = (s, el) => (el || document).querySelector(s);
+  const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
+  const TYPE_KEY = { 1: 'K', 2: 'G', 3: 'E', 4: 'N', 5: 'R', 6: 'P' };
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // ---------- language ----------
+  let lang = 'my';
+  try { lang = localStorage.getItem('sittuyin-lang') || 'my'; } catch (e) { /* storage blocked */ }
+  const t = (k, vars) => {
+    let s = (I18N[lang] && I18N[lang][k]) ?? I18N.en[k] ?? k;
+    if (vars) for (const v in vars) s = s.replace('{' + v + '}', vars[v]);
+    return s;
+  };
+  const sideName = side => t(side === 0 ? 'green' : 'black');
+
+  function applyLang() {
+    document.documentElement.lang = lang;
+    $$('[data-t]').forEach(el => { el.textContent = t(el.dataset.t); });
+    $$('[data-t-aria]').forEach(el => el.setAttribute('aria-label', t(el.dataset.tAria)));
+    $$('.lang button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
+    renderPiecesGrid();
+    renderLesson();
+    if (game) { renderStrips(); renderStatus(); renderTray(); renderMoveList(); renderActions(); }
+  }
+  $$('.lang button').forEach(b => b.addEventListener('click', () => {
+    lang = b.dataset.lang;
+    try { localStorage.setItem('sittuyin-lang', lang); } catch (e) { /* ignore */ }
+    applyLang();
+  }));
+
+  // ---------- views ----------
+  let view = 'home';
+  function show(v) {
+    view = v;
+    $$('[data-viewpanel]').forEach(p => { p.hidden = p.dataset.viewpanel !== v; });
+    $$('.nav button').forEach(b => { if (b.dataset.view === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+    if (v === 'play' && !game) openNewGame();
+    if (v === 'learn') renderLesson();
+    if (location.hash.slice(1) !== v) history.replaceState(null, '', '#' + v);
+    window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
+  }
+  $$('.nav button').forEach(b => b.addEventListener('click', () => show(b.dataset.view)));
+  $$('[data-go]').forEach(b => b.addEventListener('click', () => show(b.dataset.go)));
+  $('#brand').addEventListener('click', () => show('home'));
+
+  // ---------- board component ----------
+  function makeBoard(host, opts) {
+    opts = opts || {};
+    host.innerHTML = `<div class="board-frame"><div class="board-inner">
+      <div class="squares"></div>
+      <svg class="lines" viewBox="0 0 8 8" preserveAspectRatio="none" aria-hidden="true">
+        <line x1="0" y1="0" x2="8" y2="8"/><line x1="8" y1="0" x2="0" y2="8"/></svg>
+      <div class="pieces"></div></div></div>`;
+    if (opts.static) host.classList.add('static');
+    const inner = $('.board-inner', host), sqWrap = $('.squares', host), layer = $('.pieces', host);
+    const btns = new Array(64), els = new Array(64).fill(null);
+    let flipped = false, cur = new Int8Array(64);
+
+    const disp = s => { const r = s >> 3, f = s & 7; return flipped ? { col: 7 - f, row: r } : { col: f, row: 7 - r }; };
+    function buildSquares() {
+      sqWrap.innerHTML = '';
+      for (let row = 0; row < 8; row++) for (let col = 0; col < 8; col++) {
+        const f = flipped ? 7 - col : col, r = flipped ? row : 7 - row, s = r * 8 + f;
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'sq'; b.dataset.sq = s;
+        if (opts.static) b.tabIndex = -1;
+        let coords = '';
+        if (row === 7) coords += `<span class="coord file">${'abcdefgh'[f]}</span>`;
+        if (col === 0) coords += `<span class="coord rank">${r + 1}</span>`;
+        b.innerHTML = coords;
+        b.addEventListener('click', () => opts.onSquare && opts.onSquare(s));
+        sqWrap.appendChild(b); btns[s] = b;
+      }
+      labelSquares();
+    }
+    function labelSquares() {
+      for (let s = 0; s < 64; s++) {
+        const p = cur[s];
+        const name = p ? `${t(sideOf(p) === 0 ? 'green' : 'black')} ${t('piece' + TYPE_KEY[typeOf(p)])}` : '';
+        btns[s].setAttribute('aria-label', sqName(s) + (name ? ', ' + name : ''));
+      }
+    }
+    function place(el, s) { const d = disp(s); el.style.transform = `translate(${d.col * 100}%, ${d.row * 100}%)`; }
+    function makeEl(p, s, animate) {
+      const el = document.createElement('div');
+      el.className = 'piece' + (animate ? ' enter' : '');
+      el.dataset.p = p; el.innerHTML = pieceSVG(p);
+      place(el, s); layer.appendChild(el); return el;
+    }
+    function render(b, move) {
+      if (move && !reduceMotion) {
+        const f = move.from, to = move.to;
+        const el = els[f];
+        if (el && f !== to) {
+          if (els[to]) { els[to].remove(); }
+          els[to] = el; els[f] = null; place(el, to);
+          el.style.zIndex = 6; setTimeout(() => { el.style.zIndex = ''; }, 220);
+        }
+      }
+      for (let s = 0; s < 64; s++) {
+        const p = b[s], el = els[s];
+        if (p && el && +el.dataset.p === p) continue;
+        if (el) { el.remove(); els[s] = null; }
+        if (p) els[s] = makeEl(p, s, !!move);
+      }
+      cur = Int8Array.from(b);
+      labelSquares();
+    }
+    function hardRender(b) { layer.innerHTML = ''; els.fill(null); render(b); }
+    function mark(m) {
+      for (let s = 0; s < 64; s++) {
+        const b = btns[s];
+        const cls = ['sq'];
+        for (const k in m) { const v = m[k]; if (v && (v instanceof Set ? v.has(s) : v === s)) cls.push(k); }
+        b.className = cls.join(' ');
+        const wantStar = (m.star && m.star.has(s)) || (m.promosq && m.promosq.has(s));
+        const star = $('.star', b);
+        if (wantStar && !star) b.insertAdjacentHTML('beforeend', '<svg class="star" viewBox="0 0 100 100" aria-hidden="true"><use href="#sg-star"/></svg>');
+        else if (!wantStar && star) star.remove();
+      }
+    }
+    function setFlipped(v) { if (v === flipped) return; flipped = v; buildSquares(); hardRender(cur); }
+    function banner(html) {
+      const old = $('.board-banner', inner); if (old) old.remove();
+      if (html) inner.insertAdjacentHTML('beforeend', `<div class="board-banner" role="status">${html}</div>`);
+      return $('.board-banner', inner);
+    }
+    buildSquares();
+    return { render, hardRender, mark, setFlipped, banner, get flipped() { return flipped; }, focusSquare: s => btns[s] && btns[s].focus() };
+  }
+
+  // ---------- home ----------
+  const heroBoard = makeBoard($('#hero-board'), { static: true });
+  (function () {
+    const b = S.emptyBoardWithPawns(); S.applyTemplate(b, 0, 0); S.applyTemplate(b, 1, 0);
+    heroBoard.hardRender(b);
+  })();
+  function renderPiecesGrid() {
+    const grid = $('#pieces-grid');
+    const order = [K, G, E, N, R, P];
+    grid.innerHTML = order.map((ty, i) => {
+      const k = TYPE_KEY[ty];
+      return `<div class="card piece-card">${pieceSVG(pc(i % 2, ty))}<div>
+        <h3 lang="my">${I18N.my['piece' + k]}</h3>
+        <p class="en" lang="en">${I18N.my['piece' + k + 'en']}</p>
+        <p class="move">${t('move' + k)}</p></div></div>`;
+    }).join('');
+  }
+
+  // ---------- tutorial ----------
+  const LESSONS = [
+    { icon: 0, pieces: {}, promoStars: 0 },
+    { icon: K, pieces: { d4: [0, K] }, goal: { type: 'reach', piece: K, sq: 'f6' } },
+    { icon: G, pieces: { c1: [0, G] }, goal: { type: 'reach', piece: G, sq: 'f4' } },
+    { icon: E, pieces: { d2: [0, E] }, goal: { type: 'reach', piece: E, sq: 'f5' } },
+    { icon: N, pieces: { b1: [0, N], a2: [0, P], b2: [0, P], c2: [0, P], d2: [0, P] }, goal: { type: 'reach', piece: N, sq: 'd5' } },
+    { icon: R, pieces: { a1: [0, R], a6: [1, P], h6: [1, P] }, goal: { type: 'capture' } },
+    { icon: P, pieces: { d3: [0, P], e4: [1, N], f5: [1, E] }, goal: { type: 'capture' } },
+    { icon: 0, setup: true },
+    { icon: G, pieces: { d5: [0, P], b1: [0, K], h8: [1, K], a7: [1, P] }, goal: { type: 'promote' } },
+    { icon: K, pieces: { b6: [0, K], h1: [0, R], a8: [1, K] }, goal: { type: 'mate' } },
+    { icon: 0, pieces: { e1: [0, K], h2: [0, R], e5: [1, K] } }
+  ];
+  let lessonIdx = 0, lessonDone = new Set(), lpos = null, lsel = -1, llegal = [], lsolved = false, llast = null;
+  const lessonBoard = makeBoard($('#lesson-board'), { onSquare: onLessonSquare });
+
+  function loadLesson(i) {
+    lessonIdx = Math.max(0, Math.min(LESSONS.length, i));
+    const L = LESSONS[lessonIdx];
+    lsel = -1; llegal = []; lsolved = false; llast = null;
+    let b;
+    if (!L) b = new Int8Array(64);
+    else if (L.setup) b = S.emptyBoardWithPawns();
+    else { b = new Int8Array(64); for (const n in L.pieces) { const [sd, ty] = L.pieces[n]; b[sqFrom(n)] = pc(sd, ty); } }
+    lpos = new S.Position(b, 0);
+    lessonBoard.hardRender(lpos.b);
+    lessonBoard.banner('');
+    renderLesson();
+  }
+  function lessonMarks() {
+    const L = LESSONS[lessonIdx], m = {};
+    if (!L) return m;
+    if (lessonIdx === 0 || lessonIdx === 8) {
+      m.promosq = new Set(); for (let s = 0; s < 64; s++) if (S.isPromoSquare(0, s)) m.promosq.add(s);
+    }
+    if (L.setup) {
+      m.zone = new Set(S.setupSquares(0, G));
+      m['zone-rook'] = new Set(S.setupSquares(0, R));
+      for (const s of m['zone-rook']) m.zone.add(s);
+    }
+    if (L.goal && L.goal.type === 'reach' && !lsolved) m.star = new Set([sqFrom(L.goal.sq)]);
+    if (llast) m.last = new Set([llast.from, llast.to]);
+    if (lsel >= 0) {
+      m.sel = lsel;
+      m.target = new Set(); m.capture = new Set(); m.promo = new Set(); m['promo-here'] = new Set();
+      for (const mv of llegal) {
+        const to = mTo(mv);
+        if (mPromo(mv)) { if (to === lsel) m['promo-here'].add(to); else m.promo.add(to); }
+        else if (lpos.b[to]) m.capture.add(to); else m.target.add(to);
+      }
+    }
+    if (lpos.king[1] >= 0 && S.inCheck(lpos, 1)) m.check = lpos.king[1];
+    return m;
+  }
+  function renderLesson() {
+    if (!lpos) return;
+    const L = LESSONS[lessonIdx];
+    const total = LESSONS.length;
+    $('#lesson-progress').innerHTML = LESSONS.map((_, i) =>
+      `<button type="button" aria-label="${t('lesson')} ${i + 1}" class="${lessonDone.has(i) ? 'done' : ''}" ${i === lessonIdx ? 'aria-current="step"' : ''} data-i="${i}"></button>`).join('');
+    $$('#lesson-progress button').forEach(b => b.addEventListener('click', () => loadLesson(+b.dataset.i)));
+    const prev = $('#lesson-prev'), next = $('#lesson-next'), reset = $('#lesson-reset');
+    prev.textContent = t('prev'); reset.textContent = t('tryAgain');
+    prev.disabled = lessonIdx === 0;
+    const task = $('#lesson-task'), actions = $('#lesson-actions');
+    actions.innerHTML = '';
+    if (!L) {
+      $('#lesson-num').textContent = '';
+      $('#lesson-title').textContent = t('finishTitle');
+      $('#lesson-text').textContent = t('finishText');
+      task.hidden = true; reset.hidden = true;
+      next.textContent = t('ctaPlay');
+      lessonBoard.mark({});
+      return;
+    }
+    const txt = I18N[lang].lessons[lessonIdx];
+    $('#lesson-num').textContent = `${t('lesson')} ${lessonIdx + 1} ${t('of')} ${total}`;
+    $('#lesson-title').innerHTML = (L.icon ? pieceSVG(pc(0, L.icon)) : '') + `<span>${txt.title}</span>`;
+    $('#lesson-text').textContent = txt.text;
+    reset.hidden = !L.goal;
+    if (L.goal) {
+      task.hidden = false;
+      task.classList.toggle('ok', lsolved);
+      $('#lesson-task-label').textContent = t('taskLabel');
+      $('#lesson-task-text').textContent = lsolved ? t('wellDone') : txt.task;
+    } else task.hidden = true;
+    next.textContent = lessonIdx === total - 1 ? t('finishTitle') : t('next');
+    // in-place promotion button
+    if (lsel >= 0 && llegal.some(m => mPromo(m) && mTo(m) === lsel)) {
+      actions.innerHTML = `<button class="btn btn-primary" type="button">${pieceSVG(pc(0, G))}${t('promoteHere')}</button><span class="note">${t('promoteHint')}</span>`;
+      const btn = $('button', actions);
+      $('svg', btn).style.cssText = 'width:24px;height:24px';
+      btn.addEventListener('click', () => lessonMove(llegal.find(m => mPromo(m) && mTo(m) === lsel)));
+    }
+    lessonBoard.mark(lessonMarks());
+  }
+  function onLessonSquare(s) {
+    const L = LESSONS[lessonIdx];
+    if (!L || !L.goal || lsolved) return;
+    if (lsel >= 0) {
+      const cand = llegal.filter(m => mTo(m) === s && !(mPromo(m) && s === lsel));
+      if (cand.length) { lessonMove(cand[0]); return; }
+    }
+    const p = lpos.b[s];
+    if (p && sideOf(p) === 0 && s !== lsel) {
+      lpos.side = 0;
+      lsel = s; llegal = S.legalMoves(lpos).filter(m => mFrom(m) === s);
+    } else { lsel = -1; llegal = []; }
+    renderLesson();
+  }
+  function lessonMove(m) {
+    const L = LESSONS[lessonIdx];
+    S.make(lpos, m);
+    llast = { from: mFrom(m), to: mTo(m) };
+    lessonBoard.render(lpos.b, llast);
+    lsel = -1; llegal = [];
+    const g = L.goal;
+    let ok = false;
+    if (g.type === 'reach') ok = lpos.b[sqFrom(g.sq)] === pc(0, g.piece);
+    else if (g.type === 'capture') ok = !Array.from(lpos.b).some(p => p && sideOf(p) === 1);
+    else if (g.type === 'promote') ok = S.hasGeneral(lpos, 0);
+    else if (g.type === 'mate') ok = S.inCheck(lpos, 1) && S.legalMoves(lpos).length === 0;
+    if (ok) { lsolved = true; lessonDone.add(lessonIdx); }
+    lpos.side = 0; lpos.recompute();
+    renderLesson();
+  }
+  $('#lesson-prev').addEventListener('click', () => loadLesson(lessonIdx - 1));
+  $('#lesson-reset').addEventListener('click', () => loadLesson(lessonIdx));
+  $('#lesson-next').addEventListener('click', () => {
+    if (!LESSONS[lessonIdx]) { show('play'); return; }
+    if (!LESSONS[lessonIdx].goal) lessonDone.add(lessonIdx);
+    loadLesson(lessonIdx + 1);
+  });
+
+  // ---------- AI worker ----------
+  let worker = null;
+  try { worker = new Worker('js/ai-worker.js'); } catch (e) { worker = null; }
+  let aiSeq = 0;
+  const aiWaiting = {};
+  if (worker) {
+    worker.onmessage = e => { const cb = aiWaiting[e.data.id]; delete aiWaiting[e.data.id]; if (cb) cb(e.data.move); };
+    worker.onerror = () => { worker = null; };
+  }
+  function askAI(pos, level, history, cb) {
+    const id = ++aiSeq;
+    if (worker) {
+      aiWaiting[id] = cb;
+      worker.postMessage({ id, board: Array.from(pos.b), side: pos.side, level, history });
+    } else {
+      setTimeout(() => {
+        const opts = Object.assign({}, SittuyinAI.LEVELS[level]);
+        opts.history = {}; history.forEach(k => { opts.history[k] = 1; });
+        cb(SittuyinAI.search(pos.clone(), opts).move);
+      }, 30);
+    }
+    return id;
+  }
+
+  // ---------- game ----------
+  let game = null;
+  const gameBoard = makeBoard($('#game-board'), { onSquare: onGameSquare });
+  const dlgNew = $('#dlg-new'), formNew = $('#form-new');
+
+  function openNewGame() {
+    syncNewForm();
+    if (typeof dlgNew.showModal === 'function') dlgNew.showModal();
+    else startGame({ mode: 'ai', human: 0, level: 'easy' });
+  }
+  function syncNewForm() {
+    const ai = formNew.mode.value === 'ai';
+    $('#fs-side').hidden = !ai; $('#fs-level').hidden = !ai;
+  }
+  formNew.addEventListener('change', syncNewForm);
+  dlgNew.addEventListener('close', () => {
+    if (dlgNew.returnValue === 'start') {
+      startGame({ mode: formNew.mode.value, human: +formNew.side.value, level: formNew.level.value });
+    } else if (!game) show('home');
+  });
+  $('#btn-new').addEventListener('click', openNewGame);
+
+  function startGame(o) {
+    aiSeq++; // cancel pending AI
+    const b = S.emptyBoardWithPawns();
+    game = {
+      mode: o.mode, human: o.mode === 'ai' ? o.human : -1, level: o.level,
+      phase: 'setup', setupSide: 0, setupBoard: b, trayPick: 0,
+      pos: null, hist: [], moves: [], keys: [], half: 0, count: null,
+      sel: -1, legal: [], last: null, result: null, thinking: false, hint: null
+    };
+    if (game.mode === 'ai' && game.human === 1) {
+      S.randomSetup(b, 0); game.setupSide = 1;
+    }
+    gameBoard.setFlipped(game.mode === 'ai' && game.human === 1);
+    gameBoard.banner('');
+    gameBoard.hardRender(b);
+    game.trayPick = remaining(game.setupSide)[0] || 0;
+    renderAll();
+  }
+
+  // --- setup phase ---
+  function remaining(side) {
+    const left = S.ARMY.slice();
+    const b = game.setupBoard;
+    for (let s = 0; s < 64; s++) {
+      const p = b[s];
+      if (p && sideOf(p) === side && typeOf(p) !== P) { const i = left.indexOf(typeOf(p)); if (i >= 0) left.splice(i, 1); }
+    }
+    return left;
+  }
+  function setupSquaresFor(side, type) { return S.setupSquares(side, type).filter(s => !game.setupBoard[s]); }
+  function onSetupSquare(s) {
+    const side = game.setupSide, b = game.setupBoard, p = b[s];
+    if (p && sideOf(p) === side && typeOf(p) !== P) {
+      b[s] = 0; game.trayPick = typeOf(p);
+    } else if (!p && game.trayPick && setupSquaresFor(side, game.trayPick).includes(s)) {
+      b[s] = pc(side, game.trayPick);
+      const left = remaining(side);
+      game.trayPick = left.includes(game.trayPick) ? game.trayPick : (left[0] || 0);
+    } else return;
+    gameBoard.render(b);
+    renderAll();
+  }
+  function clearSide(side) {
+    const b = game.setupBoard;
+    for (let s = 0; s < 64; s++) { const p = b[s]; if (p && sideOf(p) === side && typeOf(p) !== P) b[s] = 0; }
+  }
+  let templateIdx = 0;
+  $('#btn-classic').addEventListener('click', () => { clearSide(game.setupSide); S.applyTemplate(game.setupBoard, game.setupSide, 0); templateIdx = 0; game.trayPick = 0; gameBoard.render(game.setupBoard, null); renderAll(); });
+  $('#btn-shuffle').addEventListener('click', () => { clearSide(game.setupSide); templateIdx = (templateIdx + 1) % S.TEMPLATES.length; S.applyTemplate(game.setupBoard, game.setupSide, templateIdx); game.trayPick = 0; gameBoard.render(game.setupBoard); renderAll(); });
+  $('#btn-clear').addEventListener('click', () => { clearSide(game.setupSide); game.trayPick = S.ARMY[0]; gameBoard.render(game.setupBoard); renderAll(); });
+  $('#btn-ready').addEventListener('click', () => {
+    if (remaining(game.setupSide).length) return;
+    if (game.mode === 'pvp' && game.setupSide === 0) {
+      game.setupSide = 1; game.trayPick = S.ARMY[0]; renderAll(); return;
+    }
+    if (game.mode === 'ai' && game.human === 0) S.randomSetup(game.setupBoard, 1);
+    beginPlay();
+  });
+  function renderTray() {
+    if (!game || game.phase !== 'setup') return;
+    const left = remaining(game.setupSide), tray = $('#tray');
+    const groups = [];
+    for (const ty of left) { const g = groups.find(x => x.ty === ty); if (g) g.n++; else groups.push({ ty, n: 1 }); }
+    tray.innerHTML = groups.length ? groups.map(g => `<button type="button" data-ty="${g.ty}" aria-pressed="${g.ty === game.trayPick}">
+        ${pieceSVG(pc(game.setupSide, g.ty))}<span>${t('piece' + TYPE_KEY[g.ty])}${g.n > 1 ? ' ×' + g.n : ''}</span></button>`).join('')
+      : `<p class="done">${t('allPlaced')}</p>`;
+    $$('button', tray).forEach(b => b.addEventListener('click', () => { game.trayPick = +b.dataset.ty; renderTray(); renderMarks(); }));
+    $('#btn-ready').disabled = left.length > 0;
+  }
+
+  // --- play phase ---
+  function beginPlay() {
+    game.phase = 'play';
+    game.pos = new S.Position(game.setupBoard, 0);
+    game.keys = [game.pos.key()];
+    gameBoard.hardRender(game.pos.b);
+    renderAll();
+    maybeAI();
+  }
+  const isHumanTurn = () => game && game.phase === 'play' && (game.mode === 'pvp' || game.pos.side === game.human);
+
+  function onGameSquare(s) {
+    if (!game) return;
+    if (game.phase === 'setup') { onSetupSquare(s); return; }
+    if (!isHumanTurn() || game.thinking) return;
+    if (game.sel >= 0) {
+      const m = game.legal.find(m => mTo(m) === s && !(mPromo(m) && s === game.sel));
+      if (m) { playMove(m); return; }
+    }
+    const p = game.pos.b[s];
+    if (p && sideOf(p) === game.pos.side && s !== game.sel) {
+      game.sel = s; game.legal = S.legalMoves(game.pos).filter(m => mFrom(m) === s);
+    } else { game.sel = -1; game.legal = []; }
+    game.hint = null;
+    renderMarks(); renderActions();
+  }
+
+  function playMove(m) {
+    const pos = game.pos;
+    const from = mFrom(m), to = mTo(m), moved = pos.b[from], cap = from === to ? 0 : pos.b[to];
+    game.hist.push({ b: Int8Array.from(pos.b), side: pos.side, half: game.half, count: game.count && Object.assign({}, game.count), keysLen: game.keys.length, last: game.last });
+    S.make(pos, m);
+    game.moves.push({ m, piece: moved, cap, side: sideOf(moved), promo: mPromo(m) });
+    game.half = (cap || typeOf(moved) === P) ? 0 : game.half + 1;
+    game.keys.push(pos.key());
+    // counting rule
+    const ci = S.countingInfo(pos);
+    if (ci) {
+      if (!game.count || game.count.strong !== ci.strong) game.count = { strong: ci.strong, limit: ci.limit, n: 0 };
+      else game.count.limit = Math.min(game.count.limit, ci.limit);
+      if (sideOf(moved) === ci.strong) game.count.n++;
+    } else game.count = null;
+    game.sel = -1; game.legal = []; game.hint = null;
+    game.last = { from, to };
+    gameBoard.render(pos.b, game.last);
+    checkResult();
+    renderAll();
+    maybeAI();
+  }
+
+  function checkResult() {
+    const pos = game.pos;
+    const legal = S.legalMoves(pos);
+    let r = null;
+    if (!legal.length) r = S.inCheck(pos, pos.side) ? { winner: 1 - pos.side, why: 'byMate' } : { winner: -1, why: 'drawStalemate' };
+    else if (S.onlyKings(pos)) r = { winner: -1, why: 'drawKings' };
+    else if (game.keys.filter(k => k === game.keys[game.keys.length - 1]).length >= 3) r = { winner: -1, why: 'drawRepetition' };
+    else if (game.half >= 100) r = { winner: -1, why: 'drawFifty' };
+    else if (game.count && game.count.n >= game.count.limit) r = { winner: -1, why: 'drawCount' };
+    if (r) { game.result = r; game.phase = 'over'; showResultBanner(); }
+  }
+  function resultText() {
+    const r = game.result;
+    if (r.winner < 0) return { title: t('draw'), sub: t(r.why) };
+    let title;
+    if (game.mode === 'ai') title = r.winner === game.human ? t('youWin') : t('youLose');
+    else title = t(r.winner === 0 ? 'winsGreen' : 'winsBlack');
+    return { title, sub: (game.mode === 'ai' ? t(r.winner === 0 ? 'winsGreen' : 'winsBlack') + ' · ' : '') + t(r.why) };
+  }
+  function showResultBanner() {
+    const { title, sub } = resultText();
+    const el = gameBoard.banner(`<h2>${title}</h2><p>${sub}</p><button class="btn btn-primary" type="button">${t('playAgain')}</button>`);
+    $('button', el).addEventListener('click', openNewGame);
+  }
+
+  function maybeAI() {
+    if (!game || game.phase !== 'play' || game.mode !== 'ai' || game.pos.side === game.human) return;
+    game.thinking = true; renderStatus(); renderActions();
+    const started = Date.now();
+    const id = askAI(game.pos, game.level, game.keys.slice(0, -1), m => {
+      if (id !== aiSeq || !game || game.phase !== 'play') return;
+      const wait = Math.max(0, 350 - (Date.now() - started)); // give the eye a beat
+      setTimeout(() => {
+        if (id !== aiSeq) return;
+        game.thinking = false;
+        if (m) playMove(m); else renderAll();
+      }, wait);
+    });
+  }
+
+  $('#btn-undo').addEventListener('click', () => {
+    if (!game || !game.hist.length) return;
+    aiSeq++; game.thinking = false;
+    const popOne = () => {
+      const h = game.hist.pop();
+      game.pos = new S.Position(h.b, h.side);
+      game.half = h.half; game.count = h.count; game.keys.length = h.keysLen; game.last = h.last;
+      game.moves.pop();
+    };
+    popOne();
+    if (game.mode === 'ai') while (game.hist.length && game.pos.side !== game.human) popOne();
+    game.result = null; game.phase = 'play'; game.sel = -1; game.legal = []; game.hint = null;
+    gameBoard.banner(''); gameBoard.hardRender(game.pos.b);
+    renderAll(); maybeAI();
+  });
+  $('#btn-hint').addEventListener('click', () => {
+    if (!isHumanTurn() || game.thinking) return;
+    const btn = $('#btn-hint'); btn.disabled = true;
+    const seq = aiSeq;
+    askAI(game.pos, 'medium', game.keys.slice(0, -1), m => {
+      aiSeq = seq; btn.disabled = false;
+      if (!m || !isHumanTurn()) return;
+      game.hint = { from: mFrom(m), to: mTo(m) };
+      game.sel = mFrom(m); game.legal = S.legalMoves(game.pos).filter(x => mFrom(x) === game.sel);
+      renderMarks(); renderActions();
+    });
+  });
+  $('#btn-flip').addEventListener('click', () => { gameBoard.setFlipped(!gameBoard.flipped); renderAll(); });
+  $('#btn-resign').addEventListener('click', () => { if (game && game.phase === 'play') $('#dlg-resign').showModal(); });
+  $('#dlg-resign').addEventListener('close', () => {
+    if ($('#dlg-resign').returnValue !== 'yes' || !game || game.phase !== 'play') return;
+    aiSeq++; game.thinking = false;
+    const loser = game.mode === 'ai' ? game.human : game.pos.side;
+    game.result = { winner: 1 - loser, why: 'byResign' }; game.phase = 'over';
+    showResultBanner(); renderAll();
+  });
+
+  // ---------- rendering ----------
+  function renderMarks() {
+    if (!game) return;
+    const m = {};
+    if (game.phase === 'setup') {
+      if (game.trayPick) {
+        const ok = setupSquaresFor(game.setupSide, game.trayPick);
+        if (game.trayPick === R) m['zone-rook'] = new Set(ok);
+        m.zone = new Set(ok);
+      }
+      gameBoard.mark(m); return;
+    }
+    const pos = game.pos;
+    if (game.last) m.last = new Set([game.last.from, game.last.to]);
+    if (pos.king[pos.side] >= 0 && S.inCheck(pos, pos.side)) m.check = pos.king[pos.side];
+    if (game.hint) m.hint = new Set([game.hint.from, game.hint.to]);
+    if (game.sel >= 0) {
+      m.sel = game.sel; m.target = new Set(); m.capture = new Set(); m.promo = new Set(); m['promo-here'] = new Set();
+      for (const mv of game.legal) {
+        const to = mTo(mv);
+        if (mPromo(mv)) { if (to === game.sel) m['promo-here'].add(to); else m.promo.add(to); }
+        else if (pos.b[to]) m.capture.add(to); else m.target.add(to);
+      }
+    }
+    gameBoard.mark(m);
+  }
+  function playerLabel(side) {
+    if (game.mode === 'ai') return side === game.human ? (lang === 'my' ? 'သင်' : 'You') : t('vsComputer');
+    return '';
+  }
+  function renderStrips() {
+    if (!game) return;
+    const bottomSide = gameBoard.flipped ? 1 : 0;
+    const caps = [[], []];
+    for (const mv of game.moves) if (mv.cap) caps[mv.side].push(mv.cap);
+    const active = game.phase === 'play' ? game.pos.side : (game.phase === 'setup' ? game.setupSide : -1);
+    for (const [id, side] of [['#strip-top', 1 - bottomSide], ['#strip-bottom', bottomSide]]) {
+      const el = $(id);
+      el.className = 'strip' + (active === side ? ' active' : '');
+      const lab = playerLabel(side);
+      el.innerHTML = `<span class="dot side${side}"></span><span class="who">${sideName(side)}${lab ? `<small>${lab}</small>` : ''}</span>
+        <span class="caps" aria-label="${t('captured')}">${caps[side].map(p => pieceSVG(p)).join('')}</span>`;
+    }
+  }
+  function renderStatus() {
+    const st = $('#status');
+    if (!game) { st.className = 'status'; $('h2', st).textContent = t('newGame'); $('p', st).textContent = ''; return; }
+    let title = '', sub = '', cls = 'status';
+    if (game.phase === 'setup') {
+      title = game.mode === 'pvp' || game.human !== game.setupSide ? t('setupTitleSide', { side: sideName(game.setupSide) }) : t('setupTitle');
+      sub = t('setupHint');
+    } else if (game.phase === 'over') {
+      const r = resultText(); title = r.title; sub = r.sub; cls += game.result.winner >= 0 && (game.mode === 'pvp' || game.result.winner === game.human) ? ' win' : '';
+    } else {
+      const side = game.pos.side;
+      if (game.thinking) title = t('thinking');
+      else if (game.mode === 'ai') title = t('yourTurn');
+      else title = t(side === 0 ? 'turnGreen' : 'turnBlack');
+      if (game.mode === 'ai' && !game.thinking) sub = t(side === 0 ? 'turnGreen' : 'turnBlack');
+      if (S.inCheck(game.pos, side)) { sub = t('check'); cls += ' alert'; }
+    }
+    st.className = cls; $('h2', st).textContent = title; $('p', st).textContent = sub;
+    const cnt = $('#counting');
+    if (game.count && game.phase === 'play') { cnt.hidden = false; cnt.textContent = `${t('counting')} · ${sideName(game.count.strong)}: ${game.count.n} / ${game.count.limit}`; }
+    else cnt.hidden = true;
+  }
+  function moveHTML(mv, isCur) {
+    const from = mFrom(mv.m), to = mTo(mv.m);
+    let s = pieceSVG(mv.piece);
+    if (mv.promo) s += from === to ? `${sqName(to)}=${pieceSVG(pc(mv.side, G))}` : `${sqName(from)}–${sqName(to)}=${pieceSVG(pc(mv.side, G))}`;
+    else s += `${sqName(from)}${mv.cap ? '×' : '–'}${sqName(to)}`;
+    return `<span class="m${isCur ? ' cur' : ''}">${s}</span>`;
+  }
+  function renderMoveList() {
+    if (!game) return;
+    const ol = $('#movelist'), mv = game.moves;
+    let html = '';
+    for (let i = 0; i < mv.length; i += 2) {
+      html += `<li><span class="n">${i / 2 + 1}.</span>${moveHTML(mv[i], i === mv.length - 1)}${mv[i + 1] ? moveHTML(mv[i + 1], i + 1 === mv.length - 1) : '<span></span>'}</li>`;
+    }
+    ol.innerHTML = html;
+    $('#movelist-empty').hidden = mv.length > 0;
+    const box = ol.parentElement; box.scrollTop = box.scrollHeight;
+  }
+  function renderActions() {
+    const bar = $('#game-actions');
+    bar.innerHTML = '';
+    if (!game) return;
+    const playing = game.phase === 'play';
+    $('#setup-panel').hidden = game.phase !== 'setup';
+    $('#game-panel').hidden = game.phase === 'setup';
+    $('#btn-undo').disabled = !game.hist.length || game.phase === 'setup';
+    $('#btn-hint').disabled = !isHumanTurn() || game.thinking;
+    $('#btn-resign').disabled = !playing;
+    if (playing && game.sel >= 0 && game.legal.some(m => mPromo(m) && mTo(m) === game.sel)) {
+      bar.innerHTML = `<button class="btn btn-primary" type="button">${pieceSVG(pc(game.pos.side, G))}${t('promoteHere')}</button><span class="note">${t('promoteHint')}</span>`;
+      const btn = $('button', bar);
+      $('svg', btn).style.cssText = 'width:24px;height:24px';
+      btn.addEventListener('click', () => playMove(game.legal.find(m => mPromo(m) && mTo(m) === game.sel)));
+    }
+  }
+  function renderAll() { renderStrips(); renderStatus(); renderTray(); renderMoveList(); renderActions(); renderMarks(); }
+
+  // ---------- boot ----------
+  window.addEventListener('keydown', e => { if (e.key === 'Escape' && game && game.sel >= 0) { game.sel = -1; game.legal = []; renderMarks(); renderActions(); } });
+  applyLang();
+  loadLesson(0);
+  const start = location.hash.slice(1);
+  show(['home', 'learn', 'play'].includes(start) ? start : 'home');
+})();

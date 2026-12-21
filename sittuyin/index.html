@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="my">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>စစ်တုရင် · Sittuyin — Myanmar traditional chess</title>
+  <meta name="description" content="Play Sittuyin, Myanmar traditional chess, in Burmese and English. Step-by-step tutorial, play the computer or a friend.">
+  <meta name="theme-color" content="#305e24">
+  <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <button class="brand" id="brand" type="button">
+        <img src="img/logo.svg" alt="Spring Sprouts">
+        <span><span class="brand-name" data-t="appName"></span><span class="brand-sub" data-t="appSub"></span></span>
+      </button>
+      <nav class="nav" aria-label="Main">
+        <button type="button" data-view="home" data-t="navHome"></button>
+        <button type="button" data-view="learn" data-t="navLearn"></button>
+        <button type="button" data-view="play" data-t="navPlay"></button>
+      </nav>
+      <div class="lang" role="group" data-t-aria="langLabel">
+        <button type="button" data-lang="my" lang="my">မြန်မာ</button>
+        <button type="button" data-lang="en" lang="en">EN</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- HOME -->
+    <section id="view-home" data-viewpanel="home">
+      <div class="hero">
+        <div>
+          <p class="eyebrow" data-t="appSub"></p>
+          <h1>စစ်တုရင်<span class="en" lang="en">Sittuyin</span></h1>
+          <p data-t="heroText"></p>
+          <div class="hero-actions">
+            <button class="btn btn-primary btn-lg" type="button" data-go="play" data-t="ctaPlay"></button>
+            <button class="btn btn-tint btn-lg" type="button" data-go="learn" data-t="ctaLearn"></button>
+          </div>
+        </div>
+        <div class="hero-board" id="hero-board"></div>
+      </div>
+      <h2 class="section-title" data-t="piecesTitle"></h2>
+      <div class="pieces-grid" id="pieces-grid"></div>
+      <div class="features">
+        <div class="feature"><h3 data-t="featTutorial"></h3><p data-t="featTutorialText"></p></div>
+        <div class="feature"><h3 data-t="featAI"></h3><p data-t="featAIText"></p></div>
+        <div class="feature"><h3 data-t="featFriend"></h3><p data-t="featFriendText"></p></div>
+      </div>
+    </section>
+
+    <!-- LEARN -->
+    <section id="view-learn" data-viewpanel="learn" hidden>
+      <div class="learn-layout">
+        <div class="card lesson-card">
+          <div class="progress" id="lesson-progress"></div>
+          <p class="lesson-num" id="lesson-num"></p>
+          <h2 id="lesson-title"></h2>
+          <p class="lesson-text" id="lesson-text"></p>
+          <div class="task" id="lesson-task" hidden>
+            <p class="label" id="lesson-task-label"></p>
+            <p id="lesson-task-text"></p>
+          </div>
+          <div class="actionbar" id="lesson-actions"></div>
+          <div class="lesson-nav">
+            <button class="btn btn-secondary" type="button" id="lesson-prev"></button>
+            <button class="btn btn-tertiary" type="button" id="lesson-reset"></button>
+            <span class="spacer"></span>
+            <button class="btn btn-primary" type="button" id="lesson-next"></button>
+          </div>
+          <p class="note" data-t="rulesNote"></p>
+        </div>
+        <div class="board" id="lesson-board"></div>
+      </div>
+    </section>
+
+    <!-- PLAY -->
+    <section id="view-play" data-viewpanel="play" hidden>
+      <div class="play-layout">
+        <div class="board-col">
+          <div class="strip" id="strip-top"></div>
+          <div class="board" id="game-board"></div>
+          <div class="strip" id="strip-bottom"></div>
+          <div class="actionbar" id="game-actions"></div>
+        </div>
+        <aside class="card panel" aria-live="polite">
+          <div class="status" id="status"><h2></h2><p></p></div>
+          <div id="setup-panel" hidden>
+            <p class="label" data-t="toPlace"></p>
+            <div class="tray" id="tray"></div>
+            <div class="setup-actions" style="margin-top:12px">
+              <button class="btn btn-tint" type="button" id="btn-classic" data-t="classic"></button>
+              <button class="btn btn-secondary" type="button" id="btn-shuffle" data-t="shuffle"></button>
+              <button class="btn btn-tertiary" type="button" id="btn-clear" data-t="clear"></button>
+            </div>
+            <button class="btn btn-primary btn-lg btn-block" type="button" id="btn-ready" style="margin-top:16px" data-t="ready"></button>
+          </div>
+          <div id="game-panel" hidden>
+            <div class="counting" id="counting" hidden></div>
+            <div class="controls">
+              <button class="btn btn-secondary" type="button" id="btn-undo" data-t="undo"></button>
+              <button class="btn btn-secondary" type="button" id="btn-hint" data-t="hint"></button>
+              <button class="btn btn-secondary" type="button" id="btn-flip" data-t="flip"></button>
+              <button class="btn btn-secondary" type="button" id="btn-resign" data-t="resign"></button>
+            </div>
+          </div>
+          <button class="btn btn-tint btn-block" type="button" id="btn-new" data-t="newGame"></button>
+          <div class="movelist">
+            <p class="label" data-t="moves"></p>
+            <ol id="movelist"></ol>
+            <p class="empty" id="movelist-empty" data-t="noMoves"></p>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="dlg-new">
+    <form method="dialog" class="dlg" id="form-new">
+      <h2 data-t="newGame"></h2>
+      <fieldset>
+        <legend data-t="opponent"></legend>
+        <div class="seg">
+          <label><input type="radio" name="mode" value="ai" checked><span data-t="vsComputer"></span></label>
+          <label><input type="radio" name="mode" value="pvp"><span data-t="vsFriend"></span></label>
+        </div>
+      </fieldset>
+      <fieldset id="fs-side">
+        <legend data-t="yourSide"></legend>
+        <div class="seg">
+          <label><input type="radio" name="side" value="0" checked><span data-t="sideGreen"></span></label>
+          <label><input type="radio" name="side" value="1"><span data-t="sideBlack"></span></label>
+        </div>
+      </fieldset>
+      <fieldset id="fs-level">
+        <legend data-t="level"></legend>
+        <div class="seg">
+          <label><input type="radio" name="level" value="easy" checked><span data-t="easy"></span></label>
+          <label><input type="radio" name="level" value="medium"><span data-t="medium"></span></label>
+          <label><input type="radio" name="level" value="hard"><span data-t="hard"></span></label>
+        </div>
+      </fieldset>
+      <div class="dlg-actions">
+        <button class="btn btn-tertiary" value="cancel" formnovalidate data-t="cancel"></button>
+        <button class="btn btn-primary" value="start" data-t="startGame"></button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dlg-resign">
+    <form method="dialog" class="dlg">
+      <h2 data-t="resignConfirm"></h2>
+      <div class="dlg-actions">
+        <button class="btn btn-tertiary" value="cancel" data-t="cancel"></button>
+        <button class="btn btn-danger" value="yes" data-t="resignYes"></button>
+      </div>
+    </form>
+  </dialog>
+
+  <footer><div class="inner"><img src="img/logo.svg" alt=""><span data-t="footer"></span></div></footer>
+
+  <script src="js/i18n.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/ai.js"></script>
+  <script src="js/pieces.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
