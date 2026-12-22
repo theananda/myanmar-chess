@@ -5,71 +5,60 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>စစ်တုရင် · Sittuyin — Myanmar traditional chess</title>
   <meta name="description" content="Play Sittuyin, Myanmar traditional chess, in Burmese and English. Step-by-step tutorial, play the computer or a friend.">
-  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#241a1c" media="(prefers-color-scheme: dark)">
-  <link rel="icon" href="img/favicon.png?v=16" type="image/png">
+  <meta name="theme-color" content="#170b0c">
+  <link rel="icon" href="img/favicon.png?v=17" type="image/png">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Sittuyin">
-  <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <link rel="stylesheet" href="css/app.css?v=16">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="stylesheet" href="css/app.css?v=17">
 </head>
 <body>
-  <header class="topbar">
-    <div class="topbar-inner">
-      <button class="brand" id="brand" type="button">
-        <img class="brand-mark" src="icons/mark-96.png" alt="" width="40" height="40">
-        <span><span class="brand-name" data-t="appName"></span><span class="brand-sub" data-t="appSub"></span></span>
-      </button>
-      <nav class="nav" aria-label="Main">
-        <button type="button" data-view="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V9l8-6 8 6v12h-6v-7h-4v7z"/></svg><span data-t="navHome"></span></button>
-        <button type="button" data-view="learn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 5 17.2v-6L1 9l11-6 11 6v8h-2v-6.9l-2 1.1v6z"/></svg><span data-t="navLearn"></span></button>
-        <button type="button" data-view="games"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21q-3.45 0-6-2.3T3.05 13H5.1q.35 2.6 2.3 4.3T12 19q2.9 0 4.95-2.05T19 12t-2.05-4.95T12 5q-1.7 0-3.2.8T6.25 8H9v2H3V4h2v2.35q1.3-1.6 3.1-2.47T12 3q1.9 0 3.5.7t2.85 1.95 1.93 2.85T21 12t-.72 3.5-1.93 2.85-2.85 1.93T12 21m2.8-4.8L11 12.4V7h2v4.6l3.2 3.2z"/></svg><span data-t="navGames"></span></button>
-        <button type="button" data-view="play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 18.5V6.8q0-.8.6-1.3T4 5h16q.8 0 1.4.6T22 7v11.5q0 .6-.4 1.1t-1.1.4H3.5q-.6 0-1.1-.4T2 18.5zM7 15h2v-2h2v-2H9V9H7v2H5v2h2zm8.5 0q.6 0 1-.4t.5-1.1-.4-1-1.1-.5-1 .4-.5 1.1.4 1 1.1.5zm2-3q.6 0 1-.4t.5-1.1-.4-1-1.1-.5-1 .4-.5 1.1.4 1 1.1.5z"/></svg><span data-t="navPlay"></span></button>
-      </nav>
-      <button class="btn btn-primary install-btn" type="button" id="btn-install" hidden>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16 7 11l1.4-1.45 2.6 2.6V4h2v8.15l2.6-2.6L17 11zm-6 4q-.8 0-1.4-.6T4 18v-3h2v3h12v-3h2v3q0 .8-.6 1.4T18 20z"/></svg>
-        <span data-t="install"></span>
-      </button>
-      <div class="lang" role="group" data-t-aria="langLabel">
-        <button type="button" data-lang="my" lang="my">မြန်မာ</button>
-        <button type="button" data-lang="en" lang="en">EN</button>
-      </div>
-    </div>
-  </header>
-
   <main>
-    <!-- HOME -->
-    <section id="view-home" data-viewpanel="home">
-      <div class="hero">
-        <div>
-          <p class="eyebrow" data-t="appSub"></p>
-          <h1>စစ်တုရင်<span class="en" lang="en">Sittuyin</span></h1>
-          <p data-t="heroText"></p>
-          <div class="hero-actions">
-            <button class="btn btn-primary btn-lg" type="button" data-go="play" data-t="ctaPlay"></button>
-            <button class="btn btn-tint btn-lg" type="button" data-go="learn" data-t="ctaLearn"></button>
-          </div>
+    <!-- HOME: title screen -->
+    <section id="view-home" class="v-home" data-viewpanel="home">
+      <div class="home-top">
+        <button class="pill-btn install-btn" type="button" id="btn-install" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16 7 11l1.4-1.45 2.6 2.6V4h2v8.15l2.6-2.6L17 11zm-6 4q-.8 0-1.4-.6T4 18v-3h2v3h12v-3h2v3q0 .8-.6 1.4T18 20z"/></svg><span data-t="install"></span></button>
+        <div class="lang" role="group" data-t-aria="langLabel">
+          <button type="button" data-lang="my" lang="my">မြန်မာ</button>
+          <button type="button" data-lang="en" lang="en">EN</button>
         </div>
-        <div class="hero-board" id="hero-board"></div>
       </div>
-      <div class="section-head"><h2 class="section-title" data-t="piecesTitle"></h2><div class="set-switch" data-set-host="home"></div></div>
-      <div class="pieces-grid" id="pieces-grid"></div>
-      <div class="features">
-        <div class="feature"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 5 17.2v-6L1 9l11-6 11 6v8h-2v-6.9l-2 1.1v6z"/></svg><h3 data-t="featTutorial"></h3><p data-t="featTutorialText"></p></div>
-        <div class="feature"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 15v-2h6v2zm-5 6q-.8 0-1.4-.6T2 19V5q0-.8.6-1.4T4 3h16q.8 0 1.4.6T22 5v14q0 .8-.6 1.4T20 21zm0-2h16V7H4zm4-6.6L6.6 11 9 8.6 7.6 7.2 3.8 11l3.8 3.8z"/></svg><h3 data-t="featAI"></h3><p data-t="featAIText"></p></div>
-        <div class="feature"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 20v-2.8q0-.8.4-1.6t1.1-1.1q1.3-.6 2.6-1t2.9-.4q1.6 0 2.9.4t2.6 1q.7.4 1.1 1.1t.4 1.6V20zm17 0v-3q0-1.1-.6-2.1T15.7 13q1.3.2 2.4.5t2.1.8q.9.5 1.4 1.1T22 17v3zM9 12q-1.6 0-2.8-1.2T5 8t1.2-2.8T9 4t2.8 1.2T13 8t-1.2 2.8T9 12zm10-4q0 1.6-1.2 2.8T15 12q-.3 0-.7 0t-.7-.1q.7-.8 1-1.8T15 8t-.4-2.1-1-1.8l.7-.1.7 0q1.6 0 2.8 1.2T19 8z"/></svg><h3 data-t="featFriend"></h3><p data-t="featFriendText"></p></div>
+      <div class="home-grid">
+        <div class="home-hero">
+          <div class="logo">
+            <img class="logo-mark" src="icons/icon-192.png" alt="" width="104" height="104">
+            <div>
+              <h1 class="logo-title" lang="my">စစ်တုရင်</h1>
+              <p class="logo-tag"><span lang="en">SITTUYIN</span> · <span data-t="appSub"></span></p>
+            </div>
+          </div>
+          <div class="vs-row" aria-hidden="true" id="vs-row"></div>
+          <div class="hero-board" id="hero-board"></div>
+        </div>
+        <nav class="menu" aria-label="Main">
+          <button class="menu-btn" type="button" id="m-continue" data-go="play" hidden><span class="mi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 19V5l11 7z"/></svg></span><span class="mt"><b data-t="menuContinue"></b><small id="m-continue-sub"></small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.6 12 8 7.4 9.4 6l6 6-6 6L8 16.6z"/></svg></button>
+          <button class="menu-btn" type="button" id="m-ai"><span class="mi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 15V9h6v6zm-2 6v-2H5q-.8 0-1.4-.6T3 17v-2H1v-2h2v-2H1V9h2V7q0-.8.6-1.4T5 5h2V3h2v2h2V3h2v2h2V3h2v2h2q.8 0 1.4.6T21 7v2h2v2h-2v2h2v2h-2v2q0 .8-.6 1.4T19 19h-2v2h-2v-2h-2v2h-2v-2H9v2zm10-4V7H7v10z"/></svg></span><span class="mt"><b data-t="menuComputer"></b><small data-t="menuComputerSub"></small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.6 12 8 7.4 9.4 6l6 6-6 6L8 16.6z"/></svg></button>
+          <button class="menu-btn" type="button" id="m-pvp"><span class="mi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 20v-2.8q0-.8.4-1.6t1.1-1.1q1.3-.6 2.6-1t2.9-.4 2.9.4 2.6 1q.7.4 1.1 1.1t.4 1.6V20zm17 0v-3q0-1.1-.6-2.1T15.7 13q1.3.2 2.4.5t2.1.8q.9.5 1.4 1.1T22 17v3zM9 12q-1.6 0-2.8-1.2T5 8t1.2-2.8T9 4t2.8 1.2T13 8t-1.2 2.8T9 12m10-4q0 1.6-1.2 2.8T15 12h-.7q.7-.8 1-1.8T15.7 8t-.4-2.1-1-1.8l.7-.1h.7q1.6 0 2.8 1.2T19 8"/></svg></span><span class="mt"><b data-t="menuFriend"></b><small data-t="menuFriendSub"></small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.6 12 8 7.4 9.4 6l6 6-6 6L8 16.6z"/></svg></button>
+          <button class="menu-btn" type="button" data-go="learn"><span class="mi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 5 17.2v-6L1 9l11-6 11 6v8h-2v-6.9l-2 1.1v6z"/></svg></span><span class="mt"><b data-t="menuLessons"></b><span class="prog"><i id="m-prog"></i></span><small id="m-prog-sub"></small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.6 12 8 7.4 9.4 6l6 6-6 6L8 16.6z"/></svg></button>
+          <button class="menu-btn" type="button" data-go="games"><span class="mi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21q-3.45 0-6-2.3T3.05 13H5.1q.35 2.6 2.3 4.3T12 19q2.9 0 4.95-2.05T19 12t-2.05-4.95T12 5q-1.7 0-3.2.8T6.25 8H9v2H3V4h2v2.35q1.3-1.6 3.1-2.47T12 3q1.9 0 3.5.7t2.85 1.95 1.93 2.85T21 12t-.72 3.5-1.93 2.85-2.85 1.93T12 21m2.8-4.8L11 12.4V7h2v4.6l3.2 3.2z"/></svg></span><span class="mt"><b data-t="gamesTitle"></b><small data-t="menuGamesSub"></small></span><span class="badge" id="m-games-n"></span></button>
+          <div class="set-switch" data-set-host="home"></div>
+        </nav>
       </div>
+      <p class="home-foot"><span data-t="footer"></span> · <a href="https://github.com/theananda/myanmar-chess">GitHub</a></p>
     </section>
 
     <!-- LEARN -->
-    <section id="view-learn" data-viewpanel="learn" hidden>
-      <div class="learn-layout">
-        <div class="card lesson-card">
-          <div class="progress" id="lesson-progress"></div>
-          <p class="lesson-num" id="lesson-num"></p>
+    <section id="view-learn" class="v-learn" data-viewpanel="learn" hidden>
+      <div class="tri-layout learn-layout">
+        <div class="vbar a-bar">
+          <button class="ib" type="button" data-go="home" data-t-aria="navHome"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 18-6-6 6-6 1.4 1.4-4.6 4.6 4.6 4.6z"/></svg></button>
+          <div class="vbar-title"><strong data-t="menuLessons"></strong><small id="lesson-num"></small></div>
+          
+        </div>
+        <div class="a-main panel lesson-card">
           <h2 id="lesson-title"></h2>
           <p class="lesson-text" id="lesson-text"></p>
           <div class="task" id="lesson-task" hidden>
@@ -79,10 +68,15 @@
           <div class="actionbar" id="lesson-actions"></div>
           <div class="lesson-nav">
             <button class="btn btn-secondary" type="button" id="lesson-prev"></button>
-            <button class="btn btn-tertiary" type="button" id="lesson-reset"></button>
+            <button class="btn btn-ghost" type="button" id="lesson-reset"></button>
             <span class="spacer"></span>
             <button class="btn btn-primary" type="button" id="lesson-next"></button>
           </div>
+        </div>
+        <div class="a-board"><div class="board" id="lesson-board"></div></div>
+        <aside class="a-side panel">
+          <p class="label" data-t="allLessons"></p>
+          <ol class="lesson-list" id="lesson-progress"></ol>
           <p class="note" data-t="rulesNote"></p>
           <details class="sources">
             <summary data-t="sourcesTitle"></summary>
@@ -93,85 +87,100 @@
               <li><a href="https://online.fliphtml5.com/zlxdu/mgrf/" target="_blank" rel="noopener" data-t="srcMML"></a></li>
             </ul>
           </details>
-        </div>
-        <div class="board" id="lesson-board"></div>
+        </aside>
       </div>
     </section>
 
-    <!-- GAMES -->
-    <section id="view-games" data-viewpanel="games" hidden>
-      <div class="learn-layout games-layout">
-        <div class="card lesson-card">
-          <p class="lesson-num" data-t="gamesKicker"></p>
-          <h2><span data-t="gamesTitle"></span></h2>
-          <p class="note" data-t="gamesIntro"></p>
+    <!-- FAMOUS GAMES -->
+    <section id="view-games" class="v-games" data-viewpanel="games" hidden>
+      <div class="tri-layout games-layout">
+        <div class="vbar a-bar">
+          <button class="ib" type="button" data-go="home" data-t-aria="navHome"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 18-6-6 6-6 1.4 1.4-4.6 4.6 4.6 4.6z"/></svg></button>
+          <div class="vbar-title"><strong data-t="gamesTitle"></strong></div>
+          
+        </div>
+        <div class="a-main">
+          <p class="note intro" data-t="gamesIntro"></p>
           <div class="game-pick" id="game-pick" role="radiogroup"></div>
-          <dl class="game-meta" id="game-meta"></dl>
-          <p class="note" id="game-fix" hidden></p>
-          <p class="game-step" id="game-step" aria-live="polite"></p>
-          <div class="replay-bar">
-            <button class="btn btn-secondary icon" type="button" id="rp-start" data-t-aria="rpStart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18V6h2v12zm12 0-8.5-6L18 6z"/></svg></button>
-            <button class="btn btn-secondary icon" type="button" id="rp-prev" data-t-aria="rpPrev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 18-6-6 6-6 1.4 1.4-4.6 4.6 4.6 4.6z"/></svg></button>
-            <button class="btn btn-primary rp-play" type="button" id="rp-play"></button>
-            <button class="btn btn-secondary icon" type="button" id="rp-next" data-t-aria="rpNext"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.6 12 8 7.4 9.4 6l6 6-6 6L8 16.6z"/></svg></button>
-            <button class="btn btn-secondary icon" type="button" id="rp-end" data-t-aria="rpEnd"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 18V6h2v12zM6 18V6l8.5 6z"/></svg></button>
+          <div class="panel game-info">
+            <dl class="game-meta" id="game-meta"></dl>
+            <p class="note" id="game-fix" hidden></p>
           </div>
+        </div>
+        <div class="a-board">
+          <div class="board" id="games-board"></div>
+          <div class="replay-dock">
+            <div class="rp-info"><p class="game-step" id="game-step" aria-live="polite"></p><span class="prog"><i id="rp-prog"></i></span></div>
+            <div class="rp-btns">
+              <button class="ib" type="button" id="rp-start" data-t-aria="rpStart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 18V6h2v12zm12 0-8.5-6L18 6z"/></svg></button>
+              <button class="ib" type="button" id="rp-prev" data-t-aria="rpPrev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 18-6-6 6-6 1.4 1.4-4.6 4.6 4.6 4.6z"/></svg></button>
+              <button class="ib ib-gold ib-lg" type="button" id="rp-play"></button>
+              <button class="ib" type="button" id="rp-next" data-t-aria="rpNext"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.6 12 8 7.4 9.4 6l6 6-6 6L8 16.6z"/></svg></button>
+              <button class="ib" type="button" id="rp-end" data-t-aria="rpEnd"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 18V6h2v12zM6 18V6l8.5 6z"/></svg></button>
+            </div>
+          </div>
+        </div>
+        <aside class="a-side panel">
           <div class="movelist">
             <p class="label" data-t="moves"></p>
             <ol id="rp-moves"></ol>
           </div>
           <p class="note"><span data-t="gamesSource"></span> <a href="https://www.chessvariants.org/oriental.dir/burmesechess.html" target="_blank" rel="noopener">Peter Nicolaus, “Burmese Chess”</a></p>
-        </div>
-        <div class="board" id="games-board"></div>
+        </aside>
       </div>
     </section>
 
     <!-- PLAY -->
-    <section id="view-play" data-viewpanel="play" hidden>
-      <div class="play-layout">
-        <div class="board-col">
-          <div class="strip" id="strip-top"></div>
+    <section id="view-play" class="v-play" data-viewpanel="play" hidden>
+      <div class="tri-layout play-layout">
+        <div class="vbar a-bar">
+          <button class="ib" type="button" data-go="home" data-t-aria="navHome"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 18-6-6 6-6 1.4 1.4-4.6 4.6 4.6 4.6z"/></svg></button>
+          <div class="vbar-title"><strong id="play-title"></strong><small id="play-sub"></small></div>
+          <button class="ib" type="button" id="btn-new" data-t-aria="newGame"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 19v-6H5v-2h6V5h2v6h6v2h-6v6z"/></svg></button>
+        </div>
+        <div class="plate a-top" id="strip-top"></div>
+        <div class="vs a-vs" aria-hidden="true">VS</div>
+        <div class="plate a-bot" id="strip-bottom"></div>
+        <div class="a-board board-col">
           <div class="board" id="game-board"></div>
-          <div class="strip" id="strip-bottom"></div>
           <div class="actionbar" id="game-actions"></div>
         </div>
-        <aside class="card panel" aria-live="polite">
+        <div class="a-stat" aria-live="polite">
           <div class="status" id="status"><h2></h2><p></p></div>
-          <div id="setup-panel" hidden>
+          <div class="counting" id="counting" hidden></div>
+        </div>
+        <aside class="a-side side-panel">
+          <div class="panel" id="setup-panel" hidden>
             <p class="label" data-t="toPlace"></p>
             <div class="tray" id="tray"></div>
             <label class="label arr-label" for="sel-arr" data-t="arrangement"></label>
             <select class="arr-select" id="sel-arr"></select>
             <p class="note arr-note" id="arr-note"></p>
-            <div class="setup-actions" style="margin-top:12px">
+            <div class="setup-actions">
               <button class="btn btn-secondary" type="button" id="btn-shuffle" data-t="shuffle"></button>
-              <button class="btn btn-tertiary" type="button" id="btn-clear" data-t="clear"></button>
+              <button class="btn btn-ghost" type="button" id="btn-clear" data-t="clear"></button>
             </div>
-            <button class="btn btn-primary btn-lg btn-block" type="button" id="btn-ready" style="margin-top:16px" data-t="ready"></button>
+            <button class="btn btn-primary btn-block" type="button" id="btn-ready" data-t="ready"></button>
           </div>
-          <div id="game-panel" hidden>
-            <div class="counting" id="counting" hidden></div>
-            <div class="controls">
-              <button class="btn btn-secondary" type="button" id="btn-undo" data-t="undo"></button>
-              <button class="btn btn-secondary" type="button" id="btn-hint" data-t="hint"></button>
-              <button class="btn btn-secondary" type="button" id="btn-flip" data-t="flip"></button>
-              <button class="btn btn-secondary" type="button" id="btn-resign" data-t="resign"></button>
-            </div>
-          </div>
-          <div class="set-switch" data-set-host="play"></div>
-          <button class="btn btn-tint btn-block" type="button" id="btn-new" data-t="newGame"></button>
-          <div class="movelist">
+          <div class="panel movelist game-moves">
             <p class="label" data-t="moves"></p>
             <ol id="movelist"></ol>
             <p class="empty" id="movelist-empty" data-t="noMoves"></p>
           </div>
         </aside>
+        <div class="dock a-dock" id="game-panel">
+          <button class="act" type="button" id="btn-undo"><span class="ib"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 19v-2h7.1q1.6 0 2.7-1t1.2-2.5-1.2-2.5-2.7-1H7.8l2.6 2.6L9 13 4 8l5-5 1.4 1.4L7.8 7h6.3q2.4 0 4.2 1.6T20 12.5t-1.7 3.9-4.2 1.6z"/></svg></span><span data-t="undo"></span></button>
+          <button class="act main" type="button" id="btn-hint"><span class="ib"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22q-.8 0-1.4-.6T10 20h4q0 .8-.6 1.4T12 22m-4-3v-2h8v2zm.3-3q-1.7-1-2.7-2.7T4.5 9.5q0-3.1 2.2-5.3T12 2t5.3 2.2 2.2 5.3q0 2-1 3.8T15.7 16z"/></svg></span><span data-t="hint"></span></button>
+          <button class="act" type="button" id="btn-flip"><span class="ib"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 20 3 16l4-4 1.4 1.4L6.8 15H21v2H6.8l1.6 1.6zm10-8-1.4-1.4L17.2 9H3V7h14.2l-1.6-1.6L17 4l4 4z"/></svg></span><span data-t="flipShort"></span></button>
+          <button class="act" type="button" id="btn-resign"><span class="ib"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4h9l.4 2H20v10h-7l-.4-2H7v7z"/></svg></span><span data-t="resign"></span></button>
+        </div>
       </div>
     </section>
   </main>
 
-  <dialog id="dlg-new">
+  <dialog id="dlg-new" class="sheet">
     <form method="dialog" class="dlg" id="form-new">
+      <span class="grab" aria-hidden="true"></span>
       <h2 data-t="newGame"></h2>
       <fieldset>
         <legend data-t="opponent"></legend>
@@ -182,22 +191,22 @@
       </fieldset>
       <fieldset id="fs-side">
         <legend data-t="yourSide"></legend>
-        <div class="seg">
-          <label><input type="radio" name="side" value="0" checked><span data-t="sideGreen"></span></label>
-          <label><input type="radio" name="side" value="1"><span data-t="sideBlack"></span></label>
+        <div class="seg seg-side">
+          <label><input type="radio" name="side" value="0" checked><span><img src="img/pieces/rK.webp?v=17" alt=""><span data-t="sideGreen"></span></span></label>
+          <label><input type="radio" name="side" value="1"><span><img src="img/pieces/bK.webp?v=17" alt=""><span data-t="sideBlack"></span></span></label>
         </div>
       </fieldset>
       <fieldset id="fs-level">
         <legend data-t="level"></legend>
-        <div class="seg">
-          <label><input type="radio" name="level" value="easy" checked><span data-t="easy"></span></label>
-          <label><input type="radio" name="level" value="medium"><span data-t="medium"></span></label>
-          <label><input type="radio" name="level" value="hard"><span data-t="hard"></span></label>
+        <div class="seg seg-level">
+          <label><input type="radio" name="level" value="easy" checked><span><span data-t="easy"></span><i class="stars">★☆☆</i></span></label>
+          <label><input type="radio" name="level" value="medium"><span><span data-t="medium"></span><i class="stars">★★☆</i></span></label>
+          <label><input type="radio" name="level" value="hard"><span><span data-t="hard"></span><i class="stars">★★★</i></span></label>
         </div>
       </fieldset>
       <div class="dlg-actions">
-        <button class="btn btn-tertiary" value="cancel" formnovalidate data-t="cancel"></button>
-        <button class="btn btn-primary" value="start" data-t="startGame"></button>
+        <button class="btn btn-ghost" value="cancel" formnovalidate data-t="cancel"></button>
+        <button class="btn btn-gold" value="start" data-t="startGame"></button>
       </div>
     </form>
   </dialog>
@@ -206,19 +215,17 @@
     <form method="dialog" class="dlg">
       <h2 data-t="resignConfirm"></h2>
       <div class="dlg-actions">
-        <button class="btn btn-tertiary" value="cancel" data-t="cancel"></button>
+        <button class="btn btn-ghost" value="cancel" data-t="cancel"></button>
         <button class="btn btn-danger" value="yes" data-t="resignYes"></button>
       </div>
     </form>
   </dialog>
 
-  <footer><div class="inner"><span data-t="footer"></span><a href="https://github.com/theananda/myanmar-chess">GitHub</a></div></footer>
-
-  <script src="js/i18n.js?v=16"></script>
-  <script src="js/engine.js?v=16"></script>
-  <script src="js/ai.js?v=16"></script>
-  <script src="js/pieces.js?v=16"></script>
-  <script src="js/games.js?v=16"></script>
-  <script src="js/app.js?v=16"></script>
+  <script src="js/i18n.js?v=17"></script>
+  <script src="js/engine.js?v=17"></script>
+  <script src="js/ai.js?v=17"></script>
+  <script src="js/pieces.js?v=17"></script>
+  <script src="js/games.js?v=17"></script>
+  <script src="js/app.js?v=17"></script>
 </body>
 </html>

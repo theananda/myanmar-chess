@@ -27,6 +27,7 @@
     renderSetSwitches();
     renderLesson();
     renderArrangements();
+    renderHome();
     if (GAMES.length) { gamesBoard.refresh(); renderGames(true); }
     if (game) { renderStrips(); renderStatus(); renderTray(); renderMoveList(); renderActions(); }
   }
@@ -44,13 +45,13 @@
     $$('.nav button').forEach(b => { if (b.dataset.view === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
     if (v === 'play' && !game) openNewGame();
     if (v === 'learn') renderLesson();
+    if (v === 'home') renderHome();
     if (v === 'games') { gamesBoard.refresh(); renderGames(true); } else if (typeof stopAuto === 'function' && gTimer) stopAuto();
     if (location.hash.slice(1) !== v) history.replaceState(null, '', '#' + v);
-    window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'auto' });
   }
   $$('.nav button').forEach(b => b.addEventListener('click', () => show(b.dataset.view)));
   $$('[data-go]').forEach(b => b.addEventListener('click', () => show(b.dataset.go)));
-  $('#brand').addEventListener('click', () => show('home'));
 
   // ---------- board component ----------
   function makeBoard(host, opts) {
@@ -163,6 +164,7 @@
 
   function renderPiecesGrid() {
     const grid = $('#pieces-grid');
+    if (!grid) return;
     const order = [K, G, E, N, R, P];
     grid.innerHTML = order.map((ty, i) => {
       const k = TYPE_KEY[ty];
@@ -189,7 +191,7 @@
     { icon: R, pieces: { a1: [0, R], c1: [0, E], e1: [0, N], g1: [0, G], a3: [0, P], b3: [0, P], c3: [0, P] } },
     { icon: 0, template: 4 }
   ];
-  let lessonIdx = 0, lessonDone = new Set(), lpos = null, lsel = -1, llegal = [], lsolved = false, llast = null;
+  let lessonIdx = 0, lessonDone = new Set((() => { try { return JSON.parse(localStorage.getItem('sittuyin-lessons') || '[]'); } catch (e) { return []; } })()), lpos = null, lsel = -1, llegal = [], lsolved = false, llast = null;
   const lessonBoard = makeBoard($('#lesson-board'), { onSquare: onLessonSquare });
 
   function loadLesson(i) {
@@ -236,7 +238,8 @@
     const L = LESSONS[lessonIdx];
     const total = LESSONS.length;
     $('#lesson-progress').innerHTML = LESSONS.map((_, i) =>
-      `<button type="button" aria-label="${t('lesson')} ${i + 1}" class="${lessonDone.has(i) ? 'done' : ''}" ${i === lessonIdx ? 'aria-current="step"' : ''} data-i="${i}"></button>`).join('');
+      `<li><button type="button" class="${lessonDone.has(i) ? 'done' : ''}" ${i === lessonIdx ? 'aria-current="step"' : ''} data-i="${i}">
+        <span class="ln">${lessonDone.has(i) ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 18-5.7-5.7 1.4-1.4 4.3 4.3 9.2-9.2 1.4 1.4z"/></svg>' : i + 1}</span><span class="lt">${I18N[lang].lessons[i].title}</span></button></li>`).join('');
     $$('#lesson-progress button').forEach(b => b.addEventListener('click', () => loadLesson(+b.dataset.i)));
     const prev = $('#lesson-prev'), next = $('#lesson-next'), reset = $('#lesson-reset');
     prev.textContent = t('prev'); reset.textContent = t('tryAgain');
@@ -299,21 +302,25 @@
     else if (g.type === 'capture') ok = !Array.from(lpos.b).some(p => p && sideOf(p) === 1);
     else if (g.type === 'promote') ok = S.hasGeneral(lpos, 0);
     else if (g.type === 'mate') ok = S.inCheck(lpos, 1) && S.legalMoves(lpos).length === 0;
-    if (ok) { lsolved = true; lessonDone.add(lessonIdx); }
+    if (ok) { lsolved = true; markLessonDone(lessonIdx); }
     lpos.side = 0; lpos.recompute();
     renderLesson();
+  }
+  function markLessonDone(i) {
+    lessonDone.add(i);
+    try { localStorage.setItem('sittuyin-lessons', JSON.stringify([...lessonDone])); } catch (e) { /* ignore */ }
   }
   $('#lesson-prev').addEventListener('click', () => loadLesson(lessonIdx - 1));
   $('#lesson-reset').addEventListener('click', () => loadLesson(lessonIdx));
   $('#lesson-next').addEventListener('click', () => {
     if (!LESSONS[lessonIdx]) { show('play'); return; }
-    if (!LESSONS[lessonIdx].goal) lessonDone.add(lessonIdx);
+    if (!LESSONS[lessonIdx].goal) markLessonDone(lessonIdx);
     loadLesson(lessonIdx + 1);
   });
 
   // ---------- AI worker ----------
   let worker = null;
-  try { worker = new Worker('js/ai-worker.js?v=16'); } catch (e) { worker = null; }
+  try { worker = new Worker('js/ai-worker.js?v=17'); } catch (e) { worker = null; }
   let aiSeq = 0;
   const aiWaiting = {};
   if (worker) {
@@ -353,7 +360,8 @@
   dlgNew.addEventListener('close', () => {
     if (dlgNew.returnValue === 'start') {
       startGame({ mode: formNew.mode.value, human: +formNew.side.value, level: formNew.level.value });
-    } else if (!game) show('home');
+      if (view !== 'play') show('play');
+    } else if (!game && view === 'play') show('home');
   });
   $('#btn-new').addEventListener('click', openNewGame);
 
@@ -610,23 +618,34 @@
     }
     gameBoard.mark(m);
   }
-  function playerLabel(side) {
-    if (game.mode === 'ai') return side === game.human ? (lang === 'my' ? 'သင်' : 'You') : t('vsComputer');
-    return '';
-  }
+  const VAL = { 1: 0, 2: 2, 3: 3, 4: 3, 5: 5, 6: 1 };
   function renderStrips() {
     if (!game) return;
     const bottomSide = gameBoard.flipped ? 1 : 0;
     const caps = [[], []];
     for (const mv of game.moves) if (mv.cap) caps[mv.side].push(mv.cap);
+    const score = caps.map(c => c.reduce((a, p) => a + VAL[typeOf(p)], 0));
     const active = game.phase === 'play' ? game.pos.side : (game.phase === 'setup' ? game.setupSide : -1);
     for (const [id, side] of [['#strip-top', 1 - bottomSide], ['#strip-bottom', bottomSide]]) {
       const el = $(id);
-      el.className = 'strip' + (active === side ? ' active' : '');
-      const lab = playerLabel(side);
-      el.innerHTML = `<span class="dot side${side}"></span><span class="who">${sideName(side)}${lab ? `<small>${lab}</small>` : ''}</span>
-        <span class="caps" aria-label="${t('captured')}">${caps[side].map(p => pieceSVG(p)).join('')}</span>`;
+      const isCpu = game.mode === 'ai' && side !== game.human;
+      const isTurn = active === side;
+      el.className = 'plate ' + (id === '#strip-top' ? 'a-top' : 'a-bot') + (isTurn ? ' turn' : '');
+      const name = game.mode === 'ai' ? (isCpu ? t('vsComputer') : t('you')) : sideName(side);
+      const sub = isCpu ? `<span class="chip">${t(game.level)}</span>` : (game.mode === 'ai' ? sideName(side) : (side === 0 ? t('sideGreen') : ''));
+      const adv = score[side] - score[1 - side];
+      let right = '';
+      if (isTurn && game.phase === 'setup') right = `<span class="turnpill">${t('arranging')}</span>`;
+      else if (isTurn && isCpu && game.thinking) right = '<span class="think" aria-label="' + t('thinking') + '"><b></b><b></b><b></b></span>';
+      else if (isTurn && game.phase === 'play') right = `<span class="turnpill">${t('yourTurn')}</span>`;
+      const res = game.phase === 'over' && game.result && game.result.winner === side ? `<span class="turnpill win">★</span>` : '';
+      el.innerHTML = `<span class="av side${side}">${pieceSVG(pc(side, K))}</span>
+        <span class="pmeta"><span class="pname">${name}</span>${sub ? `<span class="psub">${sub}</span>` : ''}
+        <span class="caps" aria-label="${t('captured')}">${caps[side].map(p => pieceSVG(p)).join('')}${adv > 0 ? `<span class="adv">+${adv}</span>` : ''}</span></span>${right}${res}`;
     }
+    $('#play-title').textContent = game.mode === 'ai' ? t('playVsComputer') : t('playVsFriend');
+    const n = Math.ceil(game.moves.length / 2);
+    $('#play-sub').textContent = [game.mode === 'ai' ? t(game.level) : '', game.phase === 'setup' ? t('setupShort') : (n ? `${t('rpMove')} ${n}` : '')].filter(Boolean).join(' · ');
   }
   function renderStatus() {
     const st = $('#status');
@@ -643,7 +662,7 @@
       else if (game.mode === 'ai') title = t('yourTurn');
       else title = t(side === 0 ? 'turnGreen' : 'turnBlack');
       if (game.mode === 'ai' && !game.thinking) sub = t(side === 0 ? 'turnGreen' : 'turnBlack');
-      if (S.inCheck(game.pos, side)) { sub = t('check'); cls += ' alert'; }
+      if (S.inCheck(game.pos, side)) { sub = t('check'); cls += ' alert'; } else cls += ' quiet';
     }
     st.className = cls; $('h2', st).textContent = title; $('p', st).textContent = sub;
     const cnt = $('#counting');
@@ -666,7 +685,7 @@
     }
     ol.innerHTML = html;
     $('#movelist-empty').hidden = mv.length > 0;
-    const box = ol.parentElement; box.scrollTop = box.scrollHeight;
+    const box = ol.parentElement; box.scrollTop = box.scrollHeight; ol.scrollLeft = ol.scrollWidth;
   }
   function renderActions() {
     const bar = $('#game-actions');
@@ -686,6 +705,28 @@
     }
   }
   function renderAll() { renderStrips(); renderStatus(); renderTray(); renderMoveList(); renderActions(); renderMarks(); }
+
+  // ---------- title screen ----------
+  function renderHome() {
+    const cont = $('#m-continue'), live = game && game.phase !== 'over';
+    cont.hidden = !live;
+    cont.classList.toggle('hero', !!live); $('#m-ai').classList.toggle('hero', !live);
+    if (live) {
+      const n = Math.ceil(game.moves.length / 2);
+      $('#m-continue-sub').textContent = [game.mode === 'ai' ? t('vsComputer') + ' · ' + t(game.level) : t('playVsFriend'), game.phase === 'setup' ? t('setupShort') : (n ? `${t('rpMove')} ${n}` : '')].filter(Boolean).join(' · ');
+    }
+    const done = LESSONS.filter((_, i) => lessonDone.has(i)).length;
+    $('#m-prog').style.width = (done / LESSONS.length * 100) + '%';
+    $('#m-prog-sub').textContent = t('lessonsDone', { n: done, total: LESSONS.length });
+    $('#m-games-n').textContent = String((window.SITTUYIN_GAMES || []).length);
+    $('#vs-row').innerHTML = [pc(0, R), pc(0, K), 0, pc(1, K), pc(1, N)].map((p, i) => p ? pieceSVG(p, i === 1 || i === 3 ? 'big' : '') : '<span class="vs-txt">VS</span>').join('');
+  }
+  function newGameWith(mode) {
+    const inp = formNew.querySelector(`input[name=mode][value=${mode}]`); if (inp) inp.checked = true;
+    openNewGame();
+  }
+  $('#m-ai').addEventListener('click', () => newGameWith('ai'));
+  $('#m-pvp').addEventListener('click', () => newGameWith('pvp'));
 
   // ---------- install (PWA) ----------
   let installEvt = null;
@@ -737,7 +778,10 @@
   function renderReplayBtns() {
     if (!GAMES.length) return;
     const total = GAMES[gIdx].recs.length;
-    $('#rp-play').textContent = gTimer ? t('rpPause') : t('rpPlay');
+    const rp = $('#rp-play');
+    rp.innerHTML = gTimer ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 19V5h4v14zm-8 0V5h4v14z"/></svg>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 19V5l11 7z"/></svg>';
+    rp.setAttribute('aria-label', gTimer ? t('rpPause') : t('rpPlay'));
+    const tot = GAMES[gIdx].recs.length; $('#rp-prog').style.width = (tot ? gPly / tot * 100 : 0) + '%';
     $('#rp-start').disabled = $('#rp-prev').disabled = gPly === 0;
     $('#rp-end').disabled = $('#rp-next').disabled = gPly >= total;
   }
@@ -804,4 +848,5 @@
   loadLesson(0);
   const start = location.hash.slice(1);
   show(['home', 'learn', 'games', 'play'].includes(start) ? start : 'home');
+  renderHome();
 })();
