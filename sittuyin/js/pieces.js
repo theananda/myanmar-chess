@@ -53,14 +53,14 @@
 
   const IMG = { 1: 'K', 2: 'G', 3: 'E', 4: 'N', 5: 'R', 6: 'P' };
   // Piece sets players can choose by name: carved pieces on gold panels,
-  // or line pieces drawn on a light disc.
+  // or modern red-and-black icon pieces on a light disc.
   const SETS = {
     carved: { dir: 'img/pieces/', disc: false },
-    line: { dir: 'img/pieces/line/', disc: true }
+    modern: { dir: 'img/pieces/modern/', disc: true }
   };
   window.PIECE_SETS = Object.keys(SETS);
   let current = 'carved';
-  try { const v = localStorage.getItem('sittuyin-set'); if (SETS[v]) current = v; } catch (e) { /* storage blocked */ }
+  try { let v = localStorage.getItem('sittuyin-set'); if (v === 'line') v = 'modern'; if (SETS[v]) current = v; } catch (e) { /* storage blocked */ }
   window.getPieceSet = () => current;
   window.setPieceSet = name => {
     if (!SETS[name]) return;
