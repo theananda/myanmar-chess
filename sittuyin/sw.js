@@ -1,20 +1,20 @@
 /* Sittuyin service worker: works offline after the first visit.
  * Bump VERSION whenever any cached file changes. */
-const VERSION = 'sittuyin-v9';
+const VERSION = 'sittuyin-v10';
 const ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './css/app.css?v=9',
-  './js/i18n.js?v=9',
-  './js/engine.js?v=9',
-  './js/ai.js?v=9',
-  './js/pieces.js?v=9',
-  './js/app.js?v=9',
-  './js/ai-worker.js?v=9',
+  './css/app.css?v=10',
+  './js/i18n.js?v=10',
+  './js/engine.js?v=10',
+  './js/ai.js?v=10',
+  './js/pieces.js?v=10',
+  './js/app.js?v=10',
+  './js/ai-worker.js?v=10',
   './js/engine.js',
   './js/ai.js',
-  './img/favicon.png?v=9',
+  './img/favicon.png?v=10',
   './icons/mark-96.png',
   './img/pieces/rK.webp',
   './img/pieces/rG.webp',
