@@ -24,6 +24,7 @@
     $$('[data-t-aria]').forEach(el => el.setAttribute('aria-label', t(el.dataset.tAria)));
     $$('.lang button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
     renderPiecesGrid();
+    renderSetSwitches();
     renderLesson();
     if (game) { renderStrips(); renderStatus(); renderTray(); renderMoveList(); renderActions(); }
   }
@@ -112,6 +113,7 @@
       labelSquares();
     }
     function hardRender(b) { layer.innerHTML = ''; els.fill(null); render(b); }
+    function refresh() { hardRender(cur); }
     function mark(m) {
       for (let s = 0; s < 64; s++) {
         const b = btns[s];
@@ -131,7 +133,7 @@
       return $('.board-banner', inner);
     }
     buildSquares();
-    return { render, hardRender, mark, setFlipped, banner, get flipped() { return flipped; }, focusSquare: s => btns[s] && btns[s].focus() };
+    return { render, hardRender, refresh, mark, setFlipped, banner, get flipped() { return flipped; }, focusSquare: s => btns[s] && btns[s].focus() };
   }
 
   // ---------- home ----------
@@ -140,6 +142,22 @@
     const b = S.emptyBoardWithPawns(); S.applyTemplate(b, 0, 0); S.applyTemplate(b, 1, 0);
     heroBoard.hardRender(b);
   })();
+  // ---------- piece set switch ----------
+  function renderSetSwitches() {
+    $$('[data-set-host]').forEach(host => {
+      const name = 'pset-' + host.dataset.setHost;
+      host.innerHTML = `<p class="label">${t('pieceSet')}</p><div class="seg" role="radiogroup" aria-label="${t('pieceSet')}">` +
+        PIECE_SETS.map(st => `<label><input type="radio" name="${name}" value="${st}" ${st === getPieceSet() ? 'checked' : ''}>
+          <span>${pieceSVG(pc(0, K), '', st)}${t('set_' + st)}</span></label>`).join('') + '</div>';
+      $$('input', host).forEach(inp => inp.addEventListener('change', () => {
+        setPieceSet(inp.value);
+        [heroBoard, lessonBoard, gameBoard].forEach(bd => bd && bd.refresh());
+        renderPiecesGrid(); renderSetSwitches(); renderLesson();
+        if (game) renderAll();
+      }));
+    });
+  }
+
   function renderPiecesGrid() {
     const grid = $('#pieces-grid');
     const order = [K, G, E, N, R, P];
@@ -289,7 +307,7 @@
 
   // ---------- AI worker ----------
   let worker = null;
-  try { worker = new Worker('js/ai-worker.js?v=10'); } catch (e) { worker = null; }
+  try { worker = new Worker('js/ai-worker.js?v=11'); } catch (e) { worker = null; }
   let aiSeq = 0;
   const aiWaiting = {};
   if (worker) {

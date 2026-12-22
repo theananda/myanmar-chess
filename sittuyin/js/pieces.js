@@ -52,9 +52,27 @@
   document.body.prepend(holder);
 
   const IMG = { 1: 'K', 2: 'G', 3: 'E', 4: 'N', 5: 'R', 6: 'P' };
-  window.pieceSVG = function (p, extraClass) {
-    const t = p & 7, side = p >> 3;
-    return `<svg class="pc side${side} ${extraClass || ''}" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
-      <image href="img/pieces/${side ? 'b' : 'r'}${IMG[t]}.webp" x="0" y="0" width="48" height="48" preserveAspectRatio="xMidYMid meet"/></svg>`;
+  // Piece sets players can choose by name: carved pieces on gold panels,
+  // or line pieces drawn on a light disc.
+  const SETS = {
+    carved: { dir: 'img/pieces/', disc: false },
+    line: { dir: 'img/pieces/line/', disc: true }
+  };
+  window.PIECE_SETS = Object.keys(SETS);
+  let current = 'carved';
+  try { const v = localStorage.getItem('sittuyin-set'); if (SETS[v]) current = v; } catch (e) { /* storage blocked */ }
+  window.getPieceSet = () => current;
+  window.setPieceSet = name => {
+    if (!SETS[name]) return;
+    current = name;
+    try { localStorage.setItem('sittuyin-set', name); } catch (e) { /* ignore */ }
+  };
+  window.pieceSVG = function (p, extraClass, setName) {
+    const t = p & 7, side = p >> 3, set = SETS[setName] || SETS[current];
+    const src = `${set.dir}${side ? 'b' : 'r'}${IMG[t]}.webp`;
+    const body = set.disc
+      ? `<circle class="pc-disc" cx="24" cy="24" r="22.5"/><image href="${src}" x="3" y="3" width="42" height="42" preserveAspectRatio="xMidYMid meet"/>`
+      : `<image href="${src}" x="0" y="0" width="48" height="48" preserveAspectRatio="xMidYMid meet"/>`;
+    return `<svg class="pc side${side} ${set.disc ? 'pc-line' : 'pc-carved'} ${extraClass || ''}" viewBox="0 0 48 48" aria-hidden="true" focusable="false">${body}</svg>`;
   };
 })();
