@@ -26,6 +26,7 @@
     renderPiecesGrid();
     renderSetSwitches();
     renderLesson();
+    renderArrangements();
     if (game) { renderStrips(); renderStatus(); renderTray(); renderMoveList(); renderActions(); }
   }
   $$('.lang button').forEach(b => b.addEventListener('click', () => {
@@ -182,7 +183,9 @@
     { icon: 0, setup: true },
     { icon: G, pieces: { d5: [0, P], b1: [0, K], h8: [1, K], a7: [1, P] }, goal: { type: 'promote' } },
     { icon: K, pieces: { b6: [0, K], h1: [0, R], a8: [1, K] }, goal: { type: 'mate' } },
-    { icon: 0, pieces: { e1: [0, K], h2: [0, R], e5: [1, K] } }
+    { icon: 0, pieces: { e1: [0, K], h2: [0, R], e5: [1, K] } },
+    { icon: R, pieces: { a1: [0, R], c1: [0, E], e1: [0, N], g1: [0, G], a3: [0, P], b3: [0, P], c3: [0, P] } },
+    { icon: 0, template: 4 }
   ];
   let lessonIdx = 0, lessonDone = new Set(), lpos = null, lsel = -1, llegal = [], lsolved = false, llast = null;
   const lessonBoard = makeBoard($('#lesson-board'), { onSquare: onLessonSquare });
@@ -194,6 +197,7 @@
     let b;
     if (!L) b = new Int8Array(64);
     else if (L.setup) b = S.emptyBoardWithPawns();
+    else if (L.template != null) { b = S.emptyBoardWithPawns(); S.applyTemplate(b, 0, L.template); S.applyTemplate(b, 1, L.template); }
     else { b = new Int8Array(64); for (const n in L.pieces) { const [sd, ty] = L.pieces[n]; b[sqFrom(n)] = pc(sd, ty); } }
     lpos = new S.Position(b, 0);
     lessonBoard.hardRender(lpos.b);
@@ -307,7 +311,7 @@
 
   // ---------- AI worker ----------
   let worker = null;
-  try { worker = new Worker('js/ai-worker.js?v=14'); } catch (e) { worker = null; }
+  try { worker = new Worker('js/ai-worker.js?v=15'); } catch (e) { worker = null; }
   let aiSeq = 0;
   const aiWaiting = {};
   if (worker) {
@@ -367,6 +371,7 @@
     gameBoard.banner('');
     gameBoard.hardRender(b);
     game.trayPick = remaining(game.setupSide)[0] || 0;
+    selArr.value = ''; renderArrNote();
     renderAll();
   }
 
@@ -390,6 +395,7 @@
       const left = remaining(side);
       game.trayPick = left.includes(game.trayPick) ? game.trayPick : (left[0] || 0);
     } else return;
+    if (selArr.value !== '') { selArr.value = ''; renderArrNote(); }
     gameBoard.render(b);
     renderAll();
   }
@@ -397,14 +403,42 @@
     const b = game.setupBoard;
     for (let s = 0; s < 64; s++) { const p = b[s]; if (p && sideOf(p) === side && typeOf(p) !== P) b[s] = 0; }
   }
-  let templateIdx = 0;
-  $('#btn-classic').addEventListener('click', () => { clearSide(game.setupSide); S.applyTemplate(game.setupBoard, game.setupSide, 0); templateIdx = 0; game.trayPick = 0; gameBoard.render(game.setupBoard, null); renderAll(); });
-  $('#btn-shuffle').addEventListener('click', () => { clearSide(game.setupSide); templateIdx = (templateIdx + 1) % S.TEMPLATES.length; S.applyTemplate(game.setupBoard, game.setupSide, templateIdx); game.trayPick = 0; gameBoard.render(game.setupBoard); renderAll(); });
-  $('#btn-clear').addEventListener('click', () => { clearSide(game.setupSide); game.trayPick = S.ARMY[0]; gameBoard.render(game.setupBoard); renderAll(); });
+  // --- named arrangements ---
+  const selArr = $('#sel-arr');
+  function renderArrangements() {
+    const cur = selArr.value;
+    const named = S.TEMPLATES.map((tp, i) => ({ tp, i })).filter(x => !x.tp.id.startsWith('starter'));
+    const starters = S.TEMPLATES.map((tp, i) => ({ tp, i })).filter(x => x.tp.id.startsWith('starter'));
+    const opt = x => `<option value="${x.i}">${t('arr_' + x.tp.id)}</option>`;
+    selArr.innerHTML = `<option value="">${t('arrChoose')}</option>`
+      + `<optgroup label="${t('arrTraditional')}">${named.map(opt).join('')}</optgroup>`
+      + `<optgroup label="${t('arrStarter')}">${starters.map(opt).join('')}</optgroup>`;
+    selArr.value = cur;
+    renderArrNote();
+  }
+  function renderArrNote() {
+    const v = selArr.value, note = $('#arr-note');
+    const id = v === '' ? '' : S.TEMPLATES[+v].id;
+    const txt = id && !id.startsWith('starter') ? t('arrNote_' + id) : (id ? t('arrNote_starter') : '');
+    note.textContent = txt; note.hidden = !txt;
+  }
+  function useArrangement(i) {
+    clearSide(game.setupSide);
+    S.applyTemplate(game.setupBoard, game.setupSide, i);
+    selArr.value = String(i);
+    renderArrNote();
+    game.trayPick = 0; gameBoard.render(game.setupBoard); renderAll();
+  }
+  selArr.addEventListener('change', () => { if (selArr.value !== '') useArrangement(+selArr.value); else renderArrNote(); });
+  $('#btn-shuffle').addEventListener('click', () => {
+    let i; do { i = Math.floor(Math.random() * S.TEMPLATES.length); } while (S.TEMPLATES.length > 1 && String(i) === selArr.value);
+    useArrangement(i);
+  });
+  $('#btn-clear').addEventListener('click', () => { clearSide(game.setupSide); selArr.value = ''; renderArrNote(); game.trayPick = S.ARMY[0]; gameBoard.render(game.setupBoard); renderAll(); });
   $('#btn-ready').addEventListener('click', () => {
     if (remaining(game.setupSide).length) return;
     if (game.mode === 'pvp' && game.setupSide === 0) {
-      game.setupSide = 1; game.trayPick = S.ARMY[0]; renderAll(); return;
+      game.setupSide = 1; game.trayPick = S.ARMY[0]; selArr.value = ''; renderArrNote(); renderAll(); return;
     }
     if (game.mode === 'ai' && game.human === 0) S.randomSetup(game.setupBoard, 1);
     beginPlay();

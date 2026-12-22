@@ -6,9 +6,9 @@ Myanmar traditional chess in the browser, in Burmese and English.
 
 ## Features
 
-- Step-by-step tutorial (11 interactive lessons): every piece, the setup phase, promotion, checkmate, draws and the counting rule
+- Step-by-step tutorial (13 lessons): every piece, the setup phase, promotion, checkmate, draws and the counting rule, piece values, and the game's history, with notes where traditional rules differ
 - Play the computer (easy, medium, hard) or a friend on the same device
-- Traditional deployment phase: arrange your eight pieces behind the staggered pawns
+- Traditional deployment phase (sit-tee): arrange your eight pieces behind the staggered pawns by hand, or pick a named arrangement: Myin Set Pyin Kwet (two versions), Salin Kwet Pyaung, Min Gyi Pone (hidden king), U Bha's first setup, or one of four starter setups
 - Burmese / English interface switch
 - Installable app (PWA): install from Chrome's address bar or the in-app Install button; works offline after the first visit
 - Piece set after traditional carved Myanmar pieces: seated king (tiered crown), general (rounded crown) and pawns (cone helmet and shield), elephant and horse with riders, and a tiered-shrine chariot
@@ -22,7 +22,17 @@ Myanmar traditional chess in the browser, in Burmese and English.
 - Pawns promote to a general only when your general has been captured, on the long diagonals in the opponent's half (or anywhere if it is your last pawn). Promotion takes a move, in place or one diagonal step, and the new general may not capture, attack an enemy piece or give discovered check
 - Draws: stalemate, threefold repetition, 50-move rule, bare kings, and the counting rule (16 / 44 / 64 moves)
 
-Regional rules vary; these follow the rules most used in online play today.
+Regional rules vary; these follow the rules most used in online play today. The tutorial notes the main traditional differences: a move that stalemates is not allowed, promotion is a general-style step that may not give check or capture, and the count against a lone king in the centre starts after its fifth move.
+
+## Sources and credits
+
+The tutorial and the named arrangements draw on:
+
+- Burmese Wikipedia, [မြန်မာ့ရိုးရာ စစ်တုရင်](https://my.wikipedia.org/wiki/%E1%80%99%E1%80%BC%E1%80%94%E1%80%BA%E1%80%99%E1%80%AC%E1%80%B7%E1%80%9B%E1%80%AD%E1%80%AF%E1%80%B8%E1%80%9B%E1%80%AC_%E1%80%85%E1%80%85%E1%80%BA%E1%80%90%E1%80%AF%E1%80%9B%E1%80%84%E1%80%BA): history, the name စတုရင်္ဂ, piece values and the traditional promotion rule
+- Peter Nicolaus, [Burmese Chess](https://www.chessvariants.org/oriental.dir/burmesechess.html) (Chess Variant Pages): named arrangements and the setups from the 1983 and 1986 championship games (Tun Aung, Thein Zaw, Maung Maung Latt, Chit Sein); it cites Maung Maung Aye, *Myanmar Traditional Chess* (Yangon, 1989)
+- Hans Bodlaender, [Burmese Chess](https://www.chessvariants.com/oriental.dir/burmese.html) (Chess Variant Pages), following D. B. Pritchard's account of Shwei-gyin U Bha's *Myan-ma sit bayin lan-nyunt sa-ok gyi* (about 1924): U Bha's first setup and the traditional rule differences
+
+Further reading: Maung Maung Lat (မောင်မောင်လတ်), [မြန်မာ့ရိုးရာ စစ်တုရင်](https://online.fliphtml5.com/zlxdu/mgrf/).
 
 ## Code
 

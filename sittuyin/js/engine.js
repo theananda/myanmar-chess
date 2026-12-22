@@ -73,12 +73,25 @@
     }
     return out;
   }
-  // Classic Red arrangements; Black uses the same shape rotated 180°.
+  // Red arrangements; Black uses the same shape rotated 180°.
+  // The first four are the app's starter setups. The rest are named
+  // traditional arrangements from tournament games and old books
+  // (sources are listed in the tutorial and README).
   const TEMPLATES = [
-    { K: 'f2', G: 'e3', E: ['d2', 'g3'], N: ['c2', 'g2'], R: ['a1', 'h1'] },
-    { K: 'g2', G: 'e3', E: ['d2', 'h3'], N: ['a2', 'f3'], R: ['b1', 'h1'] },
-    { K: 'g2', G: 'e3', E: ['c2', 'h3'], N: ['b2', 'f2'], R: ['a1', 'g1'] },
-    { K: 'f2', G: 'f3', E: ['d2', 'g3'], N: ['b2', 'e2'], R: ['a1', 'h1'] }
+    { id: 'starter1', K: 'f2', G: 'e3', E: ['d2', 'g3'], N: ['c2', 'g2'], R: ['a1', 'h1'] },
+    { id: 'starter2', K: 'g2', G: 'e3', E: ['d2', 'h3'], N: ['a2', 'f3'], R: ['b1', 'h1'] },
+    { id: 'starter3', K: 'g2', G: 'e3', E: ['c2', 'h3'], N: ['b2', 'f2'], R: ['a1', 'g1'] },
+    { id: 'starter4', K: 'f2', G: 'f3', E: ['d2', 'g3'], N: ['b2', 'e2'], R: ['a1', 'h1'] },
+    // Myin Set Pyin Kwet: the two horses guard each other (Tun Aung, Burmese Championship 1983)
+    { id: 'myinset', K: 'f2', G: 'e3', E: ['c2', 'f3'], N: ['e2', 'g3'], R: ['b1', 'd1'] },
+    // Myin Set Pyin Kwet as Black played it (Maung Maung Latt, Burmese Championship 1986)
+    { id: 'myinset2', K: 'f2', G: 'e3', E: ['d2', 'f3'], N: ['e2', 'g3'], R: ['c1', 'e1'] },
+    // Salin Kwet Pyaung (Thein Zaw, Burmese Championship 1986)
+    { id: 'salin', K: 'f2', G: 'e3', E: ['d2', 'f3'], N: ['c2', 'g3'], R: ['b1', 'd1'] },
+    // Min Gyi Pone, the hidden king (Thein Zaw, Yangon Division Championship 1986)
+    { id: 'hiddenking', K: 'c2', G: 'e3', E: ['b2', 'd2'], N: ['e2', 'f3'], R: ['f1', 'g1'] },
+    // First of the 33 setups in Shwei-gyin U Bha's book (about 1924)
+    { id: 'uba', K: 'g2', G: 'e3', E: ['d2', 'g3'], N: ['f2', 'f3'], R: ['c1', 'e1'] }
   ];
   function templateSquares(side, idx) {
     const t = TEMPLATES[idx % TEMPLATES.length];
