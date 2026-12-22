@@ -53,10 +53,10 @@
 
   const IMG = { 1: 'K', 2: 'G', 3: 'E', 4: 'N', 5: 'R', 6: 'P' };
   // Piece sets players can choose by name: carved pieces on gold panels,
-  // or modern red-and-black icon pieces on a light disc.
+  // or modern red-and-black icon pieces.
   const SETS = {
     carved: { dir: 'img/pieces/', disc: false },
-    modern: { dir: 'img/pieces/modern/', disc: true }
+    modern: { dir: 'img/pieces/modern/', disc: false }
   };
   window.PIECE_SETS = Object.keys(SETS);
   let current = 'carved';
@@ -69,10 +69,10 @@
   };
   window.pieceSVG = function (p, extraClass, setName) {
     const t = p & 7, side = p >> 3, set = SETS[setName] || SETS[current];
-    const src = `${set.dir}${side ? 'b' : 'r'}${IMG[t]}.webp`;
+    const src = `${set.dir}${side ? 'b' : 'r'}${IMG[t]}.webp?v=13`;
     const body = set.disc
       ? `<circle class="pc-disc" cx="24" cy="24" r="22.5"/><image href="${src}" x="3" y="3" width="42" height="42" preserveAspectRatio="xMidYMid meet"/>`
       : `<image href="${src}" x="0" y="0" width="48" height="48" preserveAspectRatio="xMidYMid meet"/>`;
-    return `<svg class="pc side${side} ${set.disc ? 'pc-line' : 'pc-carved'} ${extraClass || ''}" viewBox="0 0 48 48" aria-hidden="true" focusable="false">${body}</svg>`;
+    return `<svg class="pc side${side} pc-${setName && SETS[setName] ? setName : current} ${extraClass || ''}" viewBox="0 0 48 48" aria-hidden="true" focusable="false">${body}</svg>`;
   };
 })();

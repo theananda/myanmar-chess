@@ -236,7 +236,10 @@ html[lang="en"] .section-title, html[lang="en"] .lesson-card h2, html[lang="en"]
 
 /* Pieces: carved-piece pictures on their gold panels */
 .pc { overflow: visible; filter: drop-shadow(0 1px 1.5px rgba(28, 20, 22, .28)); }
-@media (prefers-color-scheme: dark) { .pc { filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .6)); } }
+@media (prefers-color-scheme: dark) {
+  .pc { filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .6)); }
+  .pc.pc-modern.side1 { filter: drop-shadow(0 0 1px rgba(255, 255, 255, .75)) drop-shadow(0 0 3px rgba(255, 255, 255, .25)); }
+}
 
 .section-head { margin: 56px 0 16px; display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 .set-switch { display: flex; flex-direction: column; min-width: 0; }
