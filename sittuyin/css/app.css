@@ -238,7 +238,8 @@ html[lang="en"] .section-title, html[lang="en"] .lesson-card h2, html[lang="en"]
 .pc { overflow: visible; filter: drop-shadow(0 1px 1.5px rgba(28, 20, 22, .28)); }
 @media (prefers-color-scheme: dark) {
   .pc { filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .6)); }
-  .pc.pc-modern.side1 { filter: drop-shadow(0 0 1px rgba(255, 255, 255, .75)) drop-shadow(0 0 3px rgba(255, 255, 255, .25)); }
+  html .pc .pc-img-light { display: none; }
+  html .pc .pc-img-dark { display: inline; }
 }
 
 .section-head { margin: 56px 0 16px; display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
@@ -246,6 +247,7 @@ html[lang="en"] .section-title, html[lang="en"] .lesson-card h2, html[lang="en"]
 .section-head .set-switch { width: min(100%, 320px); }
 .set-switch .seg input + span { gap: 10px; }
 .set-switch .seg .pc { width: 34px; height: 34px; flex: none; filter: none; }
+.pc .pc-img-dark { display: none; }
 .pc .pc-disc { fill: #fbf7f0; stroke: #d6cdcb; stroke-width: 1.2; }
 
 .board-banner {

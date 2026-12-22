@@ -56,7 +56,7 @@
   // or modern red-and-black icon pieces.
   const SETS = {
     carved: { dir: 'img/pieces/', disc: false },
-    modern: { dir: 'img/pieces/modern/', disc: false }
+    modern: { dir: 'img/pieces/modern/', darkDir: 'img/pieces/modern-dark/', disc: false }
   };
   window.PIECE_SETS = Object.keys(SETS);
   let current = 'carved';
@@ -69,10 +69,11 @@
   };
   window.pieceSVG = function (p, extraClass, setName) {
     const t = p & 7, side = p >> 3, set = SETS[setName] || SETS[current];
-    const src = `${set.dir}${side ? 'b' : 'r'}${IMG[t]}.webp?v=13`;
-    const body = set.disc
-      ? `<circle class="pc-disc" cx="24" cy="24" r="22.5"/><image href="${src}" x="3" y="3" width="42" height="42" preserveAspectRatio="xMidYMid meet"/>`
-      : `<image href="${src}" x="0" y="0" width="48" height="48" preserveAspectRatio="xMidYMid meet"/>`;
+    const file = `${side ? 'b' : 'r'}${IMG[t]}.webp?v=14`;
+    const img = (dir, cls) => `<image${cls ? ` class="${cls}"` : ''} href="${dir}${file}" x="${set.disc ? 3 : 0}" y="${set.disc ? 3 : 0}" width="${set.disc ? 42 : 48}" height="${set.disc ? 42 : 48}" preserveAspectRatio="xMidYMid meet"/>`;
+    // a set may ship a dark-theme version (white outlines), shown when the device is in dark mode
+    const pics = set.darkDir ? img(set.dir, 'pc-img-light') + img(set.darkDir, 'pc-img-dark') : img(set.dir);
+    const body = set.disc ? `<circle class="pc-disc" cx="24" cy="24" r="22.5"/>${pics}` : pics;
     return `<svg class="pc side${side} pc-${setName && SETS[setName] ? setName : current} ${extraClass || ''}" viewBox="0 0 48 48" aria-hidden="true" focusable="false">${body}</svg>`;
   };
 })();
