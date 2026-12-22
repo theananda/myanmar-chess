@@ -27,6 +27,7 @@
     renderSetSwitches();
     renderLesson();
     renderArrangements();
+    if (GAMES.length) { gamesBoard.refresh(); renderGames(true); }
     if (game) { renderStrips(); renderStatus(); renderTray(); renderMoveList(); renderActions(); }
   }
   $$('.lang button').forEach(b => b.addEventListener('click', () => {
@@ -43,6 +44,7 @@
     $$('.nav button').forEach(b => { if (b.dataset.view === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
     if (v === 'play' && !game) openNewGame();
     if (v === 'learn') renderLesson();
+    if (v === 'games') { gamesBoard.refresh(); renderGames(true); } else if (typeof stopAuto === 'function' && gTimer) stopAuto();
     if (location.hash.slice(1) !== v) history.replaceState(null, '', '#' + v);
     window.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
   }
@@ -152,7 +154,7 @@
           <span>${pieceSVG(pc(0, K), '', st)}${t('set_' + st)}</span></label>`).join('') + '</div>';
       $$('input', host).forEach(inp => inp.addEventListener('change', () => {
         setPieceSet(inp.value);
-        [heroBoard, lessonBoard, gameBoard].forEach(bd => bd && bd.refresh());
+        [heroBoard, lessonBoard, gameBoard, gamesBoard].forEach(bd => bd && bd.refresh());
         renderPiecesGrid(); renderSetSwitches(); renderLesson();
         if (game) renderAll();
       }));
@@ -700,10 +702,106 @@
     window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => { /* offline support unavailable */ }));
   }
 
+  // ---------- famous games ----------
+  const GAMES = (window.SITTUYIN_GAMES || []).map(g => {
+    const TY = { K, G, E, N, R };
+    const b = S.emptyBoardWithPawns();
+    for (const [side, set] of [[0, g.setup.red], [1, g.setup.black]])
+      for (const k in set) for (const q of [].concat(set[k])) b[sqFrom(q)] = pc(side, TY[k]);
+    const pos = new S.Position(b, 0), boards = [Int8Array.from(pos.b)], recs = [];
+    for (const tok of g.moves.split(' ')) {
+      const [a, z] = tok.split('-').map(sqFrom);
+      const m = S.legalMoves(pos).find(x => mFrom(x) === a && mTo(x) === z && !mPromo(x));
+      if (m == null) { console.warn('Illegal move in', g.id, tok); break; }
+      recs.push({ m, piece: pos.b[a], cap: !!pos.b[z], promo: 0, side: pos.side });
+      S.make(pos, m); boards.push(Int8Array.from(pos.b));
+    }
+    return { g, boards, recs };
+  });
+  let gIdx = 0, gPly = 0, gTimer = null;
+  const gamesBoard = makeBoard($('#games-board'), { static: true });
+  function stopAuto() { if (gTimer) { clearInterval(gTimer); gTimer = null; } renderReplayBtns(); }
+  function loadGame(i) {
+    stopAuto(); gIdx = i; gPly = 0;
+    gamesBoard.hardRender(GAMES[i].boards[0]);
+    renderGames();
+  }
+  function gotoPly(n, animate) {
+    const G_ = GAMES[gIdx]; n = Math.max(0, Math.min(G_.recs.length, n));
+    const step = animate && n === gPly + 1 ? G_.recs[gPly] : null;
+    gPly = n;
+    if (step) gamesBoard.render(G_.boards[n], { from: mFrom(step.m), to: mTo(step.m) });
+    else gamesBoard.hardRender(G_.boards[n]);
+    renderGames(true);
+  }
+  function renderReplayBtns() {
+    if (!GAMES.length) return;
+    const total = GAMES[gIdx].recs.length;
+    $('#rp-play').textContent = gTimer ? t('rpPause') : t('rpPlay');
+    $('#rp-start').disabled = $('#rp-prev').disabled = gPly === 0;
+    $('#rp-end').disabled = $('#rp-next').disabled = gPly >= total;
+  }
+  function renderGames(keepScroll) {
+    if (!GAMES.length) return;
+    const { g, recs } = GAMES[gIdx];
+    $('#game-pick').innerHTML = GAMES.map((x, i) => `<button type="button" role="radio" aria-checked="${i === gIdx}" data-i="${i}">
+      <span class="gp-players">${x.g.red} – ${x.g.black}</span><span class="gp-event">${x.g.event[lang]} · ${x.g.year} · ${x.g.result}</span></button>`).join('');
+    $$('#game-pick button').forEach(b => b.addEventListener('click', () => loadGame(+b.dataset.i)));
+    $('#game-meta').innerHTML =
+      `<dt>${t('green')}</dt><dd>${g.red} · ${t('arr_' + g.openRed)}</dd>` +
+      `<dt>${t('black')}</dt><dd>${g.black} · ${g.openBlack[lang]}</dd>` +
+      `<dt>${t('gameResult')}</dt><dd>${g.result} — ${g.ending[lang]}</dd>`;
+    const fix = $('#game-fix'); fix.hidden = !g.fix; fix.textContent = g.fix ? g.fix[lang] : '';
+    const total = recs.length;
+    if (gPly === 0) $('#game-step').textContent = t('rpStartPos');
+    else {
+      const r = recs[gPly - 1];
+      $('#game-step').textContent = `${t('rpMove')} ${Math.ceil(gPly / 2)} · ${sideName(r.side)} ${sqName(mFrom(r.m))}${r.cap ? '×' : '–'}${sqName(mTo(r.m))}` + (gPly === total ? ` · ${g.ending[lang]}` : '');
+    }
+    let html = '';
+    const mh = i => { const r = recs[i]; return `<span class="m${i === gPly - 1 ? ' cur' : ''}" data-ply="${i + 1}" role="button" tabindex="0">${pieceSVG(r.piece)}${sqName(mFrom(r.m))}${r.cap ? '×' : '–'}${sqName(mTo(r.m))}</span>`; };
+    for (let i = 0; i < total; i += 2) html += `<li><span class="n">${i / 2 + 1}.</span>${mh(i)}${i + 1 < total ? mh(i + 1) : '<span></span>'}</li>`;
+    const ol = $('#rp-moves'); ol.innerHTML = html;
+    $$('.m', ol).forEach(el => {
+      const go = () => { stopAuto(); gotoPly(+el.dataset.ply); };
+      el.addEventListener('click', go);
+      el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+    });
+    if (keepScroll) { const cur = $('.m.cur', ol); if (cur) { const box = ol.parentElement; const top = cur.offsetTop - box.offsetTop; if (top < box.scrollTop || top > box.scrollTop + box.clientHeight - 32) box.scrollTop = top - box.clientHeight / 2; } }
+    else ol.parentElement.scrollTop = 0;
+    const marks = {};
+    if (gPly > 0) { const r = recs[gPly - 1]; marks.last = new Set([mFrom(r.m), mTo(r.m)]); }
+    const after = GAMES[gIdx].boards[gPly];
+    for (const side of [0, 1]) for (let q = 0; q < 64; q++) if (after[q] === pc(side, K)) {
+      const p2 = new S.Position(Int8Array.from(after), side); if (S.inCheck(p2, side)) marks.check = q;
+    }
+    gamesBoard.mark(marks);
+    renderReplayBtns();
+  }
+  $('#rp-start').addEventListener('click', () => { stopAuto(); gotoPly(0); });
+  $('#rp-prev').addEventListener('click', () => { stopAuto(); gotoPly(gPly - 1); });
+  $('#rp-next').addEventListener('click', () => { stopAuto(); gotoPly(gPly + 1, true); });
+  $('#rp-end').addEventListener('click', () => { stopAuto(); gotoPly(GAMES[gIdx].recs.length); });
+  $('#rp-play').addEventListener('click', () => {
+    if (gTimer) { stopAuto(); return; }
+    if (gPly >= GAMES[gIdx].recs.length) gotoPly(0);
+    gTimer = setInterval(() => {
+      if (gPly >= GAMES[gIdx].recs.length || view !== 'games') { stopAuto(); return; }
+      gotoPly(gPly + 1, true);
+    }, 1200);
+    renderReplayBtns();
+  });
+  window.addEventListener('keydown', e => {
+    if (view !== 'games' || e.target.closest('input, select, textarea, [role=radio]')) return;
+    if (e.key === 'ArrowRight') { stopAuto(); gotoPly(gPly + 1, true); e.preventDefault(); }
+    else if (e.key === 'ArrowLeft') { stopAuto(); gotoPly(gPly - 1); e.preventDefault(); }
+  });
+  if (GAMES.length) loadGame(0);
+
   // ---------- boot ----------
   window.addEventListener('keydown', e => { if (e.key === 'Escape' && game && game.sel >= 0) { game.sel = -1; game.legal = []; renderMarks(); renderActions(); } });
   applyLang();
   loadLesson(0);
   const start = location.hash.slice(1);
-  show(['home', 'learn', 'play'].includes(start) ? start : 'home');
+  show(['home', 'learn', 'games', 'play'].includes(start) ? start : 'home');
 })();

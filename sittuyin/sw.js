@@ -10,6 +10,7 @@ const ASSETS = [
   './js/engine.js?v=15',
   './js/ai.js?v=15',
   './js/pieces.js?v=15',
+  './js/games.js?v=15',
   './js/app.js?v=15',
   './js/ai-worker.js?v=15',
   './js/engine.js',

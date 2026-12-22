@@ -407,3 +407,30 @@ footer a:focus-visible { background: var(--c-focus-halo); color: #1c1416; outlin
 .sources summary { cursor: pointer; min-height: 32px; font-weight: 600; }
 .sources ul { margin: 6px 0 0; padding-left: 18px; line-height: 1.7; }
 .sources a { color: inherit; }
+
+/* ---------- famous games ---------- */
+.game-pick { display: grid; gap: 8px; }
+.game-pick button { display: grid; gap: 2px; text-align: left; padding: 12px 14px; min-height: 48px; background: var(--c-box); color: var(--c-ink); border: 1px solid var(--c-border-subtle); border-radius: 0; cursor: pointer; font: inherit; }
+.game-pick button:hover { background: var(--c-box-2); }
+.game-pick button[aria-checked="true"] { border-color: var(--c-accent); box-shadow: inset 4px 0 0 var(--c-accent-solid); background: var(--c-accent-bg-subtle); }
+.game-pick .gp-players { font-weight: 600; font-size: 15px; }
+.game-pick .gp-event { font-size: 13px; color: var(--c-ink-subtle); }
+.game-pick button:focus-visible { outline: 3px solid var(--c-focus-halo); outline-offset: 2px; }
+.game-meta { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 12px; margin: 0; font-size: 14px; }
+.game-meta dt { color: var(--c-ink-subtle); }
+.game-meta dd { margin: 0; }
+.game-step { margin: 0; font-weight: 600; min-height: 1.6em; }
+.replay-bar { display: flex; gap: 8px; }
+.replay-bar .btn.icon { width: 48px; padding: 0; flex: none; justify-content: center; }
+.replay-bar .btn.icon svg { width: 24px; height: 24px; fill: currentColor; }
+.replay-bar .rp-play { flex: 1 1 auto; }
+#rp-moves .m { cursor: pointer; }
+#rp-moves .m:hover { background: var(--c-box-2); }
+@media (max-width: 1024px) { .games-layout > .board { order: -1; } }
+.games-layout .movelist { margin-top: 4px; }
+.replay-bar .rp-play { min-width: 0; flex: 1 1 0; padding-left: 8px; padding-right: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 480px) {
+  .nav button svg { display: none; }
+  .replay-bar { gap: 6px; }
+  .replay-bar .btn.icon { width: 44px; }
+}
