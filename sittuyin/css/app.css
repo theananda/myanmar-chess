@@ -1,6 +1,5 @@
-/* Sittuyin — built on the MIGC design system's tokens, type and component rules
- * (colours, fonts, square boxes, 1px borders, 48px buttons, gold focus halo).
- * The system's logos, names and graphic motifs are deliberately not used. */
+/* Sittuyin — interface styles: red, gold and paper colours, square boxes,
+ * 1px borders, 48px buttons and a gold focus halo; light and dark themes. */
 @font-face { font-family: "Archivo"; src: url("../fonts/Archivo-800.woff2") format("woff2"); font-weight: 800; font-display: swap; }
 @font-face { font-family: "Noto Sans"; src: url("../fonts/NotoSans-400.woff2") format("woff2"); font-weight: 400; font-display: swap; }
 @font-face { font-family: "Noto Sans"; src: url("../fonts/NotoSans-600.woff2") format("woff2"); font-weight: 600 700; font-display: swap; }
