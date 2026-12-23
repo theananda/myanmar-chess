@@ -47,6 +47,22 @@
         black: { K: 'c7', G: 'd6', E: ['c6', 'f7'], N: ['b6', 'd7'], R: ['e8', 'f8'] }
       },
       moves: 'g4-g5 h6-g5 h4-g5 e6-e5 g5-f6 d5-e4 d3-e4 e5-f4 e3-f4 e8-e4 d2-e3 e4-e8 b2-c1 d7-f6 c1-d2 c6-d5 f3-g5 d5-e6 d2-d3 e6-f5 c2-d2 b6-d5 b3-b4 d5-e3 f4-e3 f6-d5 b4-c5 d5-e3 c5-d6 c7-d7 f1-b1 f7-f6 g5-h7 f8-f7 h7-f6 f7-f6 b1-b5 f6-d6 e2-d4 e3-d5 b5-b7 d5-c7 d4-f5'
+    },
+    {
+      id: 'g1924',
+      red: 'U Sein Han', black: 'U Hmat', year: 1924,
+      redMy: 'စမ်းချောင်း ဦးစိန်ဟန်', blackMy: 'ပုသိမ် ဦးမှတ်',
+      yearLabel: { my: '၁၉၂၄ ခန့်', en: 'about 1924' },
+      event: { my: 'ဦးဘ ၏ စာအုပ်ပါ အခြေခံ နမူနာပွဲ (အခန်း ၁၅)', en: 'Demonstration game in U Bha\'s book (chapter 15)' },
+      openRed: 'uba', openBlack: { my: 'မြင်းခွ (Myin Khwa)', en: 'Myin Khwa · straddling horses' },
+      result: '½–½',
+      ending: { my: 'အနက်ဘက်၏ နယ်တစ်ကောင် စစ်ကဲ ဖြစ်လာပြီးနောက် နှစ်ဘက်လုံး မနိုင်နိုင်တော့သဖြင့် သရေပွဲ ဖြစ်သည်။', en: 'After a black pawn becomes a new general, neither side can force a win and the game is drawn.' },
+      fix: { my: 'စာအုပ်ပါ အကွက်နံပါတ်များကို ဤအက်ပ်၏ ကစားကွက်အညွှန်းသို့ ပြောင်းထားသည်။ စကင်ဖတ်ရာ မသဲကွဲသော နံပါတ်အချို့ကို စာအုပ်ပုံများနှင့် တိုက်၍ ပြင်ထားသည်။', en: 'The book numbers the squares 1–64; they are shown here in the app\'s a–h notation. A few unclear digits in the scan were checked against the book\'s diagrams.' },
+      setup: {
+        red: { K: 'g2', G: 'e3', E: ['d2', 'g3'], N: ['f2', 'f3'], R: ['c1', 'e1'] },
+        black: { K: 'c7', G: 'd6', E: ['c6', 'e7'], N: ['d7', 'f7'], R: ['e8', 'g8'] }
+      },
+      moves: 'g4-g5 e6-e5 g5-f6 e7-e6 e4-d5 c6-d5 f4-e5 d6-e5 d3-d4 c5-c4 d4-e5 e6-e5 f3-e5 d7-e5 e3-d4 e5-d7 a3-a4 b5-a4 b3-c4 d5-c4 g3-f4 d7-f6 f4-e5 f6-h5 d2-d3 c4-d3 f2-d3 g6-g5 d3-c5 c7-c6 c5-a4 g5-h4 g2-f2 f7-g5 f2-e3 g8-f8 e3-d3 g5-f3 e1-e3 h5-g7 c1-b1 f3-e5 d4-e5 e8-b8 b1-g1 g7-f5 g1-g6 c6-b5 e3-e4 f8-d8 d3-c2 d8-g8 g6-f6 g8-f8 f6-f8 b8-f8 c2-b3 f5-g3 e4-c4 f8-f1 c4-c5 b5-a6 b3-c4 g3-e4 c5-c6 a6-b7 c6-h6 f1-a1 a4-b2 a1-a3 e5-d4 b7-c7 b2-d3 c7-d7 d3-f4 h4-h3 f4-d5 e4-d6 c4-d3 a3-a1 d5-e3 h3-h2 d4-e5 d6-f7 h6-h5 h2-h1 d3-e4 a1-e1 e5-d4 h1-g2= e4-d5 g2-f3 h5-h7 d7-e7 h7-h4 f7-g5 h4-f4 e1-g1 d5-c6 f3-e4 d4-e5 e7-e6 e5-f6 g5-h7 f4-e4 e6-f6 e4-a4 g1-g5'
     }
   ];
 })(typeof self !== 'undefined' ? self : this);

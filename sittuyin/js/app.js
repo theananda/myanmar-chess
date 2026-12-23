@@ -28,6 +28,8 @@
     renderLesson();
     renderArrangements();
     renderHome();
+    const used = [6, 11, 12, 14, 15, 16, 17];
+    $('#book-toc').innerHTML = I18N[lang].toc.map((x, i) => `<li${used.includes(i + 1) ? ' class="in-app"' : ''}><span class="tn">${lang === 'my' ? toMyNum(i + 1) : i + 1}</span>${x}</li>`).join('');
     if (GAMES.length) { gamesBoard.refresh(); renderGames(true); }
     if (game) { renderStrips(); renderStatus(); renderTray(); renderMoveList(); renderActions(); }
   }
@@ -51,7 +53,13 @@
     window.scrollTo({ top: 0, behavior: 'auto' });
   }
   $$('.nav button').forEach(b => b.addEventListener('click', () => show(b.dataset.view)));
-  $$('[data-go]').forEach(b => b.addEventListener('click', () => show(b.dataset.go)));
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-go]');
+    if (!b) return;
+    if (b.dataset.lesson != null) { show('learn'); loadLesson(+b.dataset.lesson); return; }
+    if (b.dataset.game != null) { show('games'); loadGame(GAMES.findIndex(x => x.g.id === b.dataset.game)); return; }
+    show(b.dataset.go);
+  });
 
   // ---------- board component ----------
   function makeBoard(host, opts) {
@@ -189,8 +197,25 @@
     { icon: K, pieces: { b6: [0, K], h1: [0, R], a8: [1, K] }, goal: { type: 'mate' } },
     { icon: 0, pieces: { e1: [0, K], h2: [0, R], e5: [1, K] } },
     { icon: R, pieces: { a1: [0, R], c1: [0, E], e1: [0, N], g1: [0, G], a3: [0, P], b3: [0, P], c3: [0, P] } },
-    { icon: 0, template: 4 }
+    { icon: 0, template: 4 },
+    // Chapter 2 — Beginner's Guide (U Bha's book, chapters 6 and 14)
+    { ch: 1, bk: 14, icon: P, pieces: { b4: [0, P], c3: [0, P], a5: [1, P], c5: [1, P], d6: [1, P] }, goal: { type: 'reach', piece: P, sq: 'c5' } },
+    { ch: 1, bk: 6, icon: 0, template: [8, 12] },
+    { ch: 1, bk: 14, icon: N, pieces: { d4: [0, N], g2: [0, K], e6: [1, P], d7: [1, P], c7: [1, K] }, zone: ['e6', 'd7'] },
+    { ch: 1, bk: 14, icon: K, pieces: { e4: [0, K], c5: [1, N], g6: [1, E], b8: [1, K] }, zone: ['d4', 'e4', 'd5', 'e5'] },
+    { ch: 1, bk: 14, icon: R, pieces: { d1: [0, R], g2: [0, K], a3: [0, P], b3: [0, P], c3: [0, P], e4: [0, P], f4: [0, P], g4: [0, P], a6: [1, P], b6: [1, P], c6: [1, P], e5: [1, P], f5: [1, P], g5: [1, P], c7: [1, K] }, zone: ['d2', 'd3', 'd4', 'd5', 'd6', 'd7', 'd8'] },
+    { ch: 1, bk: 14, icon: N, pieces: { a1: [0, N], e5: [0, N], d4: [0, P], g2: [0, K], c7: [1, K] }, zone: ['a1', 'b1', 'a2', 'b2', 'g1', 'h1', 'g2', 'h2', 'a7', 'b7', 'a8', 'b8', 'g7', 'h7', 'g8', 'h8'] },
+    { ch: 1, bk: 14, icon: K, pieces: { g2: [0, K], e3: [0, G], f3: [0, E], b7: [1, R], e8: [1, R], c7: [1, K] } },
+    // Chapter 3 — Strategies (chapters 11, 12, 16 and 17)
+    { ch: 2, bk: 11, icon: E, pieces: { c4: [0, E], f4: [0, N] }, zone: ['b5', 'c5', 'd5', 'b3', 'd3', 'e6', 'g6', 'd5', 'h5', 'd3', 'h3', 'e2', 'g2'] },
+    { ch: 2, bk: 12, icon: P, pieces: { d4: [0, P], e4: [0, P], a3: [0, P], a4: [0, P], g2: [0, K], d5: [1, P], c7: [1, K] }, zone: ['a3', 'a4'] },
+    { ch: 2, bk: 12, icon: G, pieces: { e3: [0, G], b1: [0, K], c5: [1, R], e5: [1, N], h8: [1, K] }, goal: { type: 'reach', piece: G, sq: 'd4' } },
+    { ch: 2, bk: 12, icon: P, pieces: { e3: [0, K], d4: [0, P], e5: [0, P], b8: [1, R], g7: [1, K] } },
+    { ch: 2, bk: 11, icon: E, pieces: { a6: [0, K], c7: [0, G], c6: [0, E], a8: [1, K] }, goal: { type: 'mate' } },
+    { ch: 2, bk: 16, icon: N, pieces: { b2: [0, K], e5: [0, N], h8: [1, K], g8: [1, R], g7: [1, P], h7: [1, P] }, goal: { type: 'mate' } }
   ];
+  const toMyNum = n => String(n).replace(/\d/g, d => '၀၁၂၃၄၅၆၇၈၉'[d]);
+  const chOf = i => (LESSONS[i] && LESSONS[i].ch) || 0;
   let lessonIdx = 0, lessonDone = new Set((() => { try { return JSON.parse(localStorage.getItem('sittuyin-lessons') || '[]'); } catch (e) { return []; } })()), lpos = null, lsel = -1, llegal = [], lsolved = false, llast = null;
   const lessonBoard = makeBoard($('#lesson-board'), { onSquare: onLessonSquare });
 
@@ -201,7 +226,7 @@
     let b;
     if (!L) b = new Int8Array(64);
     else if (L.setup) b = S.emptyBoardWithPawns();
-    else if (L.template != null) { b = S.emptyBoardWithPawns(); S.applyTemplate(b, 0, L.template); S.applyTemplate(b, 1, L.template); }
+    else if (L.template != null) { const tp = [].concat(L.template); b = S.emptyBoardWithPawns(); S.applyTemplate(b, 0, tp[0]); S.applyTemplate(b, 1, tp[tp.length - 1]); }
     else { b = new Int8Array(64); for (const n in L.pieces) { const [sd, ty] = L.pieces[n]; b[sqFrom(n)] = pc(sd, ty); } }
     lpos = new S.Position(b, 0);
     lessonBoard.hardRender(lpos.b);
@@ -219,6 +244,7 @@
       m['zone-rook'] = new Set(S.setupSquares(0, R));
       for (const s of m['zone-rook']) m.zone.add(s);
     }
+    if (L.zone) m.zone = new Set(L.zone.map(sqFrom));
     if (L.goal && L.goal.type === 'reach' && !lsolved) m.star = new Set([sqFrom(L.goal.sq)]);
     if (llast) m.last = new Set([llast.from, llast.to]);
     if (lsel >= 0) {
@@ -238,8 +264,9 @@
     const L = LESSONS[lessonIdx];
     const total = LESSONS.length;
     $('#lesson-progress').innerHTML = LESSONS.map((_, i) =>
+      (i === 0 || chOf(i) !== chOf(i - 1) ? `<li class="ch-head">${t('chapter')} ${lang === 'my' ? toMyNum(chOf(i) + 1) : chOf(i) + 1} · ${t('ch' + chOf(i))}</li>` : '') +
       `<li><button type="button" class="${lessonDone.has(i) ? 'done' : ''}" ${i === lessonIdx ? 'aria-current="step"' : ''} data-i="${i}">
-        <span class="ln">${lessonDone.has(i) ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 18-5.7-5.7 1.4-1.4 4.3 4.3 9.2-9.2 1.4 1.4z"/></svg>' : i + 1}</span><span class="lt">${I18N[lang].lessons[i].title}</span></button></li>`).join('');
+        <span class="ln">${lessonDone.has(i) ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 18-5.7-5.7 1.4-1.4 4.3 4.3 9.2-9.2 1.4 1.4z"/></svg>' : i - LESSONS.findIndex(x => (x.ch || 0) === chOf(i)) + 1}</span><span class="lt">${I18N[lang].lessons[i].title}</span></button></li>`).join('');
     $$('#lesson-progress button').forEach(b => b.addEventListener('click', () => loadLesson(+b.dataset.i)));
     const prev = $('#lesson-prev'), next = $('#lesson-next'), reset = $('#lesson-reset');
     prev.textContent = t('prev'); reset.textContent = t('tryAgain');
@@ -248,6 +275,7 @@
     actions.innerHTML = '';
     if (!L) {
       $('#lesson-num').textContent = '';
+      $('#lesson-src').hidden = true;
       $('#lesson-title').textContent = t('finishTitle');
       $('#lesson-text').textContent = t('finishText');
       task.hidden = true; reset.hidden = true;
@@ -256,7 +284,11 @@
       return;
     }
     const txt = I18N[lang].lessons[lessonIdx];
-    $('#lesson-num').textContent = `${t('lesson')} ${lessonIdx + 1} ${t('of')} ${total}`;
+    const c = chOf(lessonIdx), first = LESSONS.findIndex(x => (x.ch || 0) === c), inCh = LESSONS.filter(x => (x.ch || 0) === c).length;
+    $('#lesson-num').textContent = `${t('ch' + c)} · ${t('lesson')} ${lessonIdx - first + 1} ${t('of')} ${inCh}`;
+    const src = $('#lesson-src');
+    src.hidden = !L.bk;
+    if (L.bk) src.innerHTML = `${t('lessonSrc').replace('{n}', lang === 'my' ? toMyNum(L.bk) : L.bk)} <button type="button" class="linkish" data-go="book">${t('bookOpen')}</button>`;
     $('#lesson-title').innerHTML = (L.icon ? pieceSVG(pc(0, L.icon)) : '') + `<span>${txt.title}</span>`;
     $('#lesson-text').textContent = txt.text;
     reset.hidden = !L.goal;
@@ -320,7 +352,7 @@
 
   // ---------- AI worker ----------
   let worker = null;
-  try { worker = new Worker('js/ai-worker.js?v=17'); } catch (e) { worker = null; }
+  try { worker = new Worker('js/ai-worker.js?v=18'); } catch (e) { worker = null; }
   let aiSeq = 0;
   const aiWaiting = {};
   if (worker) {
@@ -417,10 +449,13 @@
   const selArr = $('#sel-arr');
   function renderArrangements() {
     const cur = selArr.value;
-    const named = S.TEMPLATES.map((tp, i) => ({ tp, i })).filter(x => !x.tp.id.startsWith('starter'));
+    const all = S.TEMPLATES.map((tp, i) => ({ tp, i }));
+    const book = all.filter(x => x.tp.book).sort((a, b) => a.tp.book - b.tp.book);
+    const named = all.filter(x => !x.tp.book && !x.tp.id.startsWith('starter'));
     const starters = S.TEMPLATES.map((tp, i) => ({ tp, i })).filter(x => x.tp.id.startsWith('starter'));
     const opt = x => `<option value="${x.i}">${t('arr_' + x.tp.id)}</option>`;
     selArr.innerHTML = `<option value="">${t('arrChoose')}</option>`
+      + `<optgroup label="${t('arrBook')}">${book.map(opt).join('')}</optgroup>`
       + `<optgroup label="${t('arrTraditional')}">${named.map(opt).join('')}</optgroup>`
       + `<optgroup label="${t('arrStarter')}">${starters.map(opt).join('')}</optgroup>`;
     selArr.value = cur;
@@ -744,17 +779,18 @@
   }
 
   // ---------- famous games ----------
-  const GAMES = (window.SITTUYIN_GAMES || []).map(g => {
+  const GAMES = (window.SITTUYIN_GAMES || []).slice().sort((a, b) => a.year - b.year).map(g => {
     const TY = { K, G, E, N, R };
     const b = S.emptyBoardWithPawns();
     for (const [side, set] of [[0, g.setup.red], [1, g.setup.black]])
       for (const k in set) for (const q of [].concat(set[k])) b[sqFrom(q)] = pc(side, TY[k]);
     const pos = new S.Position(b, 0), boards = [Int8Array.from(pos.b)], recs = [];
     for (const tok of g.moves.split(' ')) {
-      const [a, z] = tok.split('-').map(sqFrom);
-      const m = S.legalMoves(pos).find(x => mFrom(x) === a && mTo(x) === z && !mPromo(x));
+      const promo = tok.endsWith('=');
+      const [a, z] = tok.replace('=', '').split('-').map(sqFrom);
+      const m = S.legalMoves(pos).find(x => mFrom(x) === a && mTo(x) === z && !!mPromo(x) === promo);
       if (m == null) { console.warn('Illegal move in', g.id, tok); break; }
-      recs.push({ m, piece: pos.b[a], cap: !!pos.b[z], promo: 0, side: pos.side });
+      recs.push({ m, piece: pos.b[a], cap: !!pos.b[z], promo: promo ? 1 : 0, side: pos.side });
       S.make(pos, m); boards.push(Int8Array.from(pos.b));
     }
     return { g, boards, recs };
@@ -785,15 +821,17 @@
     $('#rp-start').disabled = $('#rp-prev').disabled = gPly === 0;
     $('#rp-end').disabled = $('#rp-next').disabled = gPly >= total;
   }
+  const gName = (g, side) => (lang === 'my' && g[side + 'My']) || g[side];
+  const gYear = g => g.yearLabel ? g.yearLabel[lang] : g.year;
   function renderGames(keepScroll) {
     if (!GAMES.length) return;
     const { g, recs } = GAMES[gIdx];
     $('#game-pick').innerHTML = GAMES.map((x, i) => `<button type="button" role="radio" aria-checked="${i === gIdx}" data-i="${i}">
-      <span class="gp-players">${x.g.red} – ${x.g.black}</span><span class="gp-event">${x.g.event[lang]} · ${x.g.year} · ${x.g.result}</span></button>`).join('');
+      <span class="gp-players">${gName(x.g, 'red')} – ${gName(x.g, 'black')}</span><span class="gp-event">${x.g.event[lang]} · ${gYear(x.g)} · ${x.g.result}</span></button>`).join('');
     $$('#game-pick button').forEach(b => b.addEventListener('click', () => loadGame(+b.dataset.i)));
     $('#game-meta').innerHTML =
-      `<dt>${t('green')}</dt><dd>${g.red} · ${t('arr_' + g.openRed)}</dd>` +
-      `<dt>${t('black')}</dt><dd>${g.black} · ${g.openBlack[lang]}</dd>` +
+      `<dt>${t('green')}</dt><dd>${gName(g, 'red')} · ${t('arr_' + g.openRed)}</dd>` +
+      `<dt>${t('black')}</dt><dd>${gName(g, 'black')} · ${g.openBlack[lang]}</dd>` +
       `<dt>${t('gameResult')}</dt><dd>${g.result} — ${g.ending[lang]}</dd>`;
     const fix = $('#game-fix'); fix.hidden = !g.fix; fix.textContent = g.fix ? g.fix[lang] : '';
     const total = recs.length;
@@ -847,6 +885,6 @@
   applyLang();
   loadLesson(0);
   const start = location.hash.slice(1);
-  show(['home', 'learn', 'games', 'play'].includes(start) ? start : 'home');
+  show(['home', 'learn', 'games', 'play', 'book'].includes(start) ? start : 'home');
   renderHome();
 })();

@@ -89,9 +89,16 @@
     // Salin Kwet Pyaung (Thein Zaw, Burmese Championship 1986)
     { id: 'salin', K: 'f2', G: 'e3', E: ['d2', 'f3'], N: ['c2', 'g3'], R: ['b1', 'd1'] },
     // Min Gyi Pone, the hidden king (Thein Zaw, Yangon Division Championship 1986)
-    { id: 'hiddenking', K: 'c2', G: 'e3', E: ['b2', 'd2'], N: ['e2', 'f3'], R: ['f1', 'g1'] },
-    // First of the 33 setups in Shwei-gyin U Bha's book (about 1924)
-    { id: 'uba', K: 'g2', G: 'e3', E: ['d2', 'g3'], N: ['f2', 'f3'], R: ['c1', 'e1'] }
+    { id: 'hiddenking', book: 1, K: 'c2', G: 'e3', E: ['b2', 'd2'], N: ['e2', 'f3'], R: ['f1', 'g1'] },
+    // Myin Htat: first setup in Shwegyin U Bha's book (about 1924)
+    { id: 'uba', book: 5, K: 'g2', G: 'e3', E: ['d2', 'g3'], N: ['f2', 'f3'], R: ['c1', 'e1'] },
+    // The other standard setups of U Bha's book, chapter 9 (Red's view)
+    { id: 'b_myinset', book: 2, K: 'f2', G: 'e3', E: ['d2', 'f3'], N: ['e2', 'g3'], R: ['b1', 'c1'] },
+    { id: 'b_myinshin', book: 3, K: 'f2', G: 'e3', E: ['c2', 'f3'], N: ['d2', 'e2'], R: ['b1', 'd1'] },
+    { id: 'b_myinchate', book: 4, K: 'g2', G: 'e3', E: ['d2', 'g3'], N: ['e2', 'f3'], R: ['c1', 'f1'] },
+    { id: 'b_myinkhwa', book: 6, K: 'f2', G: 'e3', E: ['d2', 'f3'], N: ['c2', 'e2'], R: ['b1', 'd1'] },
+    { id: 'b_innerpauk', book: 7, K: 'f1', G: 'f3', E: ['b2', 'f2'], N: ['e2', 'e3'], R: ['c1', 'd1'] },
+    { id: 'b_sinshin', book: 8, K: 'g2', G: 'e3', E: ['f3', 'g3'], N: ['d2', 'f2'], R: ['d1', 'f1'] }
   ];
   function templateSquares(side, idx) {
     const t = TEMPLATES[idx % TEMPLATES.length];

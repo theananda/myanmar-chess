@@ -1,62 +1,64 @@
 /* Sittuyin service worker: works offline after the first visit.
  * Bump VERSION whenever any cached file changes. */
-const VERSION = 'sittuyin-v17';
+const VERSION = 'sittuyin-v18';
 const ASSETS = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './css/app.css?v=17',
-  './js/i18n.js?v=17',
-  './js/engine.js?v=17',
-  './js/ai.js?v=17',
-  './js/pieces.js?v=17',
-  './js/games.js?v=17',
-  './js/app.js?v=17',
-  './js/ai-worker.js?v=17',
+  './css/app.css?v=18',
+  './js/i18n.js?v=18',
+  './js/engine.js?v=18',
+  './js/ai.js?v=18',
+  './js/pieces.js?v=18',
+  './js/games.js?v=18',
+  './js/app.js?v=18',
+  './js/ai-worker.js?v=18',
   './js/engine.js',
   './js/ai.js',
-  './img/favicon.png?v=17',
+  './img/favicon.png?v=18',
   './icons/mark-96.png',
-  './img/pieces/rK.webp?v=17',
-  './img/pieces/rG.webp?v=17',
-  './img/pieces/rE.webp?v=17',
-  './img/pieces/rN.webp?v=17',
-  './img/pieces/rR.webp?v=17',
-  './img/pieces/rP.webp?v=17',
-  './img/pieces/bK.webp?v=17',
-  './img/pieces/bG.webp?v=17',
-  './img/pieces/bE.webp?v=17',
-  './img/pieces/bN.webp?v=17',
-  './img/pieces/bR.webp?v=17',
-  './img/pieces/bP.webp?v=17',
+  './img/pieces/rK.webp?v=18',
+  './img/pieces/rG.webp?v=18',
+  './img/pieces/rE.webp?v=18',
+  './img/pieces/rN.webp?v=18',
+  './img/pieces/rR.webp?v=18',
+  './img/pieces/rP.webp?v=18',
+  './img/pieces/bK.webp?v=18',
+  './img/pieces/bG.webp?v=18',
+  './img/pieces/bE.webp?v=18',
+  './img/pieces/bN.webp?v=18',
+  './img/pieces/bR.webp?v=18',
+  './img/pieces/bP.webp?v=18',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/maskable-512.png',
   './icons/apple-touch-icon.png',
-  './img/pieces/modern-dark/rK.webp?v=17',
-  './img/pieces/modern-dark/rG.webp?v=17',
-  './img/pieces/modern-dark/rE.webp?v=17',
-  './img/pieces/modern-dark/rN.webp?v=17',
-  './img/pieces/modern-dark/rR.webp?v=17',
-  './img/pieces/modern-dark/rP.webp?v=17',
-  './img/pieces/modern-dark/bK.webp?v=17',
-  './img/pieces/modern-dark/bG.webp?v=17',
-  './img/pieces/modern-dark/bE.webp?v=17',
-  './img/pieces/modern-dark/bN.webp?v=17',
-  './img/pieces/modern-dark/bR.webp?v=17',
-  './img/pieces/modern-dark/bP.webp?v=17',
-  './img/pieces/modern/rK.webp?v=17',
-  './img/pieces/modern/rG.webp?v=17',
-  './img/pieces/modern/rE.webp?v=17',
-  './img/pieces/modern/rN.webp?v=17',
-  './img/pieces/modern/rR.webp?v=17',
-  './img/pieces/modern/rP.webp?v=17',
-  './img/pieces/modern/bK.webp?v=17',
-  './img/pieces/modern/bG.webp?v=17',
-  './img/pieces/modern/bE.webp?v=17',
-  './img/pieces/modern/bN.webp?v=17',
-  './img/pieces/modern/bR.webp?v=17',
-  './img/pieces/modern/bP.webp?v=17',
+  './img/pieces/modern-dark/rK.webp?v=18',
+  './img/pieces/modern-dark/rG.webp?v=18',
+  './img/pieces/modern-dark/rE.webp?v=18',
+  './img/pieces/modern-dark/rN.webp?v=18',
+  './img/pieces/modern-dark/rR.webp?v=18',
+  './img/pieces/modern-dark/rP.webp?v=18',
+  './img/pieces/modern-dark/bK.webp?v=18',
+  './img/pieces/modern-dark/bG.webp?v=18',
+  './img/pieces/modern-dark/bE.webp?v=18',
+  './img/pieces/modern-dark/bN.webp?v=18',
+  './img/pieces/modern-dark/bR.webp?v=18',
+  './img/pieces/modern-dark/bP.webp?v=18',
+  './img/pieces/modern/rK.webp?v=18',
+  './img/pieces/modern/rG.webp?v=18',
+  './img/pieces/modern/rE.webp?v=18',
+  './img/pieces/modern/rN.webp?v=18',
+  './img/pieces/modern/rR.webp?v=18',
+  './img/pieces/modern/rP.webp?v=18',
+  './img/pieces/modern/bK.webp?v=18',
+  './img/pieces/modern/bG.webp?v=18',
+  './img/pieces/modern/bE.webp?v=18',
+  './img/pieces/modern/bN.webp?v=18',
+  './img/pieces/modern/bR.webp?v=18',
+  './img/pieces/modern/bP.webp?v=18',
+  './book/cover.jpg?v=18',
+  './book/pieces.jpg?v=18',
   './fonts/Archivo-800.woff2',
   './fonts/NotoSans-400.woff2',
   './fonts/NotoSans-600.woff2',
@@ -79,13 +81,18 @@ self.addEventListener('activate', event => {
 
 self.addEventListener('fetch', event => {
   const req = event.request;
-  if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
+  const url = new URL(req.url);
+  if (req.method !== 'GET' || url.origin !== location.origin) return;
+  // The book PDF is large: leave it to the browser, never cache it here.
+  if (url.pathname.endsWith('.pdf')) return;
   // Pages: network first so updates show up, cache when offline.
   if (req.mode === 'navigate') {
     event.respondWith(
       fetch(req).then(res => {
-        const copy = res.clone();
-        caches.open(VERSION).then(c => c.put('./index.html', copy));
+        if (res.ok && (res.headers.get('content-type') || '').includes('text/html')) {
+          const copy = res.clone();
+          caches.open(VERSION).then(c => c.put('./index.html', copy));
+        }
         return res;
       }).catch(() => caches.match('./index.html'))
     );

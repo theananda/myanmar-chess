@@ -375,6 +375,54 @@ html[lang="my"] legend { text-transform: none; letter-spacing: 0; font-size: 14p
 .dlg-actions .btn-gold, .dlg-actions .btn-danger { flex: 1 1 auto; }
 
 /* ---------- desktop ---------- */
+/* ---- lesson chapters & sources ---- */
+.lesson-list .ch-head { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--gold-hi); padding: 12px 8px 4px; }
+.lesson-list .ch-head:first-child { padding-top: 0; }
+html[lang="my"] .lesson-list .ch-head { text-transform: none; letter-spacing: 0; font-weight: 600; font-size: 13px; line-height: 1.8; }
+.lesson-src { margin: 0; font-size: 13px; line-height: 1.7; color: var(--ink-3); border-left: 2px solid var(--line-gold); padding-left: 10px; }
+.linkish { background: none; border: 0; padding: 0; font: inherit; color: var(--gold-hi); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; text-align: left; }
+.linkish:hover { color: var(--gold); }
+
+/* ---- the book ---- */
+.book-layout { max-width: 1180px; margin: 0 auto; padding: 14px 16px 40px; display: grid; gap: 16px; }
+.book-hero { display: grid; gap: 22px; grid-template-columns: 1fr; padding: 20px; }
+.book-cover { margin: 0; justify-self: center; width: min(100%, 300px); }
+.book-cover img { display: block; width: 100%; height: auto; border-radius: 6px; box-shadow: 0 18px 40px rgba(0, 0, 0, .5), 0 0 0 1px var(--line-gold); transform: rotate(-1.2deg); }
+.book-info { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.book-info .kicker { margin: 0; font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--gold); }
+html[lang="my"] .book-info .kicker { text-transform: none; letter-spacing: 0; line-height: 1.8; }
+.book-info h2 { margin: 0; font: 400 clamp(26px, 5vw, 40px)/1.6 var(--font-title); color: var(--gold-hi); overflow-wrap: anywhere; }
+.book-sub { margin: -6px 0 0; color: var(--ink-2); font-size: 15px; line-height: 1.6; font-style: italic; }
+.book-facts { display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; margin: 4px 0; font-size: 14px; line-height: 1.6; }
+.book-facts dt { color: var(--ink-3); }
+.book-facts dd { margin: 0; color: var(--ink); min-width: 0; }
+.book-about { margin: 0; line-height: 1.75; color: var(--ink); }
+html[lang="my"] .book-about { line-height: 2; }
+.book-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.book-actions .btn svg { width: 20px; height: 20px; fill: currentColor; }
+.book-grid { display: grid; gap: 16px; grid-template-columns: 1fr; }
+.book-links { display: grid; gap: 8px; }
+.book-links .menu-btn { min-height: 52px; }
+.book-links .menu-btn .mt b { font-size: 15px; }
+.book-toc { margin: 0 0 12px; padding: 0; list-style: none; display: grid; gap: 2px; font-size: 14px; line-height: 1.6; color: var(--ink-2); }
+.book-toc li { display: flex; gap: 10px; padding: 3px 0; }
+.book-toc .tn { width: 22px; flex: none; text-align: right; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.book-toc li.in-app { color: var(--gold-hi); }
+.book-toc li.in-app::after { content: "●"; font-size: 8px; color: var(--gold); margin-left: auto; align-self: center; }
+.book-pieces { margin: 0; display: flex; flex-direction: column; gap: 10px; align-items: center; }
+.book-pieces img { width: min(100%, 320px); height: auto; border-radius: 6px; }
+@media (min-width: 760px) {
+  .book-hero { grid-template-columns: 280px 1fr; align-items: start; padding: 28px; gap: 32px; }
+  .book-grid { grid-template-columns: 1fr 1fr; }
+  .book-pieces { grid-column: 1 / -1; flex-direction: row; justify-content: center; }
+  .book-pieces img { width: 260px; }
+  .book-pieces figcaption { max-width: 220px; }
+}
+@media (min-width: 1100px) {
+  .book-grid { grid-template-columns: 1fr 1fr 1fr; }
+  .book-pieces { grid-column: auto; flex-direction: column; }
+}
+
 @media (min-width: 1100px) {
   .v-home { padding: 24px 40px; }
   .home-grid { grid-template-columns: minmax(0, 1fr) 460px; gap: 56px; align-items: center; justify-items: stretch; }
@@ -437,3 +485,4 @@ html[lang="my"] legend { text-transform: none; letter-spacing: 0; font-size: 14p
   .piece, .btn, .sq, .ib, .menu-btn { transition: none; }
   .piece.enter, .board-banner, .think b { animation: none; }
 }
+.book-actions a.btn { text-decoration: none; }

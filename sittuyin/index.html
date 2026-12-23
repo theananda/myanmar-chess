@@ -6,14 +6,14 @@
   <title>စစ်တုရင် · Sittuyin — Myanmar traditional chess</title>
   <meta name="description" content="Play Sittuyin, Myanmar traditional chess, in Burmese and English. Step-by-step tutorial, play the computer or a friend.">
   <meta name="theme-color" content="#170b0c">
-  <link rel="icon" href="img/favicon.png?v=17" type="image/png">
+  <link rel="icon" href="img/favicon.png?v=18" type="image/png">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Sittuyin">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <link rel="stylesheet" href="css/app.css?v=17">
+  <link rel="stylesheet" href="css/app.css?v=18">
 </head>
 <body>
   <main>
@@ -44,6 +44,7 @@
           <button class="menu-btn" type="button" id="m-pvp"><span class="mi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 20v-2.8q0-.8.4-1.6t1.1-1.1q1.3-.6 2.6-1t2.9-.4 2.9.4 2.6 1q.7.4 1.1 1.1t.4 1.6V20zm17 0v-3q0-1.1-.6-2.1T15.7 13q1.3.2 2.4.5t2.1.8q.9.5 1.4 1.1T22 17v3zM9 12q-1.6 0-2.8-1.2T5 8t1.2-2.8T9 4t2.8 1.2T13 8t-1.2 2.8T9 12m10-4q0 1.6-1.2 2.8T15 12h-.7q.7-.8 1-1.8T15.7 8t-.4-2.1-1-1.8l.7-.1h.7q1.6 0 2.8 1.2T19 8"/></svg></span><span class="mt"><b data-t="menuFriend"></b><small data-t="menuFriendSub"></small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.6 12 8 7.4 9.4 6l6 6-6 6L8 16.6z"/></svg></button>
           <button class="menu-btn" type="button" data-go="learn"><span class="mi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 5 17.2v-6L1 9l11-6 11 6v8h-2v-6.9l-2 1.1v6z"/></svg></span><span class="mt"><b data-t="menuLessons"></b><span class="prog"><i id="m-prog"></i></span><small id="m-prog-sub"></small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.6 12 8 7.4 9.4 6l6 6-6 6L8 16.6z"/></svg></button>
           <button class="menu-btn" type="button" data-go="games"><span class="mi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21q-3.45 0-6-2.3T3.05 13H5.1q.35 2.6 2.3 4.3T12 19q2.9 0 4.95-2.05T19 12t-2.05-4.95T12 5q-1.7 0-3.2.8T6.25 8H9v2H3V4h2v2.35q1.3-1.6 3.1-2.47T12 3q1.9 0 3.5.7t2.85 1.95 1.93 2.85T21 12t-.72 3.5-1.93 2.85-2.85 1.93T12 21m2.8-4.8L11 12.4V7h2v4.6l3.2 3.2z"/></svg></span><span class="mt"><b data-t="gamesTitle"></b><small data-t="menuGamesSub"></small></span><span class="badge" id="m-games-n"></span></button>
+          <button class="menu-btn" type="button" data-go="book"><span class="mi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 22q-.8 0-1.4-.6T4 20V4q0-.8.6-1.4T6 2h12q.8 0 1.4.6T20 4v16q0 .8-.6 1.4T18 22zm0-2h12V4h-2v7l-2.5-1.5L11 11V4H6z"/></svg></span><span class="mt"><b data-t="menuBook"></b><small data-t="menuBookSub"></small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.6 12 8 7.4 9.4 6l6 6-6 6L8 16.6z"/></svg></button>
           <div class="set-switch" data-set-host="home"></div>
         </nav>
       </div>
@@ -61,6 +62,7 @@
         <div class="a-main panel lesson-card">
           <h2 id="lesson-title"></h2>
           <p class="lesson-text" id="lesson-text"></p>
+          <p class="lesson-src" id="lesson-src" hidden></p>
           <div class="task" id="lesson-task" hidden>
             <p class="label" id="lesson-task-label"></p>
             <p id="lesson-task-text"></p>
@@ -84,10 +86,58 @@
               <li><a href="https://my.wikipedia.org/wiki/%E1%80%99%E1%80%BC%E1%80%94%E1%80%BA%E1%80%99%E1%80%AC%E1%80%B7%E1%80%9B%E1%80%AD%E1%80%AF%E1%80%B8%E1%80%9B%E1%80%AC_%E1%80%85%E1%80%85%E1%80%BA%E1%80%90%E1%80%AF%E1%80%9B%E1%80%84%E1%80%BA" target="_blank" rel="noopener" data-t="srcWiki"></a></li>
               <li><a href="https://www.chessvariants.org/oriental.dir/burmesechess.html" target="_blank" rel="noopener" data-t="srcNicolaus"></a></li>
               <li><a href="https://www.chessvariants.com/oriental.dir/burmese.html" target="_blank" rel="noopener" data-t="srcBodlaender"></a></li>
+              <li><button type="button" class="linkish" data-go="book" data-t="srcUBha"></button></li>
               <li><a href="https://online.fliphtml5.com/zlxdu/mgrf/" target="_blank" rel="noopener" data-t="srcMML"></a></li>
             </ul>
           </details>
         </aside>
+      </div>
+    </section>
+
+    <!-- THE BOOK -->
+    <section id="view-book" class="v-book" data-viewpanel="book" hidden>
+      <div class="book-layout">
+        <div class="vbar">
+          <button class="ib" type="button" data-go="home" data-t-aria="navHome"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 18-6-6 6-6 1.4 1.4-4.6 4.6 4.6 4.6z"/></svg></button>
+          <div class="vbar-title"><strong data-t="menuBook"></strong></div>
+        </div>
+        <div class="panel book-hero">
+          <figure class="book-cover"><img src="book/cover.jpg?v=18" alt="" width="561" height="900" loading="lazy"></figure>
+          <div class="book-info">
+            <p class="kicker" data-t="bookKicker"></p>
+            <h2 lang="my">မြန်မာစစ်ဘုရင်လမ်းညွှန်စာအုပ်ကြီး</h2>
+            <p class="book-sub" data-t="bookSub"></p>
+            <dl class="book-facts">
+              <dt data-t="bookCompiled"></dt><dd data-t="bookCompiledV"></dd>
+              <dt data-t="bookMasters"></dt><dd data-t="bookMastersV"></dd>
+              <dt data-t="bookDate"></dt><dd data-t="bookDateV"></dd>
+              <dt data-t="bookPages"></dt><dd data-t="bookPagesV"></dd>
+            </dl>
+            <p class="book-about" data-t="bookAbout"></p>
+            <div class="book-actions">
+              <a class="btn btn-primary" href="book/myanma-sit-bayin-lan-hnyun-u-bha.pdf" download="Myanma-Sit-bayin-Lan-hnyun-Sa-ok-Gyi-U-Bha.pdf"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16 7 11l1.4-1.45 2.6 2.6V4h2v8.15l2.6-2.6L17 11zm-6 4q-.8 0-1.4-.6T4 18v-3h2v3h12v-3h2v3q0 .8-.6 1.4T18 20z"/></svg><span data-t="bookDownload"></span></a>
+              <a class="btn btn-secondary" href="book/myanma-sit-bayin-lan-hnyun-u-bha.pdf" target="_blank" rel="noopener" data-t="bookRead"></a>
+            </div>
+            <p class="note" data-t="bookNote"></p>
+          </div>
+        </div>
+        <div class="book-grid">
+          <div class="panel">
+            <p class="label" data-t="bookInApp"></p>
+            <div class="book-links">
+              <button type="button" class="menu-btn" data-go="learn" data-lesson="13"><span class="mt"><b data-t="bookGoGuide"></b></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.6 12 8 7.4 9.4 6l6 6-6 6L8 16.6z"/></svg></button>
+              <button type="button" class="menu-btn" data-go="learn" data-lesson="20"><span class="mt"><b data-t="bookGoStrat"></b></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.6 12 8 7.4 9.4 6l6 6-6 6L8 16.6z"/></svg></button>
+              <button type="button" class="menu-btn" data-go="games" data-game="g1924"><span class="mt"><b data-t="bookGoGame"></b></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.6 12 8 7.4 9.4 6l6 6-6 6L8 16.6z"/></svg></button>
+              <button type="button" class="menu-btn" data-go="play"><span class="mt"><b data-t="bookGoSetups"></b></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.6 12 8 7.4 9.4 6l6 6-6 6L8 16.6z"/></svg></button>
+            </div>
+          </div>
+          <div class="panel">
+            <p class="label" data-t="bookToc"></p>
+            <ol class="book-toc" id="book-toc"></ol>
+            <p class="note" data-t="bookPart2"></p>
+          </div>
+          <figure class="panel book-pieces"><img src="book/pieces.jpg?v=18" alt="" width="561" height="900" loading="lazy"><figcaption class="note" data-t="bookPiecesCap"></figcaption></figure>
+        </div>
       </div>
     </section>
 
@@ -125,6 +175,7 @@
             <p class="label" data-t="moves"></p>
             <ol id="rp-moves"></ol>
           </div>
+          <p class="note"><span data-t="gamesSourceBook"></span> <button type="button" class="linkish" data-go="book" data-t="bookOpen"></button></p>
           <p class="note"><span data-t="gamesSource"></span> <a href="https://www.chessvariants.org/oriental.dir/burmesechess.html" target="_blank" rel="noopener">Peter Nicolaus, “Burmese Chess”</a></p>
         </aside>
       </div>
@@ -192,8 +243,8 @@
       <fieldset id="fs-side">
         <legend data-t="yourSide"></legend>
         <div class="seg seg-side">
-          <label><input type="radio" name="side" value="0" checked><span><img src="img/pieces/rK.webp?v=17" alt=""><span data-t="sideGreen"></span></span></label>
-          <label><input type="radio" name="side" value="1"><span><img src="img/pieces/bK.webp?v=17" alt=""><span data-t="sideBlack"></span></span></label>
+          <label><input type="radio" name="side" value="0" checked><span><img src="img/pieces/rK.webp?v=18" alt=""><span data-t="sideGreen"></span></span></label>
+          <label><input type="radio" name="side" value="1"><span><img src="img/pieces/bK.webp?v=18" alt=""><span data-t="sideBlack"></span></span></label>
         </div>
       </fieldset>
       <fieldset id="fs-level">
@@ -221,11 +272,11 @@
     </form>
   </dialog>
 
-  <script src="js/i18n.js?v=17"></script>
-  <script src="js/engine.js?v=17"></script>
-  <script src="js/ai.js?v=17"></script>
-  <script src="js/pieces.js?v=17"></script>
-  <script src="js/games.js?v=17"></script>
-  <script src="js/app.js?v=17"></script>
+  <script src="js/i18n.js?v=18"></script>
+  <script src="js/engine.js?v=18"></script>
+  <script src="js/ai.js?v=18"></script>
+  <script src="js/pieces.js?v=18"></script>
+  <script src="js/games.js?v=18"></script>
+  <script src="js/app.js?v=18"></script>
 </body>
 </html>
