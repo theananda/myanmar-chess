@@ -356,7 +356,7 @@
 
   // ---------- AI worker ----------
   let worker = null;
-  try { worker = new Worker('js/ai-worker.js?v=22'); } catch (e) { worker = null; }
+  try { worker = new Worker('js/ai-worker.js?v=23'); } catch (e) { worker = null; }
   let aiSeq = 0;
   const aiWaiting = {};
   if (worker) {
@@ -1034,7 +1034,24 @@
     pzState = state; pzMsg = null;
     if (state === 'solved') { pzDone.add(PUZ[pzIdx].id); try { localStorage.setItem('sittuyin-puzzles', JSON.stringify([...pzDone])); } catch (e) { /* ignore */ } }
     renderPuzzle();
+    if (state === 'solved') pzTimer = setTimeout(showPzDone, 650);
   }
+  // next puzzle: the next unsolved one after this, else simply the next one
+  function pzNextIdx() {
+    for (let k = 1; k <= PUZ.length; k++) { const j = (pzIdx + k) % PUZ.length; if (!pzDone.has(PUZ[j].id)) return j; }
+    return (pzIdx + 1) % PUZ.length;
+  }
+  function showPzDone() {
+    const P0 = PUZ[pzIdx], d = $('#dlg-pz-done');
+    $('#pz-done-sub').textContent = t('pzDoneSub').replace('{n}', pzNum(pzUsed)).replace('{d}', pzNum(P0.diagram));
+    $('#pz-done-dots').innerHTML = Array.from({ length: P0.n }, (_, i) => `<i class="${i < pzUsed ? 'used' : ''}"></i>`).join('');
+    $('#pz-done-count').textContent = pzDone.size >= PUZ.length ? t('pzAllDone')
+      : t('pzDoneCount').replace('{n}', pzNum(pzDone.size)).replace('{total}', pzNum(PUZ.length));
+    if (typeof d.showModal === 'function' && !d.open) d.showModal();
+  }
+  $('#dlg-pz-done').addEventListener('close', () => {
+    if ($('#dlg-pz-done').returnValue === 'next') loadPuzzle(pzNextIdx());
+  });
   function onPuzzleSquare(s) {
     if (pzState !== 'play' || !pzNode) return;
     if (pzSel >= 0) {
