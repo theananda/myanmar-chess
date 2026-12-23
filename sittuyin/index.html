@@ -6,14 +6,14 @@
   <title>စစ်တုရင် · Sittuyin — Myanmar traditional chess</title>
   <meta name="description" content="Play Sittuyin, Myanmar traditional chess, in Burmese and English. Step-by-step tutorial, play the computer or a friend.">
   <meta name="theme-color" content="#170b0c">
-  <link rel="icon" href="img/favicon.png?v=19" type="image/png">
+  <link rel="icon" href="img/favicon.png?v=20" type="image/png">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Sittuyin">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <link rel="stylesheet" href="css/app.css?v=19">
+  <link rel="stylesheet" href="css/app.css?v=20">
 </head>
 <body>
   <main>
@@ -137,7 +137,7 @@
           <div class="vbar-title"><strong data-t="menuBook"></strong></div>
         </div>
         <div class="panel book-hero">
-          <figure class="book-cover"><img src="book/cover.jpg?v=19" alt="" width="561" height="900" loading="lazy"></figure>
+          <figure class="book-cover"><img src="book/cover.jpg?v=20" alt="" width="561" height="900" loading="lazy"></figure>
           <div class="book-info">
             <p class="kicker" data-t="bookKicker"></p>
             <h2 lang="my">မြန်မာစစ်ဘုရင်လမ်းညွှန်စာအုပ်ကြီး</h2>
@@ -172,7 +172,7 @@
             <ol class="book-toc" id="book-toc"></ol>
             <p class="note" data-t="bookPart2"></p>
           </div>
-          <figure class="panel book-pieces"><img src="book/pieces.jpg?v=19" alt="" width="561" height="900" loading="lazy"><figcaption class="note" data-t="bookPiecesCap"></figcaption></figure>
+          <figure class="panel book-pieces"><img src="book/pieces.jpg?v=20" alt="" width="561" height="900" loading="lazy"><figcaption class="note" data-t="bookPiecesCap"></figcaption></figure>
         </div>
       </div>
     </section>
@@ -240,8 +240,12 @@
           <div class="panel" id="setup-panel" hidden>
             <p class="label" data-t="toPlace"></p>
             <div class="tray" id="tray"></div>
-            <label class="label arr-label" for="sel-arr" data-t="arrangement"></label>
-            <select class="arr-select" id="sel-arr"></select>
+            <p class="label arr-label" data-t="arrangement"></p>
+            <button class="arr-pick" type="button" id="arr-pick" aria-haspopup="dialog">
+              <span class="arr-mini" id="arr-pick-mini" aria-hidden="true"></span>
+              <span class="arr-pick-txt"><b id="arr-pick-name"></b><small id="arr-pick-group"></small></span>
+              <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.6 12 8 7.4 9.4 6l6 6-6 6L8 16.6z"/></svg>
+            </button>
             <p class="note arr-note" id="arr-note"></p>
             <div class="setup-actions">
               <button class="btn btn-secondary" type="button" id="btn-shuffle" data-t="shuffle"></button>
@@ -279,8 +283,8 @@
       <fieldset id="fs-side">
         <legend data-t="yourSide"></legend>
         <div class="seg seg-side">
-          <label><input type="radio" name="side" value="0" checked><span><img src="img/pieces/rK.webp?v=19" alt=""><span data-t="sideGreen"></span></span></label>
-          <label><input type="radio" name="side" value="1"><span><img src="img/pieces/bK.webp?v=19" alt=""><span data-t="sideBlack"></span></span></label>
+          <label><input type="radio" name="side" value="0" checked><span><img src="img/pieces/rK.webp?v=20" alt=""><span data-t="sideGreen"></span></span></label>
+          <label><input type="radio" name="side" value="1"><span><img src="img/pieces/bK.webp?v=20" alt=""><span data-t="sideBlack"></span></span></label>
         </div>
       </fieldset>
       <fieldset id="fs-level">
@@ -298,6 +302,21 @@
     </form>
   </dialog>
 
+  <dialog id="dlg-arr" class="sheet dlg-wide" aria-labelledby="arr-dlg-title">
+    <form method="dialog" class="dlg arr-dlg">
+      <span class="grab" aria-hidden="true"></span>
+      <div class="arr-head">
+        <div>
+          <h2 id="arr-dlg-title" data-t="arrDlgTitle"></h2>
+          <p class="note" data-t="arrDlgSub"></p>
+        </div>
+        <button class="ib arr-close" value="cancel" type="submit" data-t-aria="close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.4 19 5 17.6l5.6-5.6L5 6.4 6.4 5l5.6 5.6L17.6 5 19 6.4 13.4 12l5.6 5.6-1.4 1.4-5.6-5.6z"/></svg></button>
+      </div>
+      <div class="arr-tabs" role="tablist" id="arr-tabs"></div>
+      <div class="arr-grid" id="arr-grid" role="tabpanel"></div>
+    </form>
+  </dialog>
+
   <dialog id="dlg-resign">
     <form method="dialog" class="dlg">
       <h2 data-t="resignConfirm"></h2>
@@ -308,12 +327,12 @@
     </form>
   </dialog>
 
-  <script src="js/i18n.js?v=19"></script>
-  <script src="js/engine.js?v=19"></script>
-  <script src="js/ai.js?v=19"></script>
-  <script src="js/pieces.js?v=19"></script>
-  <script src="js/games.js?v=19"></script>
-  <script src="js/puzzles.js?v=19"></script>
-  <script src="js/app.js?v=19"></script>
+  <script src="js/i18n.js?v=20"></script>
+  <script src="js/engine.js?v=20"></script>
+  <script src="js/ai.js?v=20"></script>
+  <script src="js/pieces.js?v=20"></script>
+  <script src="js/games.js?v=20"></script>
+  <script src="js/puzzles.js?v=20"></script>
+  <script src="js/app.js?v=20"></script>
 </body>
 </html>
