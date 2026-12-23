@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Sittuyin · စစ်တုရင်",
   "short_name": "Sittuyin",
-  "description": "Myanmar traditional chess in Burmese and English: tutorial, play the computer or a friend.",
+  "description": "Myanmar traditional chess in Burmese and English: 26 lessons, 43 puzzles from U Bha's 1924 book, famous games, and play the computer or a friend.",
   "lang": "my",
   "dir": "ltr",
   "start_url": "./#home",
@@ -37,18 +37,53 @@
   ],
   "screenshots": [
     {
-      "src": "icons/screenshot-wide.png",
+      "src": "icons/screenshot-wide.png?v=24",
       "sizes": "1280x800",
       "type": "image/png",
       "form_factor": "wide",
-      "label": "Playing Sittuyin against the computer"
+      "label": "ကွန်ပျူတာနှင့် ကစားခြင်း · Playing the computer"
     },
     {
-      "src": "icons/screenshot-narrow.png",
+      "src": "icons/screenshot-wide-puzzles.png?v=24",
+      "sizes": "1280x800",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "ခွေသံမစဲ ပုစ္ဆာများ · Non-stop-check puzzles"
+    },
+    {
+      "src": "icons/screenshot-wide-book.png?v=24",
+      "sizes": "1280x800",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "ဦးဘ ၏ ၁၉၂၄ စာအုပ် · U Bha's 1924 guide book"
+    },
+    {
+      "src": "icons/screenshot-narrow-home.png?v=24",
       "sizes": "540x1170",
       "type": "image/png",
       "form_factor": "narrow",
-      "label": "Sittuyin tutorial on a phone"
+      "label": "ပင်မစာမျက်နှာ · Home"
+    },
+    {
+      "src": "icons/screenshot-narrow.png?v=24",
+      "sizes": "540x1170",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "ဖုန်းပေါ်တွင် ကစားခြင်း · Playing on a phone"
+    },
+    {
+      "src": "icons/screenshot-narrow-puzzles.png?v=24",
+      "sizes": "540x1170",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "ပုစ္ဆာများ · Puzzles"
+    },
+    {
+      "src": "icons/screenshot-narrow-learn.png?v=24",
+      "sizes": "540x1170",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "သင်ခန်းစာများ · Lessons"
     }
   ],
   "shortcuts": [
@@ -67,6 +102,28 @@
       "name": "Tutorial",
       "short_name": "Learn",
       "url": "./#learn",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Puzzles",
+      "short_name": "Puzzles",
+      "url": "./#puzzles",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "U Bha's book",
+      "short_name": "Book",
+      "url": "./#book",
       "icons": [
         {
           "src": "icons/icon-192.png",
