@@ -31,6 +31,7 @@
     const used = [6, 11, 12, 14, 15, 16, 17];
     $('#book-toc').innerHTML = I18N[lang].toc.map((x, i) => `<li${used.includes(i + 1) ? ' class="in-app"' : ''}><span class="tn">${lang === 'my' ? toMyNum(i + 1) : i + 1}</span>${x}</li>`).join('');
     if (GAMES.length) { gamesBoard.refresh(); renderGames(true); }
+    if (pzPos) renderPuzzle();
     if (game) { renderStrips(); renderStatus(); renderTray(); renderMoveList(); renderActions(); }
   }
   $$('.lang button').forEach(b => b.addEventListener('click', () => {
@@ -47,6 +48,7 @@
     $$('.nav button').forEach(b => { if (b.dataset.view === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
     if (v === 'play' && !game) openNewGame();
     if (v === 'learn') renderLesson();
+    if (v === 'puzzles' && typeof renderPuzzle === 'function') { pzBoard.refresh(); renderPuzzle(); }
     if (v === 'home') renderHome();
     if (v === 'games') { gamesBoard.refresh(); renderGames(true); } else if (typeof stopAuto === 'function' && gTimer) stopAuto();
     if (location.hash.slice(1) !== v) history.replaceState(null, '', '#' + v);
@@ -57,6 +59,7 @@
     const b = e.target.closest('[data-go]');
     if (!b) return;
     if (b.dataset.lesson != null) { show('learn'); loadLesson(+b.dataset.lesson); return; }
+    if (b.dataset.puzzle != null) { show('puzzles'); loadPuzzle(+b.dataset.puzzle); return; }
     if (b.dataset.game != null) { show('games'); loadGame(GAMES.findIndex(x => x.g.id === b.dataset.game)); return; }
     show(b.dataset.go);
   });
@@ -163,7 +166,8 @@
           <span>${pieceSVG(pc(0, K), '', st)}${t('set_' + st)}</span></label>`).join('') + '</div>';
       $$('input', host).forEach(inp => inp.addEventListener('change', () => {
         setPieceSet(inp.value);
-        [heroBoard, lessonBoard, gameBoard, gamesBoard].forEach(bd => bd && bd.refresh());
+        [heroBoard, lessonBoard, gameBoard, gamesBoard, pzBoard].forEach(bd => bd && bd.refresh());
+        if (pzPos) renderPuzzle();
         renderPiecesGrid(); renderSetSwitches(); renderLesson();
         if (game) renderAll();
       }));
@@ -352,7 +356,7 @@
 
   // ---------- AI worker ----------
   let worker = null;
-  try { worker = new Worker('js/ai-worker.js?v=18'); } catch (e) { worker = null; }
+  try { worker = new Worker('js/ai-worker.js?v=19'); } catch (e) { worker = null; }
   let aiSeq = 0;
   const aiWaiting = {};
   if (worker) {
@@ -880,11 +884,159 @@
   });
   if (GAMES.length) loadGame(0);
 
+
+  // ---------- puzzles (U Bha's book, chapter 17) ----------
+  const PUZ = window.SITTUYIN_PUZZLES || [];
+  const PZ_T = { k: K, g: G, e: E, n: N, r: R, p: P };
+  let pzIdx = 0, pzPos = null, pzNode = null, pzUsed = 0, pzSel = -1, pzLegal = [], pzLast = null, pzState = 'play', pzMsg = null, pzTimer = null;
+  let pzDone = new Set();
+  try { pzDone = new Set(JSON.parse(localStorage.getItem('sittuyin-puzzles') || '[]')); } catch (e) { /* ignore */ }
+  const pzBoard = makeBoard($('#pz-board'), { onSquare: onPuzzleSquare });
+  const mvKey = m => sqName(mFrom(m)) + sqName(mTo(m)) + (mPromo(m) ? '=' : '');
+  const pzNum = n => lang === 'my' ? toMyNum(n) : String(n);
+  function pzGroup(n) { return n <= 5 ? n : 9; }
+  function loadPuzzle(i) {
+    if (!PUZ.length) return;
+    clearTimeout(pzTimer);
+    pzIdx = (i + PUZ.length) % PUZ.length;
+    const P0 = PUZ[pzIdx], b = new Int8Array(64);
+    P0.rows.forEach((row, ri) => [...row].forEach((ch, c) => {
+      if (ch === '.') return;
+      b[(7 - ri) * 8 + c] = pc(ch === ch.toUpperCase() ? 0 : 1, PZ_T[ch.toLowerCase()]);
+    }));
+    pzPos = new S.Position(b, 0); pzNode = P0.tree; pzUsed = 0; pzSel = -1; pzLegal = []; pzLast = null; pzState = 'play'; pzMsg = null;
+    pzBoard.hardRender(pzPos.b); pzBoard.banner('');
+    renderPuzzle();
+  }
+  function pzMarks() {
+    const m = {};
+    if (pzLast) m.last = new Set([pzLast.from, pzLast.to]);
+    if (pzSel >= 0) {
+      m.sel = pzSel; m.target = new Set(); m.capture = new Set(); m.promo = new Set(); m['promo-here'] = new Set();
+      for (const mv of pzLegal) { const to = mTo(mv); if (mPromo(mv)) { if (to === pzSel) m['promo-here'].add(to); else m.promo.add(to); } else if (pzPos.b[to]) m.capture.add(to); else m.target.add(to); }
+    }
+    if (pzPos.king[1] >= 0 && S.inCheck(pzPos, 1)) m.check = pzPos.king[1];
+    return m;
+  }
+  function renderPuzzle() {
+    if (!PUZ.length || !pzPos) return;
+    const P0 = PUZ[pzIdx];
+    $('#pz-num').textContent = t('pzNum').replace('{i}', pzNum(pzIdx + 1)).replace('{total}', pzNum(PUZ.length));
+    $('#pz-title').textContent = t('pzTitle').replace('{n}', pzNum(P0.n));
+    $('#pz-text').textContent = t('pzText').replace('{n}', pzNum(P0.n)) + (P0.pm ? ' ' + t('pzPawn') : '');
+    $('#pz-src').innerHTML = `${t('pzSource').replace('{d}', pzNum(P0.diagram))}${P0.bookSide ? ' ' + t('pzSwapped') : ''} <button type="button" class="linkish" data-go="book">${t('bookOpen')}</button>`;
+    // check counter
+    $('#pz-checks').innerHTML = Array.from({ length: P0.n }, (_, i) => `<i class="${i < pzUsed ? 'used' : ''}"></i>`).join('') +
+      `<span>${t('pzChecksLeft').replace('{n}', pzNum(P0.n - pzUsed))}</span>`;
+    const st = $('#pz-status');
+    const msg = pzState === 'solved' ? t('pzSolved') : pzState === 'shown' ? t('pzShown') : pzState === 'showing' ? t('pzShowing') : pzMsg ? t(pzMsg).replace('{n}', pzNum(P0.n)) : t('pzYourMove');
+    st.textContent = msg;
+    st.className = 'pz-status' + (pzState === 'solved' ? ' ok' : pzMsg === 'pzNotCheck' || pzMsg === 'pzWrong' || pzMsg === 'pzNotPawn' ? ' bad' : '');
+    $('#pz-hint').disabled = pzState !== 'play';
+    $('#pz-solve').disabled = pzState !== 'play';
+    $('#pz-prev').textContent = t('pzPrevBtn'); $('#pz-next').textContent = t('pzNextBtn');
+    $('#m-pz-sub').textContent = t('menuPuzzlesSub').replace('{n}', pzNum(PUZ.length)).replace('{d}', pzNum(pzDone.size));
+    // list
+    let html = '', g = null;
+    PUZ.forEach((x, i) => {
+      const gg = pzGroup(x.n);
+      if (gg !== g) { g = gg; html += `<li class="ch-head">${gg === 9 ? t('pzLong') : t('pzGroupN').replace('{n}', pzNum(gg))}</li>`; }
+      html += `<li><button type="button" class="${pzDone.has(x.id) ? 'done' : ''}" ${i === pzIdx ? 'aria-current="step"' : ''} data-i="${i}"><span class="ln">${pzDone.has(x.id) ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 18-5.7-5.7 1.4-1.4 4.3 4.3 9.2-9.2 1.4 1.4z"/></svg>' : pzNum(i + 1)}</span><span class="lt">${t('pzListItem').replace('{d}', pzNum(x.diagram)).replace('{n}', pzNum(x.n))}</span></button></li>`;
+    });
+    const list = $('#pz-list'); list.innerHTML = html;
+    $$('button', list).forEach(b => b.addEventListener('click', () => loadPuzzle(+b.dataset.i)));
+    $('#pz-progress').textContent = t('pzDone').replace('{n}', pzNum(pzDone.size)).replace('{total}', pzNum(PUZ.length));
+    pzBoard.mark(pzMarks());
+  }
+  function pzApply(m) {
+    S.make(pzPos, m);
+    pzLast = { from: mFrom(m), to: mTo(m) };
+    pzBoard.render(pzPos.b, pzLast);
+  }
+  function pzPlay(m) {
+    const key = mvKey(m), P0 = PUZ[pzIdx];
+    pzSel = -1; pzLegal = [];
+    if (!(key in pzNode)) {
+      const q = pzPos.clone(); S.make(q, m);
+      const isCheck = S.inCheck(q, 1);
+      const mate = isCheck && !S.legalMoves(q).length;
+      pzMsg = !isCheck ? 'pzNotCheck' : mate && P0.pm ? 'pzNotPawn' : 'pzWrong';
+      renderPuzzle(); return;
+    }
+    pzMsg = null; pzUsed++;
+    const next = pzNode[key];
+    pzApply(m);
+    if (next === 0) { pzFinish('solved'); return; }
+    pzMsg = 'pzGood'; pzNode = null; renderPuzzle();
+    pzTimer = setTimeout(() => {
+      const [rk, child] = next;
+      pzPos.side = 1;
+      const r = S.legalMoves(pzPos).find(x => mvKey(x) === rk);
+      if (r != null) pzApply(r);
+      pzPos.side = 0; pzNode = child; renderPuzzle();
+    }, 500);
+  }
+  function pzFinish(state) {
+    pzState = state; pzMsg = null;
+    if (state === 'solved') { pzDone.add(PUZ[pzIdx].id); try { localStorage.setItem('sittuyin-puzzles', JSON.stringify([...pzDone])); } catch (e) { /* ignore */ } }
+    renderPuzzle();
+  }
+  function onPuzzleSquare(s) {
+    if (pzState !== 'play' || !pzNode) return;
+    if (pzSel >= 0) {
+      const cand = pzLegal.filter(m => mTo(m) === s && !(mPromo(m) && s === pzSel));
+      if (cand.length) { pzPlay(cand.find(m => mvKey(m) in pzNode) || cand[0]); return; }
+    }
+    const p = pzPos.b[s];
+    if (p && sideOf(p) === 0 && s !== pzSel) { pzPos.side = 0; pzSel = s; pzLegal = S.legalMoves(pzPos).filter(m => mFrom(m) === s); }
+    else { pzSel = -1; pzLegal = []; }
+    pzMsg = null; renderPuzzle();
+    // in-place promotion
+    if (pzSel >= 0 && pzLegal.some(m => mPromo(m) && mTo(m) === pzSel)) {
+      const act = $('#pz-actions');
+      act.innerHTML = `<button class="btn btn-primary" type="button">${t('promoteHere')}</button>`;
+      $('button', act).addEventListener('click', () => { act.innerHTML = ''; pzPlay(pzLegal.find(m => mPromo(m) && mTo(m) === pzSel)); });
+    } else $('#pz-actions').innerHTML = '';
+  }
+  $('#pz-reset').addEventListener('click', () => loadPuzzle(pzIdx));
+  $('#pz-prev').addEventListener('click', () => loadPuzzle(pzIdx - 1));
+  $('#pz-next').addEventListener('click', () => loadPuzzle(pzIdx + 1));
+  $('#pz-hint').addEventListener('click', () => {
+    if (!pzNode) return;
+    const key = Object.keys(pzNode)[0];
+    pzPos.side = 0;
+    const m = S.legalMoves(pzPos).find(x => mvKey(x) === key);
+    if (m == null) return;
+    pzSel = mFrom(m); pzLegal = S.legalMoves(pzPos).filter(x => mFrom(x) === pzSel);
+    pzMsg = 'pzHintMsg'; renderPuzzle();
+  });
+  $('#pz-solve').addEventListener('click', () => {
+    if (!pzNode) return;
+    pzState = 'showing'; pzSel = -1; pzLegal = []; pzMsg = null;
+    const step = () => {
+      const key = Object.keys(pzNode)[0];
+      pzPos.side = 0;
+      const m = S.legalMoves(pzPos).find(x => mvKey(x) === key);
+      pzUsed++; pzApply(m);
+      const next = pzNode[key];
+      if (next === 0) { pzState = 'shown'; renderPuzzle(); return; }
+      renderPuzzle();
+      pzTimer = setTimeout(() => {
+        pzPos.side = 1;
+        const r = S.legalMoves(pzPos).find(x => mvKey(x) === next[0]);
+        pzApply(r); pzPos.side = 0; pzNode = next[1]; renderPuzzle();
+        pzTimer = setTimeout(step, 700);
+      }, 700);
+    };
+    renderPuzzle(); step();
+  });
+
   // ---------- boot ----------
   window.addEventListener('keydown', e => { if (e.key === 'Escape' && game && game.sel >= 0) { game.sel = -1; game.legal = []; renderMarks(); renderActions(); } });
   applyLang();
   loadLesson(0);
+  loadPuzzle(0);
   const start = location.hash.slice(1);
-  show(['home', 'learn', 'games', 'play', 'book'].includes(start) ? start : 'home');
+  show(['home', 'learn', 'games', 'play', 'book', 'puzzles'].includes(start) ? start : 'home');
   renderHome();
 })();

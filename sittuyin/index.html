@@ -6,14 +6,14 @@
   <title>စစ်တုရင် · Sittuyin — Myanmar traditional chess</title>
   <meta name="description" content="Play Sittuyin, Myanmar traditional chess, in Burmese and English. Step-by-step tutorial, play the computer or a friend.">
   <meta name="theme-color" content="#170b0c">
-  <link rel="icon" href="img/favicon.png?v=18" type="image/png">
+  <link rel="icon" href="img/favicon.png?v=19" type="image/png">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Sittuyin">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <link rel="stylesheet" href="css/app.css?v=18">
+  <link rel="stylesheet" href="css/app.css?v=19">
 </head>
 <body>
   <main>
@@ -44,6 +44,7 @@
           <button class="menu-btn" type="button" id="m-pvp"><span class="mi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 20v-2.8q0-.8.4-1.6t1.1-1.1q1.3-.6 2.6-1t2.9-.4 2.9.4 2.6 1q.7.4 1.1 1.1t.4 1.6V20zm17 0v-3q0-1.1-.6-2.1T15.7 13q1.3.2 2.4.5t2.1.8q.9.5 1.4 1.1T22 17v3zM9 12q-1.6 0-2.8-1.2T5 8t1.2-2.8T9 4t2.8 1.2T13 8t-1.2 2.8T9 12m10-4q0 1.6-1.2 2.8T15 12h-.7q.7-.8 1-1.8T15.7 8t-.4-2.1-1-1.8l.7-.1h.7q1.6 0 2.8 1.2T19 8"/></svg></span><span class="mt"><b data-t="menuFriend"></b><small data-t="menuFriendSub"></small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.6 12 8 7.4 9.4 6l6 6-6 6L8 16.6z"/></svg></button>
           <button class="menu-btn" type="button" data-go="learn"><span class="mi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 5 17.2v-6L1 9l11-6 11 6v8h-2v-6.9l-2 1.1v6z"/></svg></span><span class="mt"><b data-t="menuLessons"></b><span class="prog"><i id="m-prog"></i></span><small id="m-prog-sub"></small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.6 12 8 7.4 9.4 6l6 6-6 6L8 16.6z"/></svg></button>
           <button class="menu-btn" type="button" data-go="games"><span class="mi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21q-3.45 0-6-2.3T3.05 13H5.1q.35 2.6 2.3 4.3T12 19q2.9 0 4.95-2.05T19 12t-2.05-4.95T12 5q-1.7 0-3.2.8T6.25 8H9v2H3V4h2v2.35q1.3-1.6 3.1-2.47T12 3q1.9 0 3.5.7t2.85 1.95 1.93 2.85T21 12t-.72 3.5-1.93 2.85-2.85 1.93T12 21m2.8-4.8L11 12.4V7h2v4.6l3.2 3.2z"/></svg></span><span class="mt"><b data-t="gamesTitle"></b><small data-t="menuGamesSub"></small></span><span class="badge" id="m-games-n"></span></button>
+          <button class="menu-btn" type="button" data-go="puzzles"><span class="mi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.8 21H5q-.8 0-1.4-.6T3 19v-3.8q1.2 0 2.1-.75T6 12.5t-.9-1.95T3 9.8V6q0-.8.6-1.4T5 4h4q0-1.05.73-1.77T11.5 1.5t1.78.73T14 4h4q.8 0 1.4.6T20 6v4q1.05 0 1.78.73T22.5 12.5t-.72 1.78T20 15v4q0 .8-.6 1.4T18 21h-3.8q0-1.25-.79-2.12T11.5 18t-1.91.88T8.8 21"/></svg></span><span class="mt"><b data-t="menuPuzzles"></b><small id="m-pz-sub"></small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.6 12 8 7.4 9.4 6l6 6-6 6L8 16.6z"/></svg></button>
           <button class="menu-btn" type="button" data-go="book"><span class="mi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 22q-.8 0-1.4-.6T4 20V4q0-.8.6-1.4T6 2h12q.8 0 1.4.6T20 4v16q0 .8-.6 1.4T18 22zm0-2h12V4h-2v7l-2.5-1.5L11 11V4H6z"/></svg></span><span class="mt"><b data-t="menuBook"></b><small data-t="menuBookSub"></small></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.6 12 8 7.4 9.4 6l6 6-6 6L8 16.6z"/></svg></button>
           <div class="set-switch" data-set-host="home"></div>
         </nav>
@@ -94,6 +95,40 @@
       </div>
     </section>
 
+    <!-- PUZZLES -->
+    <section id="view-puzzles" class="v-puzzles" data-viewpanel="puzzles" hidden>
+      <div class="tri-layout learn-layout">
+        <div class="vbar a-bar">
+          <button class="ib" type="button" data-go="home" data-t-aria="navHome"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 18-6-6 6-6 1.4 1.4-4.6 4.6 4.6 4.6z"/></svg></button>
+          <div class="vbar-title"><strong data-t="menuPuzzles"></strong><small id="pz-num"></small></div>
+        </div>
+        <div class="a-main panel lesson-card pz-card">
+          <h2 id="pz-title"></h2>
+          <p class="lesson-text" id="pz-text"></p>
+          <div class="pz-checks" id="pz-checks" aria-hidden="true"></div>
+          <p class="pz-status" id="pz-status" aria-live="polite"></p>
+          <div class="actionbar" id="pz-actions"></div>
+          <div class="pz-tools">
+            <button class="btn btn-secondary" type="button" id="pz-hint" data-t="pzHint"></button>
+            <button class="btn btn-ghost" type="button" id="pz-solve" data-t="pzShow"></button>
+            <button class="btn btn-ghost" type="button" id="pz-reset" data-t="pzReset"></button>
+          </div>
+          <p class="lesson-src" id="pz-src"></p>
+          <div class="lesson-nav">
+            <button class="btn btn-secondary" type="button" id="pz-prev"></button>
+            <span class="spacer"></span>
+            <button class="btn btn-primary" type="button" id="pz-next"></button>
+          </div>
+        </div>
+        <div class="a-board"><div class="board" id="pz-board"></div></div>
+        <aside class="a-side panel">
+          <p class="label"><span data-t="pzAll"></span> · <span id="pz-progress"></span></p>
+          <ol class="lesson-list" id="pz-list"></ol>
+          <p class="note" data-t="pzAbout"></p>
+        </aside>
+      </div>
+    </section>
+
     <!-- THE BOOK -->
     <section id="view-book" class="v-book" data-viewpanel="book" hidden>
       <div class="book-layout">
@@ -102,7 +137,7 @@
           <div class="vbar-title"><strong data-t="menuBook"></strong></div>
         </div>
         <div class="panel book-hero">
-          <figure class="book-cover"><img src="book/cover.jpg?v=18" alt="" width="561" height="900" loading="lazy"></figure>
+          <figure class="book-cover"><img src="book/cover.jpg?v=19" alt="" width="561" height="900" loading="lazy"></figure>
           <div class="book-info">
             <p class="kicker" data-t="bookKicker"></p>
             <h2 lang="my">မြန်မာစစ်ဘုရင်လမ်းညွှန်စာအုပ်ကြီး</h2>
@@ -127,6 +162,7 @@
             <div class="book-links">
               <button type="button" class="menu-btn" data-go="learn" data-lesson="13"><span class="mt"><b data-t="bookGoGuide"></b></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.6 12 8 7.4 9.4 6l6 6-6 6L8 16.6z"/></svg></button>
               <button type="button" class="menu-btn" data-go="learn" data-lesson="20"><span class="mt"><b data-t="bookGoStrat"></b></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.6 12 8 7.4 9.4 6l6 6-6 6L8 16.6z"/></svg></button>
+              <button type="button" class="menu-btn" data-go="puzzles" data-puzzle="0"><span class="mt"><b data-t="bookGoPuzzles"></b></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.6 12 8 7.4 9.4 6l6 6-6 6L8 16.6z"/></svg></button>
               <button type="button" class="menu-btn" data-go="games" data-game="g1924"><span class="mt"><b data-t="bookGoGame"></b></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.6 12 8 7.4 9.4 6l6 6-6 6L8 16.6z"/></svg></button>
               <button type="button" class="menu-btn" data-go="play"><span class="mt"><b data-t="bookGoSetups"></b></span><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.6 12 8 7.4 9.4 6l6 6-6 6L8 16.6z"/></svg></button>
             </div>
@@ -136,7 +172,7 @@
             <ol class="book-toc" id="book-toc"></ol>
             <p class="note" data-t="bookPart2"></p>
           </div>
-          <figure class="panel book-pieces"><img src="book/pieces.jpg?v=18" alt="" width="561" height="900" loading="lazy"><figcaption class="note" data-t="bookPiecesCap"></figcaption></figure>
+          <figure class="panel book-pieces"><img src="book/pieces.jpg?v=19" alt="" width="561" height="900" loading="lazy"><figcaption class="note" data-t="bookPiecesCap"></figcaption></figure>
         </div>
       </div>
     </section>
@@ -243,8 +279,8 @@
       <fieldset id="fs-side">
         <legend data-t="yourSide"></legend>
         <div class="seg seg-side">
-          <label><input type="radio" name="side" value="0" checked><span><img src="img/pieces/rK.webp?v=18" alt=""><span data-t="sideGreen"></span></span></label>
-          <label><input type="radio" name="side" value="1"><span><img src="img/pieces/bK.webp?v=18" alt=""><span data-t="sideBlack"></span></span></label>
+          <label><input type="radio" name="side" value="0" checked><span><img src="img/pieces/rK.webp?v=19" alt=""><span data-t="sideGreen"></span></span></label>
+          <label><input type="radio" name="side" value="1"><span><img src="img/pieces/bK.webp?v=19" alt=""><span data-t="sideBlack"></span></span></label>
         </div>
       </fieldset>
       <fieldset id="fs-level">
@@ -272,11 +308,12 @@
     </form>
   </dialog>
 
-  <script src="js/i18n.js?v=18"></script>
-  <script src="js/engine.js?v=18"></script>
-  <script src="js/ai.js?v=18"></script>
-  <script src="js/pieces.js?v=18"></script>
-  <script src="js/games.js?v=18"></script>
-  <script src="js/app.js?v=18"></script>
+  <script src="js/i18n.js?v=19"></script>
+  <script src="js/engine.js?v=19"></script>
+  <script src="js/ai.js?v=19"></script>
+  <script src="js/pieces.js?v=19"></script>
+  <script src="js/games.js?v=19"></script>
+  <script src="js/puzzles.js?v=19"></script>
+  <script src="js/app.js?v=19"></script>
 </body>
 </html>

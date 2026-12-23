@@ -383,6 +383,16 @@ html[lang="my"] .lesson-list .ch-head { text-transform: none; letter-spacing: 0;
 .linkish { background: none; border: 0; padding: 0; font: inherit; color: var(--gold-hi); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; text-align: left; }
 .linkish:hover { color: var(--gold); }
 
+/* ---- puzzles ---- */
+.pz-checks { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.pz-checks i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--gold); }
+.pz-checks i.used { background: var(--gold); }
+.pz-checks span { margin-left: 6px; font-size: 13px; color: var(--ink-2); }
+.pz-status { margin: 0; padding: 10px 12px; border-radius: var(--r-s); background: var(--panel-2); font-size: 15px; line-height: 1.6; }
+.pz-status.ok { background: rgba(80, 170, 90, .18); color: #bff0c4; }
+.pz-status.bad { background: rgba(224, 71, 62, .16); color: #ffc9c4; }
+.pz-tools { display: flex; flex-wrap: wrap; gap: 8px; }
+
 /* ---- the book ---- */
 .book-layout { max-width: 1180px; margin: 0 auto; padding: 14px 16px 40px; display: grid; gap: 16px; }
 .book-hero { display: grid; gap: 22px; grid-template-columns: 1fr; padding: 20px; }
