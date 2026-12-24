@@ -37,49 +37,49 @@
   ],
   "screenshots": [
     {
-      "src": "icons/screenshot-wide.png?v=24",
+      "src": "icons/screenshot-wide.png?v=25",
       "sizes": "1280x800",
       "type": "image/png",
       "form_factor": "wide",
       "label": "ကွန်ပျူတာနှင့် ကစားခြင်း · Playing the computer"
     },
     {
-      "src": "icons/screenshot-wide-puzzles.png?v=24",
+      "src": "icons/screenshot-wide-puzzles.png?v=25",
       "sizes": "1280x800",
       "type": "image/png",
       "form_factor": "wide",
       "label": "ခွေသံမစဲ ပုစ္ဆာများ · Non-stop-check puzzles"
     },
     {
-      "src": "icons/screenshot-wide-book.png?v=24",
+      "src": "icons/screenshot-wide-book.png?v=25",
       "sizes": "1280x800",
       "type": "image/png",
       "form_factor": "wide",
       "label": "ဦးဘ ၏ ၁၉၂၄ စာအုပ် · U Bha's 1924 guide book"
     },
     {
-      "src": "icons/screenshot-narrow-home.png?v=24",
+      "src": "icons/screenshot-narrow-home.png?v=25",
       "sizes": "540x1170",
       "type": "image/png",
       "form_factor": "narrow",
       "label": "ပင်မစာမျက်နှာ · Home"
     },
     {
-      "src": "icons/screenshot-narrow.png?v=24",
+      "src": "icons/screenshot-narrow.png?v=25",
       "sizes": "540x1170",
       "type": "image/png",
       "form_factor": "narrow",
       "label": "ဖုန်းပေါ်တွင် ကစားခြင်း · Playing on a phone"
     },
     {
-      "src": "icons/screenshot-narrow-puzzles.png?v=24",
+      "src": "icons/screenshot-narrow-puzzles.png?v=25",
       "sizes": "540x1170",
       "type": "image/png",
       "form_factor": "narrow",
       "label": "ပုစ္ဆာများ · Puzzles"
     },
     {
-      "src": "icons/screenshot-narrow-learn.png?v=24",
+      "src": "icons/screenshot-narrow-learn.png?v=25",
       "sizes": "540x1170",
       "type": "image/png",
       "form_factor": "narrow",

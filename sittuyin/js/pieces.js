@@ -1,5 +1,5 @@
-/* Sittuyin pieces: pictures of traditional carved red and black pieces, each on its
- * gold panel (img/pieces). The drawn glyph symbols below are kept for the app mark. */
+/* Sittuyin pieces: pictures of traditional carved red and black pieces
+ * (img/pieces). The drawn glyph symbols below are kept for the app mark. */
 (function () {
   'use strict';
   const BASE_LAP = 'M3.4 21.4c0-2.5 1.8-4.3 4.2-4.5h8.8c2.4.2 4.2 2 4.2 4.5z';
@@ -52,7 +52,7 @@
   document.body.prepend(holder);
 
   const IMG = { 1: 'K', 2: 'G', 3: 'E', 4: 'N', 5: 'R', 6: 'P' };
-  // Piece sets players can choose by name: carved pieces on gold panels,
+  // Piece sets players can choose by name: carved pieces with gold details,
   // or modern red-and-black icon pieces.
   const SETS = {
     carved: { dir: 'img/pieces/', disc: false },
@@ -69,7 +69,7 @@
   };
   window.pieceSVG = function (p, extraClass, setName) {
     const t = p & 7, side = p >> 3, set = SETS[setName] || SETS[current];
-    const file = `${side ? 'b' : 'r'}${IMG[t]}.webp?v=24`;
+    const file = `${side ? 'b' : 'r'}${IMG[t]}.webp?v=25`;
     const img = (dir, cls) => `<image${cls ? ` class="${cls}"` : ''} href="${dir}${file}" x="${set.disc ? 3 : 0}" y="${set.disc ? 3 : 0}" width="${set.disc ? 42 : 48}" height="${set.disc ? 42 : 48}" preserveAspectRatio="xMidYMid meet"/>`;
     // a set may ship a dark-theme version (white outlines), shown when the device is in dark mode
     const pics = set.darkDir ? img(set.dir, 'pc-img-light') + img(set.darkDir, 'pc-img-dark') : img(set.dir);
