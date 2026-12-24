@@ -222,12 +222,18 @@ html[lang="my"] .vbar-title strong { font-weight: 400; line-height: 1.7; font-si
 
 /* pieces: carved pictures; the modern set uses its white-outlined version */
 .pc { overflow: visible; }
-/* the carved black pieces are dark wood: on the dark panels they get a lighter tone and a warm edge */
-.pc-carved.side1, .seg-side label:nth-child(2) img { --edge: drop-shadow(0 0 .6px #f6e3b8) drop-shadow(0 0 .8px #f6e3b8); filter: brightness(1.35) var(--edge); }
-.movelist .m .pc-carved.side1, .caps .pc-carved.side1 { filter: brightness(2.1) drop-shadow(0 0 .5px #f6e3b8); }
-.vs-row .pc-carved.side1 { filter: brightness(1.35) var(--edge) drop-shadow(0 6px 6px #000); }
-.piece .pc-carved.side1 { filter: drop-shadow(0 3px 2px rgba(60, 25, 5, .55)); }
-.arr-mini i .pc-carved.side1 { filter: none; }
+/* the carved and Konbaung black pieces are dark: on the dark panels they get a lighter tone and a warm edge */
+:is(.pc-carved, .pc-konbaung).side1 { --edge: drop-shadow(0 0 .6px #f6e3b8) drop-shadow(0 0 .8px #f6e3b8); filter: brightness(1.35) var(--edge); }
+.movelist .m :is(.pc-carved, .pc-konbaung).side1, .caps :is(.pc-carved, .pc-konbaung).side1 { filter: brightness(2.1) drop-shadow(0 0 .5px #f6e3b8); }
+.vs-row :is(.pc-carved, .pc-konbaung).side1 { filter: brightness(1.35) var(--edge) drop-shadow(0 6px 6px #000); }
+.piece :is(.pc-carved, .pc-konbaung).side1 { filter: drop-shadow(0 3px 2px rgba(60, 25, 5, .55)); }
+.arr-mini i :is(.pc-carved, .pc-konbaung).side1 { filter: none; }
+/* Konbaung faces are already light: edge only, no brightening */
+.pc-konbaung.side1 { filter: var(--edge); }
+.vs-row .pc-konbaung.side1 { filter: var(--edge) drop-shadow(0 6px 6px #000); }
+.movelist .m .pc-konbaung.side1, .caps .pc-konbaung.side1 { filter: brightness(1.4) drop-shadow(0 0 .5px #f6e3b8); }
+.piece .pc-konbaung.side1 { filter: drop-shadow(0 3px 2px rgba(60, 25, 5, .55)); }
+.arr-mini i .pc-konbaung.side1 { filter: none; }
 .pc .pc-img-light { display: none; }
 .pc .pc-img-dark { display: inline; }
 .pc .pc-disc { fill: #fbf7f0; stroke: #d6cdcb; stroke-width: 1.2; }
@@ -372,7 +378,7 @@ html[lang="my"] .dlg h2 { font-weight: 400; line-height: 1.7; }
 fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 legend { font-size: 12px; font-weight: 600; color: var(--ink-2); margin-bottom: 8px; padding: 0; letter-spacing: .06em; text-transform: uppercase; }
 html[lang="my"] legend { text-transform: none; letter-spacing: 0; font-size: 14px; }
-.seg-side input + span img { width: 40px; height: 40px; flex: none; }
+.side-pc { display: flex; flex: none; } .side-pc .pc { width: 40px; height: 40px; }
 .seg-level input + span { flex-direction: column; gap: 0; }
 .stars { color: var(--gold); font-style: normal; letter-spacing: 2px; font-size: 12px; }
 .dlg-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
@@ -430,6 +436,7 @@ dialog.dlg-wide { width: min(760px, calc(100vw - 24px)); }
 .arr-card[aria-pressed="true"] { border-color: var(--gold); background: rgba(245, 184, 0, .1); }
 .arr-card[aria-pressed="true"] .arr-check { display: grid; }
 @media (min-width: 640px) { .arr-grid { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 480px) { .set-switch .seg input + span { flex-direction: column; gap: 2px; padding: 8px 4px; } }
 @media (max-width: 420px) { .arr-card .arr-mini { width: 112px; } .arr-card { gap: 10px; } .arr-tabs button { font-size: 13px; padding: 4px; } }
 @media (prefers-reduced-motion: no-preference) { .arr-card, .arr-pick, .arr-tabs button { transition: background-color .15s, border-color .15s; } }
 

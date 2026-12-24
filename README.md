@@ -17,7 +17,7 @@ Myanmar traditional chess in the browser, in Burmese and English.
 - Installable app (PWA): install from Chrome's address bar or the in-app Install button; works offline after the first visit
 - Piece set after traditional carved Myanmar pieces: seated king (tiered crown), general (rounded crown) and pawns (cone helmet and shield), elephant and horse with riders, and a tiered-shrine chariot
 - Game-style interface: a lacquer-table look in deep red-black and gold, a carved wooden board, a title screen with big menu buttons, player cards with captured pieces and material score, and round action buttons; three-column screens on desktop and a single column with a bottom action bar on phones
-- Two piece sets, chosen by name and remembered: Carved (ရုပ်ထု; carved red and black pieces with gold details) and Modern (ခေတ်ပေါ်; filled red and black icon pieces, with a white-outlined version in dark mode)
+- Three piece sets, chosen by name and remembered: Carved (ရုပ်ထု; carved red and black pieces with gold details), Konbaung (ကုန်းဘောင်; court and army figures in Konbaung-era dress, with a wheeled chariot) and Modern (ခေတ်ပေါ်; filled red and black icon pieces, with a white-outlined version in dark mode)
 
 ## Rules implemented
 

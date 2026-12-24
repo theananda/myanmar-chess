@@ -53,9 +53,10 @@
 
   const IMG = { 1: 'K', 2: 'G', 3: 'E', 4: 'N', 5: 'R', 6: 'P' };
   // Piece sets players can choose by name: carved pieces with gold details,
-  // or modern red-and-black icon pieces.
+  // Konbaung-era court and army figures, or modern red-and-black icon pieces.
   const SETS = {
     carved: { dir: 'img/pieces/', disc: false },
+    konbaung: { dir: 'img/pieces/konbaung/', disc: false },
     modern: { dir: 'img/pieces/modern/', darkDir: 'img/pieces/modern-dark/', disc: false }
   };
   window.PIECE_SETS = Object.keys(SETS);
@@ -69,7 +70,7 @@
   };
   window.pieceSVG = function (p, extraClass, setName) {
     const t = p & 7, side = p >> 3, set = SETS[setName] || SETS[current];
-    const file = `${side ? 'b' : 'r'}${IMG[t]}.webp?v=25`;
+    const file = `${side ? 'b' : 'r'}${IMG[t]}.webp?v=26`;
     const img = (dir, cls) => `<image${cls ? ` class="${cls}"` : ''} href="${dir}${file}" x="${set.disc ? 3 : 0}" y="${set.disc ? 3 : 0}" width="${set.disc ? 42 : 48}" height="${set.disc ? 42 : 48}" preserveAspectRatio="xMidYMid meet"/>`;
     // a set may ship a dark-theme version (white outlines), shown when the device is in dark mode
     const pics = set.darkDir ? img(set.dir, 'pc-img-light') + img(set.darkDir, 'pc-img-dark') : img(set.dir);

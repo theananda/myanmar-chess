@@ -159,6 +159,7 @@
   })();
   // ---------- piece set switch ----------
   function renderSetSwitches() {
+    $$('[data-king]').forEach(el => { el.innerHTML = pieceSVG(pc(+el.dataset.king, K)); });
     $$('[data-set-host]').forEach(host => {
       const name = 'pset-' + host.dataset.setHost;
       host.innerHTML = `<p class="label">${t('pieceSet')}</p><div class="seg" role="radiogroup" aria-label="${t('pieceSet')}">` +
@@ -168,7 +169,7 @@
         setPieceSet(inp.value);
         [heroBoard, lessonBoard, gameBoard, gamesBoard, pzBoard].forEach(bd => bd && bd.refresh());
         if (pzPos) renderPuzzle();
-        renderPiecesGrid(); renderSetSwitches(); renderLesson();
+        renderPiecesGrid(); renderSetSwitches(); renderLesson(); renderHome();
         if (game) renderAll();
       }));
     });
@@ -356,7 +357,7 @@
 
   // ---------- AI worker ----------
   let worker = null;
-  try { worker = new Worker('js/ai-worker.js?v=25'); } catch (e) { worker = null; }
+  try { worker = new Worker('js/ai-worker.js?v=26'); } catch (e) { worker = null; }
   let aiSeq = 0;
   const aiWaiting = {};
   if (worker) {
