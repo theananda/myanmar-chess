@@ -160,16 +160,21 @@
     const b = S.emptyBoardWithPawns(); S.applyTemplate(b, 0, 0); S.applyTemplate(b, 1, 0);
     heroBoard.hardRender(b);
   })();
-  // ---------- board style ----------
-  // 'white' is the large, easy-to-see board: white, no frame, bigger pieces. All of it is CSS.
-  const BOARD_STYLES = ['wood', 'white'];
-  let boardStyle = 'wood';
-  try { const v = localStorage.getItem('sittuyin-board'); if (BOARD_STYLES.includes(v)) boardStyle = v; } catch (e) { /* storage blocked */ }
-  document.documentElement.dataset.board = boardStyle;
-  function setBoardStyle(v) {
-    boardStyle = v;
-    document.documentElement.dataset.board = v;
-    try { localStorage.setItem('sittuyin-board', v); } catch (e) { /* ignore */ }
+  // ---------- board look and size ----------
+  // Two separate choices, kept on the device. Both are CSS only, through data-board and data-size on <html>.
+  const LOOKS = { board: ['wood', 'white'], size: ['normal', 'big'] };
+  const look = { board: 'wood', size: 'normal' };
+  try {
+    const b = localStorage.getItem('sittuyin-board'), z = localStorage.getItem('sittuyin-size');
+    if (LOOKS.board.includes(b)) look.board = b;
+    // the white board first came as one large option (v108-v109): keep it large for those who chose it
+    look.size = LOOKS.size.includes(z) ? z : b === 'white' ? 'big' : 'normal';
+  } catch (e) { /* storage blocked */ }
+  Object.assign(document.documentElement.dataset, look);
+  function setLook(kind, v) {
+    look[kind] = v;
+    document.documentElement.dataset[kind] = v;
+    try { for (const k in look) localStorage.setItem('sittuyin-' + k, look[k]); } catch (e) { /* ignore */ }
   }
   // ---------- piece set and board switches ----------
   function renderSetSwitches() {
@@ -179,10 +184,10 @@
       host.innerHTML = `<p class="label">${t('pieceSet')}</p><div class="seg" role="radiogroup" aria-label="${t('pieceSet')}">` +
         PIECE_SETS.map(st => `<label><input type="radio" name="${name}" value="${st}" ${st === getPieceSet() ? 'checked' : ''}>
           <span>${pieceSVG(pc(0, K), '', st)}${t('set_' + st)}</span></label>`).join('') + '</div>' +
-        `<p class="label">${t('boardStyle')}</p><div class="seg" role="radiogroup" aria-label="${t('boardStyle')}">` +
-        BOARD_STYLES.map(st => `<label><input type="radio" name="board-${host.dataset.setHost}" value="${st}" ${st === boardStyle ? 'checked' : ''}>
-          <span><i class="bd-mini ${st}" aria-hidden="true">${pieceSVG(pc(0, K))}</i>${t('board_' + st)}</span></label>`).join('') + '</div>';
-      $$('input[name^="board-"]', host).forEach(inp => inp.addEventListener('change', () => setBoardStyle(inp.value)));
+        Object.keys(LOOKS).map(kind => `<p class="label">${t('look_' + kind)}</p><div class="seg" role="radiogroup" aria-label="${t('look_' + kind)}">` +
+          LOOKS[kind].map(v => `<label><input type="radio" name="${kind}-${host.dataset.setHost}" data-look="${kind}" value="${v}" ${v === look[kind] ? 'checked' : ''}>
+            <span><i class="look-mini ${v}" aria-hidden="true">${pieceSVG(pc(0, K))}</i>${t('look_' + v)}</span></label>`).join('') + '</div>').join('');
+      $$('[data-look]', host).forEach(inp => inp.addEventListener('change', () => setLook(inp.dataset.look, inp.value)));
       $$('input[name^="pset-"]', host).forEach(inp => inp.addEventListener('change', () => {
         setPieceSet(inp.value);
         [heroBoard, lessonBoard, gameBoard, gamesBoard, pzBoard].forEach(bd => bd && bd.refresh());
@@ -375,7 +380,7 @@
 
   // ---------- AI worker ----------
   let worker = null;
-  try { worker = new Worker('js/ai-worker.js?v=109'); } catch (e) { worker = null; }
+  try { worker = new Worker('js/ai-worker.js?v=110'); } catch (e) { worker = null; }
   let aiSeq = 0;
   const aiWaiting = {};
   if (worker) {
