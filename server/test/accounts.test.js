@@ -7,10 +7,12 @@ const WebSocket = require('ws');
 const { createServer, MATCH } = require('../server.js');
 const { cleanName } = require('../accounts.js');
 const { openStore } = require('../store.js');
+const { dayOf, hourOf } = require('../totals.js');
 const { TIMES, XP } = require('../room.js');
 const S = require('../../sittuyin/js/engine.js').Sittuyin;
 
 const SITE = 'https://sittuyin.org';
+const KEY = 'test-key-that-is-long-enough';
 const army = side => S.templateSquares(side, 0).map(p => [p.type, p.sq]);
 const urls = ['memory', process.env.TEST_DATABASE_URL].filter(Boolean);
 
@@ -21,7 +23,7 @@ for (const dbUrl of urls) describe(dbUrl === 'memory' ? 'memory' : 'postgres', (
     await store.init();
     await store.init(); // starting again on an existing database is fine
     app = createServer({
-      store, clientId: 'client-id', allowedOrigins: SITE,
+      store, clientId: 'client-id', allowedOrigins: SITE, statsKey: KEY,
       verifyGoogle: async c => { if (!c.startsWith('ok-')) throw new Error('bad'); return c + dbUrl.length; }
     });
     await new Promise(r => app.server.listen(0, '127.0.0.1', r));
@@ -218,6 +220,66 @@ for (const dbUrl of urls) describe(dbUrl === 'memory' ? 'memory' : 'postgres', (
     assert.equal((await odd.state(() => true)).minutes, 0);
   });
 
+  // What the totals gained while fn ran.
+  async function counted(fn) {
+    const read = async () => {
+      await new Promise(r => setTimeout(r, 100)); // totals are written in the background
+      return Object.values((await http('GET', '/stats', { token: KEY })).days)
+        .reduce((sum, day) => { for (const k in day) sum[k] = (sum[k] || 0) + day[k]; return sum; }, {});
+    };
+    const was = await read();
+    await fn();
+    const now = await read(), diff = {};
+    for (const k in now) if (now[k] !== (was[k] || 0)) diff[k] = now[k] - (was[k] || 0);
+    return diff;
+  }
+  const noHour = c => Object.fromEntries(Object.entries(c).filter(([k]) => !k.startsWith('hour.') && !/seconds$/.test(k)));
+
+  test('the stats need the key', async () => {
+    for (const token of [undefined, KEY + 'x', await signIn('nosy')]) {
+      const r = await http('GET', '/stats', { token });
+      assert.equal(r.status, 401);
+      assert.equal(r.days, undefined);
+    }
+    assert.equal((await http('GET', '/stats', { token: KEY, origin: 'https://evil.example' })).status, 403);
+    const r = await http('GET', '/stats?days=7', { token: KEY });
+    assert.equal(r.status, 200);
+    assert.equal((Date.parse(r.today) - Date.parse(r.since)) / 864e5, 6);
+    assert.ok(r.levels[1] > 0);
+    assert.deepEqual(Object.keys(r.live), ['games', 'waiting']);
+  });
+
+  test('daily totals count games, waiting and accounts, and name nobody', async () => {
+    let c = await counted(async () => {
+      const a = await signIn('count-a'), b = await signIn('count-b');
+      await signIn('count-a');
+      const g = await matched(a, b);
+      await play(g, XP.minMoves);
+      g.black.send({ t: 'resign' });
+      await g.red.state(s => s.phase === 'over');
+      const quits = await connect({ t: 'match', session: a });
+      await quits.got('queued');
+      quits.send({ t: 'match', session: a }); // asking again is not giving up
+      quits.send({ t: 'leave' });
+      await http('DELETE', '/account', { token: b });
+    });
+    assert.equal(Object.entries(c).filter(([k]) => k.startsWith('hour.')).reduce((n, [, v]) => n + v, 0), 1);
+    assert.deepEqual(noHour(c), {
+      'start.random': 1, 'end.random.resign': 1, 'won.red': 1, full: 1, moves: XP.minMoves, timed: 1,
+      'wait.matched': 2, 'wait.gaveup': 1, 'account.new': 2, 'account.deleted': 1
+    });
+    c = await counted(async () => {
+      const host = await connect({ t: 'create', side: 0 });
+      const { code } = await host.state(() => true);
+      const guest = await connect({ t: 'join', code });
+      await play({ red: host, black: guest }, 1);
+      host.send({ t: 'draw' });
+      guest.send({ t: 'draw' });
+      await host.state(s => s.phase === 'over');
+    });
+    assert.deepEqual(noHour(c), { 'start.friend': 1, 'end.friend.draw': 1 }, 'a short game counts only as started and ended');
+  });
+
   test('deleting an account removes everything and gives up the game', async () => {
     const a = await signIn('gone'), a2 = await signIn('gone'), b = await signIn('stays');
     const g = await matched(a, b);
@@ -251,6 +313,12 @@ test('time runs out against a lone king', () => {
   b[0] = S.pc(0, S.K); b[1] = S.pc(0, S.R); b[63] = S.pc(1, S.K);
   assert.equal(S.timeout(new S.Position(b, 0), 0).winner, -1);
   assert.equal(S.timeout(new S.Position(b, 0), 1).winner, 0);
+});
+
+test('days and hours are in Myanmar time', () => {
+  const now = Date.parse('2026-12-31T17:45:00Z');
+  assert.equal(dayOf(now), '2027-01-01');
+  assert.equal(hourOf(now), '00');
 });
 
 test('nicknames', () => {

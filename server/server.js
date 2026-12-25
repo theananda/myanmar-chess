@@ -7,7 +7,8 @@
  *                    Leave empty to allow every site (local work only).
  *   DATABASE_URL     Postgres address for accounts, or "memory" for local work
  *   GOOGLE_CLIENT_ID web client id for Google Sign-In
- * Without the last two there are no accounts and no matching; games by
+ *   STATS_KEY        secret that opens the stats page: 20 to 100 letters, digits, - or _
+ * Without DATABASE_URL and GOOGLE_CLIENT_ID there are no accounts and no matching; games by
  * invitation still work.
  *
  * Rooms are kept in memory, so a restart ends the games in progress.
@@ -19,6 +20,7 @@ const { WebSocketServer } = require('ws');
 const { Room, Refused } = require('./room.js');
 const { createAccounts } = require('./accounts.js');
 const { openStore } = require('./store.js');
+const { createTotals } = require('./totals.js');
 
 const MINUTE = 60 * 1000;
 const LIMITS = {
@@ -47,12 +49,14 @@ function createServer(options = {}) {
   const allowed = originTest(options.allowedOrigins);
   const rooms = new Map();
   const { store = null, clientId = null } = options;
+  const totals = createTotals(store);
   let queue = []; // sockets of signed-in players looking for an opponent, longest wait first
 
   const seatsOf = id => [...rooms.values()].flatMap(room => room.seats
     .map((seat, side) => ({ room, seat, side })).filter(x => x.seat && x.seat.player && x.seat.player.id === id));
   const accounts = createAccounts({
-    store, clientId, allowed, verify: options.verifyGoogle,
+    store, clientId, allowed, verify: options.verifyGoogle, totals, statsKey: options.statsKey,
+    live: () => ({ games: [...rooms.values()].filter(r => r.turn >= 0).length, waiting: queue.length }),
     onChange(player) {
       for (const s of queue) if (s.player.id === player.id) s.player = player;
       for (const { room, seat } of seatsOf(player.id)) { seat.player = player; publish(room); }
@@ -128,6 +132,14 @@ function createServer(options = {}) {
     publish(room);
   }
 
+  function openRoom(...args) {
+    const room = new Room(newCode(), ...args);
+    room.onStart = totals.started;
+    room.onFinish = totals.finished;
+    rooms.set(room.code, room);
+    return room;
+  }
+
   const findRoom = code => {
     const room = typeof code === 'string' && rooms.get(code.trim().toUpperCase());
     if (!room) throw new Refused('noroom');
@@ -145,19 +157,24 @@ function createServer(options = {}) {
   const playerOf = msg => (store && typeof msg.session === 'string' && msg.session.length < 100 ? store.playerFor(msg.session) : null);
   // Friends can play without signing in, also when the accounts are unreachable.
   const guestOr = msg => Promise.resolve(playerOf(msg)).catch(() => null);
-  const unqueue = socket => { queue = queue.filter(s => s !== socket); };
+  // The player stopped waiting for a random opponent.
+  const unqueue = socket => {
+    if (!queue.includes(socket)) return;
+    queue = queue.filter(s => s !== socket);
+    totals.gaveUp();
+  };
 
-  function startMatch(a, b) {
+  function startMatch(a, b, now) {
+    totals.matched([a, b].map(s => Math.max(0, now - s.queuedAt)));
     queue = queue.filter(s => s !== a && s !== b);
     const side = crypto.randomInt(2);
-    const room = new Room(newCode(), side, a.player, true);
-    rooms.set(room.code, room);
+    const room = openRoom(side, a.player, true);
     const otherSeat = room.join(b.player);
     attach(a, room, room.seats[side]);
     attach(b, room, otherSeat);
   }
   function pairUp(now = Date.now()) {
-    queue = queue.filter(s => s.readyState === s.OPEN);
+    for (const s of queue) if (s.readyState !== s.OPEN) unqueue(s);
     for (const socket of queue.slice()) {
       if (rooms.size >= LIMITS.rooms) return;
       if (!queue.includes(socket)) continue; // paired a moment ago
@@ -165,7 +182,7 @@ function createServer(options = {}) {
       const reach = waited >= MATCH.anyoneAfter ? Infinity : MATCH.levels + waited / MATCH.widenEvery;
       const gap = other => Math.abs(levelOf(other.player.xp) - levelOf(socket.player.xp));
       const near = queue.filter(s => s !== socket && gap(s) <= reach).sort((x, y) => gap(x) - gap(y))[0];
-      if (near) startMatch(socket, near);
+      if (near) startMatch(socket, near, now);
     }
   }
 
@@ -176,8 +193,7 @@ function createServer(options = {}) {
       if (socket.readyState !== socket.OPEN) return;
       if (rooms.size >= LIMITS.rooms) throw new Refused('busy');
       const side = msg.side === 0 || msg.side === 1 ? msg.side : crypto.randomInt(2);
-      const room = new Room(newCode(), side, player, false, msg.minutes);
-      rooms.set(room.code, room);
+      const room = openRoom(side, player, false, msg.minutes);
       attach(socket, room, room.seats[side]);
     },
     async join(socket, msg) {
@@ -284,6 +300,7 @@ function createServer(options = {}) {
     clearInterval(sweeper);
     clearInterval(clock);
     clearInterval(tidy);
+    queue = []; // a restart is not the players giving up
     for (const socket of wss.clients) socket.close(1012, 'restarting');
     setTimeout(() => { for (const socket of wss.clients) socket.terminate(); }, 2000).unref();
     return new Promise(resolve => server.close(resolve));
@@ -295,7 +312,7 @@ function createServer(options = {}) {
 module.exports = { createServer, originTest, LIMITS, MATCH };
 
 if (require.main === module) {
-  const { PORT, ALLOWED_ORIGINS, DATABASE_URL, GOOGLE_CLIENT_ID } = process.env;
+  const { PORT, ALLOWED_ORIGINS, DATABASE_URL, GOOGLE_CLIENT_ID, STATS_KEY } = process.env;
   main().catch(e => { console.error('Could not start:', e.message); process.exit(1); });
 
   async function main() {
@@ -304,7 +321,9 @@ if (require.main === module) {
       store = openStore(DATABASE_URL);
       await store.init(); // on failure the process stops and the host starts it again
     } else console.log('Accounts are off: set DATABASE_URL and GOOGLE_CLIENT_ID to turn them on.');
-    const app = createServer({ allowedOrigins: ALLOWED_ORIGINS, store, clientId: GOOGLE_CLIENT_ID });
+    const statsKey = /^[\w-]{20,100}$/.test(STATS_KEY || '') ? STATS_KEY : null;
+    if (!statsKey) console.log('The stats page is off: set STATS_KEY to 20 to 100 letters, digits, - or _.');
+    const app = createServer({ allowedOrigins: ALLOWED_ORIGINS, store, clientId: GOOGLE_CLIENT_ID, statsKey });
     const port = Number(PORT) || 8787;
     app.server.listen(port, () => console.log(`Sittuyin server listening on port ${port}`));
     for (const signal of ['SIGTERM', 'SIGINT']) process.on(signal, () => app.stop().then(() => process.exit(0)));

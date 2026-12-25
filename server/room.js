@@ -26,6 +26,8 @@ class Room {
     this.gameNo = 0;
     this.phase = 'waiting';
     this.touched = Date.now();
+    this.startedAt = 0;
+    this.onStart = this.onFinish = null; // called with this room, for the daily totals
     this.clearGame();
     this.takeSeat(side, player);
   }
@@ -77,7 +79,9 @@ class Room {
     this.clearGame();
     this.gameNo++;
     this.phase = 'setup';
+    this.startedAt = Date.now();
     this.startTurn();
+    if (this.onStart) this.onStart(this);
   }
 
   takeSeat(side, player) {
@@ -155,6 +159,7 @@ class Room {
     this.phase = 'over';
     this.draw = -1;
     this.deadline = 0;
+    if (this.onFinish) this.onFinish(this);
   }
 
   // XP to give for a finished game, once: [[seat, points], ...]. Very short

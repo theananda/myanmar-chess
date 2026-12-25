@@ -5,10 +5,13 @@
  *   PATCH  /account   { name } -> { player }
  *   POST   /signout
  *   DELETE /account   removes the player and every sign-in at once
+ *   GET    /stats?days=30   daily totals, for the owner: the bearer token is STATS_KEY
  *
  * Signed-in requests carry "Authorization: Bearer <token>". No cookies are used.
  */
 'use strict';
+const crypto = require('node:crypto');
+const { dayOf } = require('./totals.js');
 const { OAuth2Client } = require('google-auth-library');
 
 const MAX_BODY = 8192;
@@ -31,11 +34,15 @@ function googleVerifier(clientId) {
   };
 }
 
+// Compares hashes, so that the time taken says nothing about the key.
+const digest = s => crypto.createHash('sha256').update(s).digest();
+const sameKey = (a, b) => crypto.timingSafeEqual(digest(a), digest(b));
+
 class HttpError extends Error {
   constructor(status, code) { super(code); this.status = status; this.code = code; }
 }
 
-function createAccounts({ store, clientId, verify, allowed, onChange, onDelete }) {
+function createAccounts({ store, clientId, verify, allowed, onChange, onDelete, totals, statsKey, live }) {
   const checkGoogle = verify || (clientId && googleVerifier(clientId));
   let hits = new Map();
   const forget = setInterval(() => { hits = new Map(); }, 60000);
@@ -77,6 +84,7 @@ function createAccounts({ store, clientId, verify, allowed, onChange, onDelete }
       let googleId;
       try { googleId = await checkGoogle(credential); } catch (e) { throw new HttpError(401, 'google'); }
       const player = await store.signIn(googleId);
+      if (player.created) totals.accountMade();
       return { token: await store.startSession(player.id), player: show(player) };
     },
     'PATCH /account': async req => {
@@ -96,7 +104,17 @@ function createAccounts({ store, clientId, verify, allowed, onChange, onDelete }
       const player = await current(req);
       await store.deletePlayer(player.id);
       onDelete(player.id);
+      totals.accountDeleted();
       return {};
+    },
+    'GET /stats': async req => {
+      if (!statsKey) throw new HttpError(503, 'nostats');
+      if (!sameKey(tokenOf(req) || '', statsKey)) throw new HttpError(401, 'key');
+      const asked = Number(new URL(req.url, 'http://x').searchParams.get('days'));
+      const days = Number.isInteger(asked) && asked > 0 ? Math.min(asked, 366) : 30;
+      const now = Date.now(), since = dayOf(now - (days - 1) * 864e5);
+      const [byDay, levels] = await Promise.all([store.totals(since), store.levels()]);
+      return { since, today: dayOf(now), days: byDay, levels, live: live() };
     }
   };
 

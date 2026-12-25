@@ -6,10 +6,12 @@ A player who loses the connection or reloads returns to the same seat. **Rooms a
 
 ## Accounts, matching and XP
 
-Signing in with Google is needed only to play random opponents. The database holds two small tables (`store.js`):
+Signing in with Google is needed only to play random opponents. The database holds two small tables about players (`store.js`):
 
 - `players`: a random id, a one-way hash of the Google account id, the chosen nickname, XP
 - `sessions`: a hash of each sign-in token, the player and an expiry date 60 days ahead
+
+A third table, `daily_totals`, holds plain counts per day for the stats page (`totals.js`), not linked to any player.
 
 Email addresses, real names, photos, IP addresses and games are not stored. **Delete account** in the app removes the player and all their sessions at once. `sittuyin/privacy.html` tells players the same; keep the two in step.
 
@@ -36,6 +38,12 @@ For accounts, start the server with `DATABASE_URL=memory` and `GOOGLE_CLIENT_ID=
 4. Variable `ALLOWED_ORIGINS`: the sites that may connect, separated by commas, for example `https://staging.sittuyin.org,https://*.vercel.app`.
 5. Networking: generate a domain.
 6. For accounts, add a PostgreSQL database to the same project, then give the server two more variables: `DATABASE_URL` = `${{Postgres.DATABASE_URL}}` (use the database service's name) and `GOOGLE_CLIENT_ID` from the next section. The tables are made on the first start. Without both variables, sign-in and random matching stay hidden.
+
+## Stats page
+
+`/stats.html` in the app shows the daily totals: games started and finished, how they ended, Red and Black wins, busiest hours, waiting times and accounts. Days are in Myanmar time. It opens only with the key in the server variable `STATS_KEY`: 20 to 100 letters, digits, `-` or `_`, for example from `openssl rand -hex 24`. Without the variable the totals are still counted, but the page cannot be opened. To lock out everyone who has the key, change it.
+
+Visits, countries and devices come from Vercel Web Analytics. Turn it on in the Vercel project under Analytics, then redeploy. `tools/write-config.js` adds it to the live site only, and leaves out everything after `?` or `#` in the address, as room codes are there.
 
 ## Google Sign-In
 
