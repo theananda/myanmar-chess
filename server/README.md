@@ -13,6 +13,8 @@ Signing in with Google is needed only to play random opponents. The database hol
 
 Email addresses, real names, photos, IP addresses and games are not stored. **Delete account** in the app removes the player and all their sessions at once. `sittuyin/privacy.html` tells players the same; keep the two in step.
 
+Random opponents are matched by level, which comes from XP. The nearest player within one level is chosen at once; the accepted distance grows by one level for every 5 seconds of waiting, and after 30 seconds anyone will do (`MATCH` in `server.js`).
+
 Matched games give each player 10 minutes plus 5 seconds per move, and 3 minutes to arrange (`TIMES` in `room.js`). A player who is disconnected for 90 seconds loses. The creator of a friend game chooses 5, 10 or 30 minutes, or no clock. A win gives 30 XP, a draw 15, a loss 10 (`XP`). A game under 10 moves in total gives none, and leaving a game gives the leaver none. Friend games give no XP, so XP cannot be collected with a second device.
 
 ## Run locally

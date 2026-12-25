@@ -29,6 +29,11 @@ const LIMITS = {
   messages: 30, // per socket, per 10 seconds
   buffered: 256 * 1024
 };
+// Random opponents: the nearest in level first. The accepted distance starts at
+// one level and grows while the player waits; after a while anyone will do.
+const MATCH = { levels: 1, widenEvery: 5000, anyoneAfter: 30 * 1000 };
+const levelOf = xp => Math.sqrt(xp / 50); // the app's level scale, with fractions
+
 const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'; // no 0/O, 1/I/L
 const CODE_LENGTH = 6;
 
@@ -42,13 +47,14 @@ function createServer(options = {}) {
   const allowed = originTest(options.allowedOrigins);
   const rooms = new Map();
   const { store = null, clientId = null } = options;
-  let queue = []; // sockets of signed-in players looking for an opponent
+  let queue = []; // sockets of signed-in players looking for an opponent, longest wait first
 
   const seatsOf = id => [...rooms.values()].flatMap(room => room.seats
     .map((seat, side) => ({ room, seat, side })).filter(x => x.seat && x.seat.player && x.seat.player.id === id));
   const accounts = createAccounts({
     store, clientId, allowed, verify: options.verifyGoogle,
     onChange(player) {
+      for (const s of queue) if (s.player.id === player.id) s.player = player;
       for (const { room, seat } of seatsOf(player.id)) { seat.player = player; publish(room); }
     },
     // A deleted player leaves the queue and gives up any matched game.
@@ -141,6 +147,28 @@ function createServer(options = {}) {
   const guestOr = msg => Promise.resolve(playerOf(msg)).catch(() => null);
   const unqueue = socket => { queue = queue.filter(s => s !== socket); };
 
+  function startMatch(a, b) {
+    queue = queue.filter(s => s !== a && s !== b);
+    const side = crypto.randomInt(2);
+    const room = new Room(newCode(), side, a.player, true);
+    rooms.set(room.code, room);
+    const otherSeat = room.join(b.player);
+    attach(a, room, room.seats[side]);
+    attach(b, room, otherSeat);
+  }
+  function pairUp(now = Date.now()) {
+    queue = queue.filter(s => s.readyState === s.OPEN);
+    for (const socket of queue.slice()) {
+      if (rooms.size >= LIMITS.rooms) return;
+      if (!queue.includes(socket)) continue; // paired a moment ago
+      const waited = now - socket.queuedAt;
+      const reach = waited >= MATCH.anyoneAfter ? Infinity : MATCH.levels + waited / MATCH.widenEvery;
+      const gap = other => Math.abs(levelOf(other.player.xp) - levelOf(socket.player.xp));
+      const near = queue.filter(s => s !== socket && gap(s) <= reach).sort((x, y) => gap(x) - gap(y))[0];
+      if (near) startMatch(socket, near);
+    }
+  }
+
   const handlers = {
     ping: socket => send(socket, { t: 'pong' }),
     async create(socket, msg) {
@@ -161,22 +189,18 @@ function createServer(options = {}) {
       room.touched = Date.now();
       attach(socket, room, seat);
     },
-    // Random opponent: whoever has waited longest. One place in the queue per player.
+    // Random opponent. One place in the queue per player.
     async match(socket, msg) {
       const player = await playerOf(msg);
       if (!player) throw new Refused('signin');
       if (socket.readyState !== socket.OPEN) return;
       if (rooms.size >= LIMITS.rooms) throw new Refused('busy');
-      queue = queue.filter(s => s !== socket && s.player.id !== player.id && s.readyState === s.OPEN);
+      queue = queue.filter(s => s !== socket && s.player.id !== player.id);
       socket.player = player;
-      const other = queue.shift();
-      if (!other) { queue.push(socket); send(socket, { t: 'queued' }); return; }
-      const side = crypto.randomInt(2);
-      const room = new Room(newCode(), side, player, true);
-      rooms.set(room.code, room);
-      const otherSeat = room.join(other.player);
-      attach(socket, room, room.seats[side]);
-      attach(other, room, otherSeat);
+      socket.queuedAt = Date.now();
+      queue.push(socket);
+      pairUp();
+      if (queue.includes(socket)) send(socket, { t: 'queued' });
     },
     resume(socket, msg) {
       const room = findRoom(msg.code), seat = room.seatFor(msg.token);
@@ -252,7 +276,7 @@ function createServer(options = {}) {
   function checkTimes(now = Date.now()) {
     for (const room of rooms.values()) if (room.checkTime(now)) { room.touched = now; publish(room); settle(room); }
   }
-  const clock = setInterval(checkTimes, 1000);
+  const clock = setInterval(() => { checkTimes(); pairUp(); }, 1000);
   const tidy = store && setInterval(() => store.tidy().catch(e => console.error('Tidying failed:', e.message)), 60 * MINUTE);
 
   function stop() {
@@ -265,10 +289,10 @@ function createServer(options = {}) {
     return new Promise(resolve => server.close(resolve));
   }
 
-  return { server, rooms, sweep, checkTimes, stop };
+  return { server, rooms, sweep, checkTimes, pairUp, stop };
 }
 
-module.exports = { createServer, originTest, LIMITS };
+module.exports = { createServer, originTest, LIMITS, MATCH };
 
 if (require.main === module) {
   const { PORT, ALLOWED_ORIGINS, DATABASE_URL, GOOGLE_CLIENT_ID } = process.env;

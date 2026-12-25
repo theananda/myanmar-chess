@@ -30,7 +30,7 @@
     renderHome();
     const used = [6, 11, 12, 14, 15, 16, 17];
     $('#book-toc').innerHTML = I18N[lang].toc.map((x, i) => `<li${used.includes(i + 1) ? ' class="in-app"' : ''}><span class="tn">${lang === 'my' ? toMyNum(i + 1) : i + 1}</span>${x}</li>`).join('');
-    if (GAMES.length) { gamesBoard.refresh(); renderGames(true); }
+    gamesBoard.refresh(); renderGames(true);
     if (pzPos) renderPuzzle();
     renderOnlineDialog();
     if (account) showGoogleButton();
@@ -46,13 +46,14 @@
   let view = 'home';
   function show(v) {
     view = v;
-    $$('[data-viewpanel]').forEach(p => { p.hidden = p.dataset.viewpanel !== v; });
+    const panel = v === 'history' ? 'games' : v; // past games use the same replay screen
+    $$('[data-viewpanel]').forEach(p => { p.hidden = p.dataset.viewpanel !== panel; });
     $$('.nav button').forEach(b => { if (b.dataset.view === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
     if (v === 'play' && !game) openNewGame();
     if (v === 'learn') renderLesson();
     if (v === 'puzzles' && typeof renderPuzzle === 'function') { pzBoard.refresh(); renderPuzzle(); }
     if (v === 'home') renderHome();
-    if (v === 'games') { gamesBoard.refresh(); renderGames(true); } else if (typeof stopAuto === 'function' && gTimer) stopAuto();
+    if (v === 'games' || v === 'history') openReplays(v === 'history'); else if (typeof stopAuto === 'function' && gTimer) stopAuto();
     if (location.hash.slice(1) !== v) history.replaceState(null, '', '#' + v);
     window.scrollTo({ top: 0, behavior: 'auto' });
   }
@@ -359,7 +360,7 @@
 
   // ---------- AI worker ----------
   let worker = null;
-  try { worker = new Worker('js/ai-worker.js?v=103'); } catch (e) { worker = null; }
+  try { worker = new Worker('js/ai-worker.js?v=104'); } catch (e) { worker = null; }
   let aiSeq = 0;
   const aiWaiting = {};
   if (worker) {
@@ -383,6 +384,8 @@
 
   // ---------- game ----------
   let game = null;
+  let past = []; // finished games, see "past games" below
+  try { past = JSON.parse(localStorage.getItem('sittuyin-history')) || []; } catch (e) { /* storage blocked */ }
   const gameBoard = makeBoard($('#game-board'), { onSquare: onGameSquare });
   const dlgNew = $('#dlg-new'), formNew = $('#form-new');
 
@@ -409,7 +412,7 @@
     if (net) net.close(); // an online game keeps its seat and can be opened again from the home screen
     const b = S.emptyBoardWithPawns();
     game = {
-      mode: o.mode, human: o.mode === 'ai' ? o.human : -1, level: o.level,
+      id: 'd' + Date.now(), mode: o.mode, human: o.mode === 'ai' ? o.human : -1, level: o.level,
       phase: 'setup', setupSide: 0, setupBoard: b, trayPick: 0,
       pos: null, hist: [], moves: [], keys: [], half: 0, count: null,
       sel: -1, legal: [], last: null, result: null, thinking: false, hint: null,
@@ -615,7 +618,7 @@
   }
   function endGame(r) {
     if (game.times && game.phase === 'play') game.times[game.pos.side] = timeLeft(game.pos.side);
-    game.result = r; game.phase = 'over'; showResultBanner();
+    game.result = r; game.phase = 'over'; saveHistory(); showResultBanner();
   }
   function resultText() {
     const r = game.result;
@@ -661,6 +664,7 @@
     };
     popOne();
     if (game.mode === 'ai') while (game.hist.length && game.pos.side !== game.human) popOne();
+    if (game.phase === 'over') dropHistory(game.id);
     game.result = null; game.phase = 'play'; game.sel = -1; game.legal = []; game.hint = null;
     gameBoard.banner(''); gameBoard.hardRender(game.pos.b);
     renderAll(); maybeAI();
@@ -847,7 +851,7 @@
     aiSeq++;
     const flip = !game || game.mode !== 'online' || game.no !== st.gameNo || game.code !== st.code;
     game = {
-      mode: 'online', human: st.side, code: st.code, no: st.gameNo, net: st, pending: null, sent: false, times: null, perMove: 0, turnAt: 0, arrangeBy: 0,
+      id: st.code + '-' + st.gameNo, mode: 'online', human: st.side, code: st.code, no: st.gameNo, net: st, pending: null, sent: false, times: null, perMove: 0, turnAt: 0, arrangeBy: 0,
       phase: st.phase, setupSide: st.setupSide, setupBoard: Int8Array.from(st.start), trayPick: 0,
       pos: null, hist: [], moves: [], keys: [], half: 0, count: null,
       sel: -1, legal: [], last: null, result: st.result, thinking: false, hint: null
@@ -865,7 +869,7 @@
       st.moves.forEach(applyMove);
       gameBoard.hardRender(game.pos.b);
     }
-    if (game.phase === 'over') showResultBanner();
+    if (game.phase === 'over') { saveHistory(); showResultBanner(); }
     renderAll();
   }
   function syncOnline(st) {
@@ -884,7 +888,7 @@
     const ahead = mine.length - theirs.length;
     if (!agrees || ahead > (game.pending ? 1 : 0)) { loadOnline(st); return; }
     for (const m of theirs.slice(mine.length)) { applyMove(m); gameBoard.render(game.pos.b, game.last); }
-    if (st.result && (!game.result || again)) { game.result = st.result; game.phase = 'over'; showResultBanner(); }
+    if (st.result && (!game.result || again)) { game.result = st.result; game.phase = 'over'; saveHistory(); showResultBanner(); }
     renderAll();
   }
   function onNetLink(up) {
@@ -1133,6 +1137,7 @@
     const done = LESSONS.filter((_, i) => lessonDone.has(i)).length;
     $('#m-prog').style.width = (done / LESSONS.length * 100) + '%';
     $('#m-prog-sub').textContent = t('lessonsDone', { n: done, total: LESSONS.length });
+    $('#m-history-sub').textContent = past.length ? t('hsCount', { n: num(past.length) }) : t('hsMenuSub');
     $('#m-games-n').textContent = String((window.SITTUYIN_GAMES || []).length);
     $('#vs-row').innerHTML = [pc(0, R), pc(0, K), 0, pc(1, K), pc(1, N)].map((p, i) => p ? pieceSVG(p, i === 1 || i === 3 ? 'big' : '') : '<span class="vs-txt">VS</span>').join('');
   }
@@ -1175,16 +1180,27 @@
     }
     return { g, boards, recs };
   });
-  let gIdx = 0, gPly = 0, gTimer = null;
+  let gIdx = 0, gPly = 0, gTimer = null, showPast = false;
+  // The replay screen shows the famous games or the player's own past games.
+  let replay = GAMES[0]; // { boards, recs } with g (famous) or h (past); null when there is none
   const gamesBoard = makeBoard($('#games-board'), { static: true });
   function stopAuto() { if (gTimer) { clearInterval(gTimer); gTimer = null; } renderReplayBtns(); }
   function loadGame(i) {
-    stopAuto(); gIdx = i; gPly = 0;
-    gamesBoard.hardRender(GAMES[i].boards[0]);
+    gIdx = i; replay = GAMES[i]; startReplay();
+  }
+  function startReplay() {
+    stopAuto(); gPly = 0;
+    gamesBoard.setFlipped(!!(replay && replay.h && replay.h.side === 1));
+    gamesBoard.hardRender(replay ? replay.boards[0] : new Int8Array(64));
     renderGames();
   }
+  function openReplays(own) {
+    if (own) { showPast = true; loadPast(replay && replay.h ? replay.h.id : ''); }
+    else if (showPast) { showPast = false; loadGame(gIdx); }
+    else { gamesBoard.refresh(); renderGames(true); }
+  }
   function gotoPly(n, animate) {
-    const G_ = GAMES[gIdx]; n = Math.max(0, Math.min(G_.recs.length, n));
+    const G_ = replay; n = Math.max(0, Math.min(G_.recs.length, n));
     const step = animate && n === gPly + 1 ? G_.recs[gPly] : null;
     gPly = n;
     if (step) gamesBoard.render(G_.boards[n], { from: mFrom(step.m), to: mTo(step.m) });
@@ -1192,20 +1208,19 @@
     renderGames(true);
   }
   function renderReplayBtns() {
-    if (!GAMES.length) return;
-    const total = GAMES[gIdx].recs.length;
+    const total = replay ? replay.recs.length : 0;
     const rp = $('#rp-play');
     rp.innerHTML = gTimer ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 19V5h4v14zm-8 0V5h4v14z"/></svg>' : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 19V5l11 7z"/></svg>';
     rp.setAttribute('aria-label', gTimer ? t('rpPause') : t('rpPlay'));
-    const tot = GAMES[gIdx].recs.length; $('#rp-prog').style.width = (tot ? gPly / tot * 100 : 0) + '%';
+    rp.disabled = !total;
+    $('#rp-prog').style.width = (total ? gPly / total * 100 : 0) + '%';
     $('#rp-start').disabled = $('#rp-prev').disabled = gPly === 0;
     $('#rp-end').disabled = $('#rp-next').disabled = gPly >= total;
   }
   const gName = (g, side) => (lang === 'my' && g[side + 'My']) || g[side];
   const gYear = g => g.yearLabel ? g.yearLabel[lang] : g.year;
-  function renderGames(keepScroll) {
-    if (!GAMES.length) return;
-    const { g, recs } = GAMES[gIdx];
+  function renderFamous() {
+    const { g } = GAMES[gIdx];
     $('#game-pick').innerHTML = GAMES.map((x, i) => `<button type="button" role="radio" aria-checked="${i === gIdx}" data-i="${i}">
       <span class="gp-players">${gName(x.g, 'red')} – ${gName(x.g, 'black')}</span><span class="gp-event">${x.g.event[lang]} · ${gYear(x.g)} · ${x.g.result}</span></button>`).join('');
     $$('#game-pick button').forEach(b => b.addEventListener('click', () => loadGame(+b.dataset.i)));
@@ -1214,11 +1229,19 @@
       `<dt>${t('black')}</dt><dd>${gName(g, 'black')} · ${g.openBlack[lang]}</dd>` +
       `<dt>${t('gameResult')}</dt><dd>${g.result} — ${g.ending[lang]}</dd>`;
     const fix = $('#game-fix'); fix.hidden = !g.fix; fix.textContent = g.fix ? g.fix[lang] : '';
+    return g.ending[lang];
+  }
+  function renderGames(keepScroll) {
+    $('#games-title').textContent = t(showPast ? 'hsTitle' : 'gamesTitle');
+    $$('[data-replays]').forEach(el => { el.hidden = (el.dataset.replays === 'past') !== showPast; });
+    const ending = showPast ? renderPast() : renderFamous();
+    $('#replay-info').hidden = !replay;
+    const recs = replay ? replay.recs : [];
     const total = recs.length;
-    if (gPly === 0) $('#game-step').textContent = t('rpStartPos');
+    if (gPly === 0) $('#game-step').textContent = replay ? t('rpStartPos') : '';
     else {
       const r = recs[gPly - 1];
-      $('#game-step').textContent = `${t('rpMove')} ${Math.ceil(gPly / 2)} · ${sideName(r.side)} ${sqName(mFrom(r.m))}${r.cap ? '×' : '–'}${sqName(mTo(r.m))}` + (gPly === total ? ` · ${g.ending[lang]}` : '');
+      $('#game-step').textContent = `${t('rpMove')} ${Math.ceil(gPly / 2)} · ${sideName(r.side)} ${sqName(mFrom(r.m))}${r.cap ? '×' : '–'}${sqName(mTo(r.m))}` + (gPly === total ? ` · ${ending}` : '');
     }
     let html = '';
     const mh = i => { const r = recs[i]; return `<span class="m${i === gPly - 1 ? ' cur' : ''}" data-ply="${i + 1}" role="button" tabindex="0">${pieceSVG(r.piece)}${sqName(mFrom(r.m))}${r.cap ? '×' : '–'}${sqName(mTo(r.m))}</span>`; };
@@ -1233,7 +1256,7 @@
     else ol.parentElement.scrollTop = 0;
     const marks = {};
     if (gPly > 0) { const r = recs[gPly - 1]; marks.last = new Set([mFrom(r.m), mTo(r.m)]); }
-    const after = GAMES[gIdx].boards[gPly];
+    const after = replay ? replay.boards[gPly] : [];
     for (const side of [0, 1]) for (let q = 0; q < 64; q++) if (after[q] === pc(side, K)) {
       const p2 = new S.Position(Int8Array.from(after), side); if (S.inCheck(p2, side)) marks.check = q;
     }
@@ -1243,23 +1266,100 @@
   $('#rp-start').addEventListener('click', () => { stopAuto(); gotoPly(0); });
   $('#rp-prev').addEventListener('click', () => { stopAuto(); gotoPly(gPly - 1); });
   $('#rp-next').addEventListener('click', () => { stopAuto(); gotoPly(gPly + 1, true); });
-  $('#rp-end').addEventListener('click', () => { stopAuto(); gotoPly(GAMES[gIdx].recs.length); });
+  $('#rp-end').addEventListener('click', () => { stopAuto(); gotoPly(replay.recs.length); });
   $('#rp-play').addEventListener('click', () => {
     if (gTimer) { stopAuto(); return; }
-    if (gPly >= GAMES[gIdx].recs.length) gotoPly(0);
+    if (gPly >= replay.recs.length) gotoPly(0);
     gTimer = setInterval(() => {
-      if (gPly >= GAMES[gIdx].recs.length || view !== 'games') { stopAuto(); return; }
+      if (gPly >= replay.recs.length) { stopAuto(); return; }
       gotoPly(gPly + 1, true);
     }, 1200);
     renderReplayBtns();
   });
   window.addEventListener('keydown', e => {
-    if (view !== 'games' || e.target.closest('input, select, textarea, [role=radio]')) return;
+    if ((view !== 'games' && view !== 'history') || !replay || e.target.closest('input, select, textarea, [role=radio]')) return;
     if (e.key === 'ArrowRight') { stopAuto(); gotoPly(gPly + 1, true); e.preventDefault(); }
     else if (e.key === 'ArrowLeft') { stopAuto(); gotoPly(gPly - 1); e.preventDefault(); }
   });
   if (GAMES.length) loadGame(0);
 
+
+  // ---------- past games ----------
+  // Kept on this device only. Newest first; the oldest go when the list is full.
+  const PAST_MAX = 100;
+  let pastFilter = 'all';
+  const inFilter = h => pastFilter === 'all' || (h.mode === 'ai') === (pastFilter === 'ai');
+  function storePast() {
+    try { localStorage.setItem('sittuyin-history', JSON.stringify(past)); } catch (e) { /* storage blocked or full */ }
+  }
+  function saveHistory() {
+    if (!game.moves.length || game.result.why === 'onLost') return;
+    const old = past.find(h => h.id === game.id), them = game.mode === 'online' && game.net.players[1 - game.human];
+    past = past.filter(h => h !== old);
+    past.unshift({
+      id: game.id, at: old ? old.at : Date.now(), mode: game.mode, side: game.human,
+      level: game.mode === 'ai' ? game.level : undefined, name: them ? them.name : undefined,
+      xp: (game.mode === 'online' && game.net.gained) || undefined,
+      start: Array.from(game.setupBoard), moves: game.moves.map(mv => mv.m), result: game.result
+    });
+    past.sort((a, b) => b.at - a.at);
+    past.length = Math.min(past.length, PAST_MAX);
+    storePast();
+  }
+  function dropHistory(id) { past = past.filter(h => h.id !== id); storePast(); }
+  function loadPast(id) {
+    const list = past.filter(inFilter), h = list.find(x => x.id === id) || list[0];
+    replay = null;
+    if (h) {
+      const g = { pos: new S.Position(Int8Array.from(h.start), 0), keys: [], half: 0, count: null }, boards = [Int8Array.from(g.pos.b)];
+      const recs = h.moves.map(m => { const rec = S.advance(g, m); boards.push(Int8Array.from(g.pos.b)); return rec; });
+      replay = { h, boards, recs };
+    }
+    startReplay();
+  }
+  const pastName = h => h.mode === 'ai' ? `${t('vsComputer')} · ${t(h.level)}` : h.mode === 'pvp' ? t('vsFriend') : h.name || t('hsOnlineGuest');
+  function pastResult(h) {
+    const w = h.result.winner;
+    if (w < 0) return ['draw', t('draw')];
+    if (h.mode === 'pvp') return ['', t(w === 0 ? 'winsGreen' : 'winsBlack')];
+    return w === h.side ? ['win', t('hsWin')] : ['loss', t('hsLoss')];
+  }
+  function pastDate(h) {
+    const d = new Date(h.at), two = n => num(String(n).padStart(2, '0'));
+    const day = lang === 'my' ? `${num(d.getDate())}/${num(d.getMonth() + 1)}/${num(d.getFullYear())}` : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+    return `${day}, ${two(d.getHours())}:${two(d.getMinutes())}`;
+  }
+  function renderPast() {
+    const list = past.filter(inFilter);
+    $$('#hs-filter input').forEach(i => { i.checked = i.value === pastFilter; });
+    $('#hs-empty').hidden = list.length > 0;
+    $('#hs-empty').textContent = t(past.length ? 'hsNone' : 'hsEmpty');
+    $('#hs-clear').hidden = !past.length;
+    // Two players on one device have no "you", so those games are not counted.
+    const own = list.filter(h => h.mode !== 'pvp'), count = k => num(own.filter(h => pastResult(h)[0] === k).length);
+    $('#hs-score').hidden = !own.length;
+    $('#hs-score').textContent = t('hsScore', { w: count('win'), l: count('loss'), d: count('draw') });
+    $('#hs-list').innerHTML = list.map(h => {
+      const [cls, text] = pastResult(h);
+      return `<button type="button" role="radio" aria-checked="${!!replay && h.id === replay.h.id}" data-id="${esc(h.id)}">
+        <span class="gp-players">${esc(pastName(h))}</span><span class="hs-res ${cls}">${text}</span>
+        <span class="gp-event">${pastDate(h)} · ${t('hsMoves', { n: num(Math.ceil(h.moves.length / 2)) })}</span></button>`;
+    }).join('');
+    $$('#hs-list button').forEach(b => b.addEventListener('click', () => loadPast(b.dataset.id)));
+    $('#game-fix').hidden = true;
+    if (!replay) return '';
+    const h = replay.h, who = side => h.mode === 'pvp' ? '' : side === h.side ? t('you') : h.mode === 'ai' ? pastName(h) : esc(pastName(h));
+    const row = (k, v) => `<dt>${t(k)}</dt><dd>${v}</dd>`, ending = `${pastResult(h)[1]} · ${t(h.result.why)}`;
+    $('#game-meta').innerHTML = (h.mode === 'pvp' ? row('opponent', t('vsFriend')) : row('green', who(0)) + row('black', who(1))) +
+      row('gameResult', ending + (h.xp ? ` · +${num(h.xp)} XP` : ''));
+    return ending;
+  }
+  $('#hs-filter').addEventListener('change', e => { pastFilter = e.target.value; loadPast(''); });
+  $('#hs-clear').addEventListener('click', () => $('#dlg-clear').showModal());
+  $('#dlg-clear').addEventListener('close', () => {
+    if ($('#dlg-clear').returnValue !== 'yes') return;
+    past = []; storePast(); loadPast('');
+  });
 
   // ---------- puzzles (U Bha's book, chapter 17) ----------
   const PUZ = window.SITTUYIN_PUZZLES || [];
@@ -1430,7 +1530,7 @@
   loadLesson(0);
   loadPuzzle(0);
   const start = location.hash.slice(1);
-  show(['home', 'learn', 'games', 'play', 'book', 'puzzles'].includes(start) ? start : 'home');
+  show(['home', 'learn', 'games', 'history', 'play', 'book', 'puzzles'].includes(start) ? start : 'home');
   renderHome();
   bootOnline(start);
 })();

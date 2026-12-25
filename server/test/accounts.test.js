@@ -4,7 +4,7 @@
 const { describe, test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const WebSocket = require('ws');
-const { createServer } = require('../server.js');
+const { createServer, MATCH } = require('../server.js');
 const { cleanName } = require('../accounts.js');
 const { openStore } = require('../store.js');
 const { TIMES, XP } = require('../room.js');
@@ -115,6 +115,27 @@ for (const dbUrl of urls) describe(dbUrl === 'memory' ? 'memory' : 'postgres', (
     const other = await connect({ t: 'match', session: await signIn('late') });
     await other.got('queued'); // nobody left waiting
     other.send({ t: 'leave' });
+  });
+
+  test('the nearest level is matched first, and anyone after a wait', async () => {
+    const waiting = async (name, points) => {
+      const session = await signIn(name), id = (await store.playerFor(session)).id;
+      await store.addXp(id, points);
+      return connect({ t: 'match', session });
+    };
+    const expert = await waiting('expert', 5000); // level 11
+    await expert.got('queued');
+    const middle = await waiting('middle', 450); // level 4
+    await middle.got('queued');
+    const beginner = await waiting('beginner', 0);
+    await beginner.got('queued'); // too far from both for now
+    const near = await waiting('near', 600);
+    await near.state(s => s.phase === 'setup');
+    assert.equal(near.last.code, (await middle.state(s => s.phase === 'setup')).code);
+    app.pairUp(Date.now() + MATCH.anyoneAfter - 2000);
+    assert.ok(!expert.last);
+    app.pairUp(Date.now() + MATCH.anyoneAfter + 1000);
+    assert.equal((await expert.state(() => true)).code, (await beginner.state(() => true)).code);
   });
 
   test('a matched game gives XP once and shows both nicknames', async () => {
