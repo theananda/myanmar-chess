@@ -1,0 +1,200 @@
+'use strict';
+/* Runs against the in-memory store, and against Postgres too when
+ * TEST_DATABASE_URL points at an empty test database. */
+const { describe, test, before, after } = require('node:test');
+const assert = require('node:assert/strict');
+const WebSocket = require('ws');
+const { createServer } = require('../server.js');
+const { cleanName } = require('../accounts.js');
+const { openStore } = require('../store.js');
+const { TIMES, XP } = require('../room.js');
+const S = require('../../sittuyin/js/engine.js').Sittuyin;
+
+const SITE = 'https://sittuyin.org';
+const army = side => S.templateSquares(side, 0).map(p => [p.type, p.sq]);
+const urls = ['memory', process.env.TEST_DATABASE_URL].filter(Boolean);
+
+for (const dbUrl of urls) describe(dbUrl === 'memory' ? 'memory' : 'postgres', () => {
+  let app, store, port;
+  before(async () => {
+    store = openStore(dbUrl);
+    await store.init();
+    await store.init(); // starting again on an existing database is fine
+    app = createServer({
+      store, clientId: 'client-id', allowedOrigins: SITE,
+      verifyGoogle: async c => { if (!c.startsWith('ok-')) throw new Error('bad'); return c + dbUrl.length; }
+    });
+    await new Promise(r => app.server.listen(0, '127.0.0.1', r));
+    port = app.server.address().port;
+  });
+  after(async () => { await app.stop(); await store.close(); });
+
+  async function http(method, path, { token, body, origin = SITE } = {}) {
+    const res = await fetch(`http://127.0.0.1:${port}${path}`, {
+      method, headers: { origin, ...(token && { authorization: 'Bearer ' + token }) }, body: body && JSON.stringify(body)
+    });
+    return { status: res.status, cors: res.headers.get('access-control-allow-origin'), ...(await res.json()) };
+  }
+  const signIn = async who => (await http('POST', '/signin', { body: { credential: 'ok-' + who } })).token;
+
+  async function connect(first) {
+    const ws = new WebSocket(`ws://127.0.0.1:${port}`, { origin: SITE });
+    const p = { ws, all: [], send: m => ws.send(JSON.stringify(m)) };
+    ws.on('message', d => { const m = JSON.parse(d); p.all.push(m); if (m.t === 'state') p.last = m; });
+    p.until = async fn => {
+      for (let i = 0; i < 300; i++) { const v = fn(p); if (v) return v; await new Promise(r => setTimeout(r, 10)); }
+      throw new Error('timed out: ' + JSON.stringify(p.all.at(-1)));
+    };
+    p.state = fn => p.until(() => p.last && fn(p.last) && p.last);
+    p.got = (t, code) => p.until(() => p.all.find(m => m.t === t && (!code || m.code === code)));
+    await new Promise((r, j) => { ws.on('open', r); ws.on('error', j); });
+    if (first) p.send(first);
+    return p;
+  }
+  async function matched(a, b) {
+    const one = await connect({ t: 'match', session: a });
+    await one.got('queued');
+    const two = await connect({ t: 'match', session: b });
+    await Promise.all([one.state(s => s.phase === 'setup'), two.state(s => s.phase === 'setup')]);
+    const [red, black] = one.last.side === 0 ? [one, two] : [two, one];
+    return { one, two, red, black };
+  }
+  async function play(g, plies) {
+    g.red.send({ t: 'setup', pieces: army(0) });
+    await g.black.state(s => s.setupSide === 1);
+    g.black.send({ t: 'setup', pieces: army(1) });
+    await g.red.state(s => s.phase === 'play');
+    for (let i = 0; i < plies; i++) {
+      const p = i % 2 ? g.black : g.red;
+      await p.state(s => s.moves.length === i);
+      const pos = new S.Position(p.last.start, 0);
+      p.last.moves.forEach(m => S.make(pos, m));
+      // quiet moves keep the game going
+      const m = S.legalMoves(pos).find(x => !pos.b[S.mTo(x)] && S.typeOf(pos.b[S.mFrom(x)]) !== S.P);
+      p.send({ t: 'move', m, ply: i });
+      await p.state(s => s.moves.length === i + 1);
+    }
+  }
+  const xp = async token => (await http('GET', '/info', { token })).player.xp;
+
+  test('signing in, coming back, nickname and signing out', async () => {
+    assert.deepEqual(await http('GET', '/info'), { status: 200, cors: SITE, google: 'client-id', player: null });
+    assert.equal((await http('POST', '/signin', { body: { credential: 'forged' } })).error, 'google');
+    const a = await signIn('ann'), again = await signIn('ann');
+    assert.notEqual(a, again);
+    const { player } = await http('GET', '/info', { token: a });
+    assert.match(player.name, /^Player \d{4}$/);
+    assert.deepEqual(Object.keys(player).sort(), ['name', 'xp']);
+    assert.equal((await http('PATCH', '/account', { token: a, body: { name: '  မောင်  ဘ ' } })).player.name, 'မောင် ဘ');
+    assert.equal((await http('GET', '/info', { token: again })).player.name, 'မောင် ဘ');
+    for (const name of ['<b>x</b>', 'a', '', null, 'x'.repeat(25), 'a\u202Eb'])
+      assert.equal((await http('PATCH', '/account', { token: a, body: { name } })).error, 'badname');
+    await http('POST', '/signout', { token: a });
+    assert.equal((await http('GET', '/info', { token: a })).player, null);
+    assert.equal((await http('PATCH', '/account', { token: a, body: { name: 'Ann' } })).status, 401);
+    assert.ok((await http('GET', '/info', { token: again })).player);
+  });
+
+  test('other sites are refused', async () => {
+    const r = await http('GET', '/info', { origin: 'https://evil.example' });
+    assert.equal(r.status, 403);
+    assert.equal(r.cors, null);
+  });
+
+  test('matching needs an account and never pairs a player with themselves', async () => {
+    const guest = await connect({ t: 'match' });
+    await guest.got('error', 'signin');
+    const a = await signIn('solo');
+    const one = await connect({ t: 'match', session: a });
+    await one.got('queued');
+    const two = await connect({ t: 'match', session: a });
+    await two.got('queued');
+    two.ws.close();
+    one.ws.close();
+    await new Promise(r => setTimeout(r, 50));
+    const other = await connect({ t: 'match', session: await signIn('late') });
+    await other.got('queued'); // nobody left waiting
+    other.send({ t: 'leave' });
+  });
+
+  test('a matched game gives XP once and shows both nicknames', async () => {
+    const a = await signIn('red'), b = await signIn('blue');
+    const g = await matched(a, b);
+    assert.ok(g.one.last.players.every(p => p.name && p.xp === 0));
+    assert.ok(!JSON.stringify(g.one.last).includes('"id"'));
+    assert.ok(g.one.last.timeLeft > TIMES.setup - 5000);
+    await play(g, XP.minMoves);
+    g.one.send({ t: 'resign' });
+    await g.two.state(s => s.gained === XP.win);
+    await g.one.state(s => s.gained === XP.loss);
+    assert.equal(await xp(b), XP.win);
+    assert.equal(await xp(a), XP.loss);
+    g.one.send({ t: 'draw' });
+    g.one.send({ t: 'again' });
+    g.two.send({ t: 'again' });
+    await g.one.state(s => s.gameNo === 2 && s.gained === 0);
+    assert.equal(await xp(b), XP.win);
+    g.one.send({ t: 'resign' });
+    await g.two.state(s => s.phase === 'over');
+    assert.equal(await xp(b), XP.win, 'a game with no moves gives nothing');
+  });
+
+  test('running out of time loses', async () => {
+    const a = await signIn('slow'), b = await signIn('fast');
+    const g = await matched(a, b);
+    await play(g, XP.minMoves);
+    app.checkTimes(Date.now() + TIMES.move - 5000);
+    assert.equal(g.red.last.phase, 'play');
+    app.checkTimes(Date.now() + TIMES.move + 1000);
+    assert.deepEqual((await g.black.state(s => s.gained)).result, { winner: 1, why: 'byTime' });
+    assert.equal(g.red.last.gained, 0);
+  });
+
+  test('friend games have no timer and give no XP', async () => {
+    const a = await signIn('host');
+    const host = await connect({ t: 'create', side: 0, session: a });
+    const { code } = await host.state(() => true);
+    const guest = await connect({ t: 'join', code });
+    await guest.state(s => s.phase === 'setup');
+    assert.equal(guest.last.players[1], null);
+    assert.ok(guest.last.players[0].name);
+    assert.equal(guest.last.timeLeft, null);
+    await play({ red: host, black: guest }, XP.minMoves);
+    guest.send({ t: 'resign' });
+    await host.state(s => s.phase === 'over');
+    assert.equal(await xp(a), 0);
+  });
+
+  test('deleting an account removes everything and gives up the game', async () => {
+    const a = await signIn('gone'), a2 = await signIn('gone'), b = await signIn('stays');
+    const g = await matched(a, b);
+    assert.equal((await http('DELETE', '/account', { token: a })).status, 200);
+    const st = await g.two.state(s => s.phase === 'over');
+    assert.equal(st.result.winner, st.side);
+    assert.equal(st.players[1 - st.side], null);
+    for (const token of [a, a2]) {
+      assert.equal((await http('GET', '/info', { token })).player, null);
+      assert.equal((await http('DELETE', '/account', { token })).status, 401);
+    }
+    if (store.pool) {
+      const { rows } = await store.pool.query(`SELECT count(*)::int n FROM sessions s LEFT JOIN players p ON p.id = s.player_id WHERE p.id IS NULL`);
+      assert.equal(rows[0].n, 0);
+    }
+    assert.equal(await xp(await signIn('gone')), 0, 'signing in again starts afresh');
+  });
+});
+
+test('without accounts the server still answers', async () => {
+  const app = createServer();
+  await new Promise(r => app.server.listen(0, '127.0.0.1', r));
+  const base = `http://127.0.0.1:${app.server.address().port}`;
+  assert.deepEqual(await (await fetch(base + '/info')).json(), { google: null, player: null });
+  assert.equal((await fetch(base + '/signin', { method: 'POST', body: '{}' })).status, 503);
+  await app.stop();
+});
+
+test('nicknames', () => {
+  assert.equal(cleanName('Ko Ko_1.'), 'Ko Ko_1.');
+  assert.equal(cleanName('ကို\u200Bကို'), 'ကိုကို');
+  assert.equal(cleanName('.x'), null);
+});

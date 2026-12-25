@@ -49,6 +49,7 @@ Plain HTML, CSS and JavaScript, no build step.
 - `sittuyin/js/games.js` famous game records
 - `sittuyin/js/i18n.js` Burmese and English text
 - `sittuyin/js/app.js` interface
+- `sittuyin/js/account.js` Google Sign-In, nickname and XP; `sittuyin/privacy.html` privacy policy
 - `sittuyin/js/online.js` connection to the online game server; `config.js` holds its address
 - `server/` online game server (Node.js, WebSocket), see [`server/README.md`](server/README.md)
 

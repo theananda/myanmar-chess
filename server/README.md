@@ -2,7 +2,18 @@
 
 Two-player rooms over WebSocket. One player creates a room and sends the link or six-character code; the other joins. Red arranges first, then Black, as in the app. The server checks every arrangement and move with the app's own `sittuyin/js/engine.js`.
 
-A player who loses the connection or reloads returns to the same seat. **Rooms are kept in memory: restarting or redeploying the server ends the games in progress, and it must run as a single instance.** There are no clocks, accounts or saved games yet.
+A player who loses the connection or reloads returns to the same seat. **Rooms are kept in memory: restarting or redeploying the server ends the games in progress, and it must run as a single instance.**
+
+## Accounts, matching and XP
+
+Signing in with Google is needed only to play random opponents. The database holds two small tables (`store.js`):
+
+- `players`: a random id, a one-way hash of the Google account id, the chosen nickname, XP
+- `sessions`: a hash of each sign-in token, the player and an expiry date 60 days ahead
+
+Email addresses, real names, photos, IP addresses and games are not stored. **Delete account** in the app removes the player and all their sessions at once. `sittuyin/privacy.html` tells players the same; keep the two in step.
+
+Matched games allow 3 minutes to arrange and 2 minutes per move (`TIMES` in `room.js`). A win gives 30 XP, a draw 15, a loss 10 (`XP`). A game under 10 moves in total gives none, and losing on time gives the loser none. Friend games have no timer and give no XP, so XP cannot be collected with a second device.
 
 ## Run locally
 
@@ -11,7 +22,9 @@ cd server && npm install && npm start      # game server on port 8787
 npx http-server sittuyin -p 8080 -c-1      # the app, from the repository root
 ```
 
-Open http://localhost:8080 in two different browsers, or one normal and one private window: two tabs of one browser share a seat. Tests: `cd server && npm test`.
+Open http://localhost:8080 in two different browsers, or one normal and one private window: two tabs of one browser share a seat. Tests: `cd server && npm test`; set `TEST_DATABASE_URL` to an empty Postgres database to test that too.
+
+For accounts, start the server with `DATABASE_URL=memory` and `GOOGLE_CLIENT_ID=<your client id>`, and add `http://localhost` and `http://localhost:8080` to the client's JavaScript origins.
 
 ## Deploy the server on Railway
 
@@ -20,6 +33,16 @@ Open http://localhost:8080 in two different browsers, or one normal and one priv
 3. Watch paths, so that app-only changes do not restart the server: `/server/**`, `/sittuyin/js/engine.js`, `/Dockerfile`.
 4. Variable `ALLOWED_ORIGINS`: the sites that may connect, separated by commas, for example `https://staging.sittuyin.org,https://*.vercel.app`.
 5. Networking: generate a domain.
+6. For accounts, add a PostgreSQL database to the same project, then give the server two more variables: `DATABASE_URL` = `${{Postgres.DATABASE_URL}}` (use the database service's name) and `GOOGLE_CLIENT_ID` from the next section. The tables are made on the first start. Without both variables, sign-in and random matching stay hidden.
+
+## Google Sign-In
+
+1. In Google Cloud Console, open Google Auth Platform and create a project. On Branding, fill in the app name and support email. Once the domain is ready, add the homepage and `/privacy.html` links.
+2. Clients, Create client, type **Web application**. Under Authorized JavaScript origins add each address players use, without a path: the fixed Vercel address of the `staging` branch and later `https://sittuyin.org`. Google does not accept `*`, so the changing per-deployment Vercel links cannot sign in.
+3. Copy the client ID to `GOOGLE_CLIENT_ID` on Railway. The client secret is not used.
+4. While the app is in testing, only the test users listed under Audience can sign in. Publish it there before launch.
+
+Google refuses to sign people in inside the built-in browsers of apps such as Facebook and Messenger. Friend games work there, as they need no account.
 
 ## Deploy the app on Vercel
 

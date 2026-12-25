@@ -57,6 +57,7 @@
         const msg = JSON.parse(e.data);
         if (msg.t === 'seat') { first = null; saveSeat({ code: msg.code, token: msg.token }); }
         else if (msg.t === 'state') on.state(msg);
+        else if (msg.t === 'queued') on.queued();
         else if (msg.t === 'error') {
           const joining = !!first;
           if (joining) close();
@@ -79,8 +80,10 @@
     window.addEventListener('online', wake);
 
     return {
-      create(side) { first = { t: 'create', side }; tries = 0; connect(); },
-      join(code) { first = { t: 'join', code }; tries = 0; connect(); },
+      // session: the player's sign-in token, or null for a guest
+      create(side, session) { first = { t: 'create', side, session }; tries = 0; connect(); },
+      join(code, session) { first = { t: 'join', code, session }; tries = 0; connect(); },
+      match(session) { first = { t: 'match', session }; tries = 0; connect(); },
       resume() { if (seat && !finished && !wanted) { first = null; tries = 0; connect(); } },
       cancelInvite() { send({ t: 'leave' }); saveSeat(null); close(); },
       // A finished game is not offered again after a reload, but the seat still

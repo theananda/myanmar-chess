@@ -1,0 +1,130 @@
+/* Accounts over HTTP: Google Sign-In, nickname, sign-out and deletion.
+ *
+ *   GET    /info      { google, player }  google is the client id, or null
+ *   POST   /signin    { credential } -> { token, player }
+ *   PATCH  /account   { name } -> { player }
+ *   POST   /signout
+ *   DELETE /account   removes the player and every sign-in at once
+ *
+ * Signed-in requests carry "Authorization: Bearer <token>". No cookies are used.
+ */
+'use strict';
+const { OAuth2Client } = require('google-auth-library');
+
+const MAX_BODY = 8192;
+const PER_MINUTE = 120; // account requests from one address; phone networks share addresses
+
+// Letters of any script with their marks, digits, space and . _ - only.
+const NAME = /^[\p{L}\p{N}][\p{L}\p{M}\p{N} ._-]{1,23}$/u;
+function cleanName(value) {
+  if (typeof value !== 'string' || value.length > 200) return null;
+  const name = value.normalize('NFC').replace(/[\u200B-\u200D\u2060\uFEFF]/g, '').replace(/\s+/g, ' ').trim();
+  return NAME.test(name) ? name : null;
+}
+
+// Returns Google's id for the account. The email and name in the credential are not read.
+function googleVerifier(clientId) {
+  const client = new OAuth2Client();
+  return async credential => {
+    const ticket = await client.verifyIdToken({ idToken: credential, audience: clientId });
+    return ticket.getPayload().sub;
+  };
+}
+
+class HttpError extends Error {
+  constructor(status, code) { super(code); this.status = status; this.code = code; }
+}
+
+function createAccounts({ store, clientId, verify, allowed, onChange, onDelete }) {
+  const checkGoogle = verify || (clientId && googleVerifier(clientId));
+  let hits = new Map();
+  const forget = setInterval(() => { hits = new Map(); }, 60000);
+  forget.unref();
+
+  function limit(req) {
+    const ip = req.headers['x-real-ip'] || req.socket.remoteAddress;
+    const n = (hits.get(ip) || 0) + 1;
+    hits.set(ip, n);
+    if (n > PER_MINUTE) throw new HttpError(429, 'slow');
+  }
+  async function body(req) {
+    let text = '';
+    req.setEncoding('utf8');
+    for await (const part of req) {
+      text += part;
+      if (text.length > MAX_BODY) throw new HttpError(413, 'badmessage');
+    }
+    try { const o = JSON.parse(text); if (o && typeof o === 'object') return o; } catch (e) { /* refused below */ }
+    throw new HttpError(400, 'badmessage');
+  }
+  const tokenOf = req => (/^Bearer ([\w-]{20,100})$/.exec(req.headers.authorization || '') || [])[1];
+  const show = p => ({ name: p.name, xp: p.xp });
+  async function current(req) {
+    const token = tokenOf(req), player = token && await store.playerFor(token);
+    if (!player) throw new HttpError(401, 'signin');
+    return player;
+  }
+
+  const routes = {
+    'GET /info': async req => {
+      if (!store) return { google: null, player: null };
+      const token = tokenOf(req), player = token && await store.playerFor(token);
+      return { google: clientId, player: player ? show(player) : null };
+    },
+    'POST /signin': async req => {
+      const { credential } = await body(req);
+      if (typeof credential !== 'string') throw new HttpError(400, 'badmessage');
+      let googleId;
+      try { googleId = await checkGoogle(credential); } catch (e) { throw new HttpError(401, 'google'); }
+      const player = await store.signIn(googleId);
+      return { token: await store.startSession(player.id), player: show(player) };
+    },
+    'PATCH /account': async req => {
+      const player = await current(req), name = cleanName((await body(req)).name);
+      if (!name) throw new HttpError(400, 'badname');
+      const changed = await store.rename(player.id, name);
+      if (!changed) throw new HttpError(401, 'signin');
+      onChange(changed);
+      return { player: show(changed) };
+    },
+    'POST /signout': async req => {
+      const token = tokenOf(req);
+      if (token) await store.endSession(token);
+      return {};
+    },
+    'DELETE /account': async req => {
+      const player = await current(req);
+      await store.deletePlayer(player.id);
+      onDelete(player.id);
+      return {};
+    }
+  };
+
+  return async function handle(req, res) {
+    const origin = req.headers.origin, path = req.url.split('?')[0];
+    const reply = (status, data) => {
+      res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store', vary: 'origin' });
+      res.end(JSON.stringify(data));
+    };
+    if (origin && allowed(origin)) {
+      res.setHeader('access-control-allow-origin', origin);
+      res.setHeader('access-control-allow-headers', 'authorization, content-type');
+      res.setHeader('access-control-allow-methods', 'GET, POST, PATCH, DELETE');
+      res.setHeader('access-control-max-age', '86400');
+    }
+    if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return; }
+    const route = `${req.method} ${path}`;
+    try {
+      if (!Object.hasOwn(routes, route)) throw new HttpError(404, 'notfound');
+      if (!allowed(origin)) throw new HttpError(403, 'origin');
+      if (!store && route !== 'GET /info') throw new HttpError(503, 'noaccounts');
+      limit(req);
+      reply(200, await routes[route](req));
+    } catch (e) {
+      if (!(e instanceof HttpError)) console.error('Account request failed:', e.message);
+      reply(e.status || 500, { error: e.code && e.status ? e.code : 'server' });
+    }
+  };
+}
+
+module.exports = { createAccounts, cleanName };

@@ -5,6 +5,10 @@
  *   ALLOWED_ORIGINS  comma-separated sites that may connect, * matches any
  *                    part of a name, e.g. https://sittuyin.org,https://*.vercel.app
  *                    Leave empty to allow every site (local work only).
+ *   DATABASE_URL     Postgres address for accounts, or "memory" for local work
+ *   GOOGLE_CLIENT_ID web client id for Google Sign-In
+ * Without the last two there are no accounts and no matching; games by
+ * invitation still work.
  *
  * Rooms are kept in memory, so a restart ends the games in progress.
  */
@@ -13,6 +17,8 @@ const http = require('node:http');
 const crypto = require('node:crypto');
 const { WebSocketServer } = require('ws');
 const { Room, Refused } = require('./room.js');
+const { createAccounts } = require('./accounts.js');
+const { openStore } = require('./store.js');
 
 const MINUTE = 60 * 1000;
 const LIMITS = {
@@ -35,11 +41,32 @@ function originTest(list) {
 function createServer(options = {}) {
   const allowed = originTest(options.allowedOrigins);
   const rooms = new Map();
+  const { store = null, clientId = null } = options;
+  let queue = []; // sockets of signed-in players looking for an opponent
+
+  const seatsOf = id => [...rooms.values()].flatMap(room => room.seats
+    .map((seat, side) => ({ room, seat, side })).filter(x => x.seat && x.seat.player && x.seat.player.id === id));
+  const accounts = createAccounts({
+    store, clientId, allowed, verify: options.verifyGoogle,
+    onChange(player) {
+      for (const { room, seat } of seatsOf(player.id)) { seat.player = player; publish(room); }
+    },
+    // A deleted player leaves the queue and gives up any matched game.
+    onDelete(id) {
+      queue = queue.filter(s => s.player.id !== id);
+      for (const { room, seat, side } of seatsOf(id)) {
+        seat.player = null;
+        if (room.matched && room.turn >= 0) room.resign(side);
+        publish(room);
+        settle(room);
+      }
+    }
+  });
 
   const server = http.createServer((req, res) => {
-    const ok = req.url === '/health';
-    res.writeHead(ok ? 200 : 404, { 'content-type': 'application/json' });
-    res.end(JSON.stringify(ok ? { ok: true, rooms: rooms.size } : { error: 'not found' }));
+    if (req.url !== '/health') { accounts(req, res); return; }
+    res.writeHead(200, { 'content-type': 'application/json' });
+    res.end(JSON.stringify({ ok: true, rooms: rooms.size, accounts: !!store }));
   });
   const wss = new WebSocketServer({ server, maxPayload: 4096, verifyClient: info => allowed(info.origin) });
 
@@ -49,6 +76,20 @@ function createServer(options = {}) {
     socket.send(JSON.stringify(msg));
   };
   const publish = room => room.seats.forEach((seat, side) => { if (seat) send(seat.socket, room.view(side)); });
+
+  async function settle(room) {
+    const awards = room.settle(), gameNo = room.gameNo;
+    if (!awards.length) return;
+    await Promise.all(awards.map(async ([seat, points]) => {
+      try {
+        const player = await store.addXp(seat.player.id, points);
+        if (!player || !seat.player) return;
+        seat.player = player;
+        if (room.gameNo === gameNo) seat.gained = points;
+      } catch (e) { console.error('XP not saved:', e.message); }
+    }));
+    publish(room);
+  }
 
   function newCode() {
     for (;;) {
@@ -92,23 +133,49 @@ function createServer(options = {}) {
     act(room, room.sideOf(seat), msg);
     room.touched = Date.now();
     publish(room);
+    settle(room);
   };
+  const playerOf = msg => (store && typeof msg.session === 'string' && msg.session.length < 100 ? store.playerFor(msg.session) : null);
+  // Friends can play without signing in, also when the accounts are unreachable.
+  const guestOr = msg => Promise.resolve(playerOf(msg)).catch(() => null);
+  const unqueue = socket => { queue = queue.filter(s => s !== socket); };
 
   const handlers = {
     ping: socket => send(socket, { t: 'pong' }),
-    create(socket, msg) {
+    async create(socket, msg) {
+      const player = await guestOr(msg);
+      if (socket.readyState !== socket.OPEN) return;
       if (rooms.size >= LIMITS.rooms) throw new Refused('busy');
       const side = msg.side === 0 || msg.side === 1 ? msg.side : crypto.randomInt(2);
-      const room = new Room(newCode(), side);
+      const room = new Room(newCode(), side, player);
       rooms.set(room.code, room);
       attach(socket, room, room.seats[side]);
     },
-    join(socket, msg) {
+    async join(socket, msg) {
+      const player = await guestOr(msg);
+      if (socket.readyState !== socket.OPEN) return;
       const room = findRoom(msg.code);
       if (socket.room === room) throw new Refused('full');
-      const seat = room.join();
+      const seat = room.join(player);
       room.touched = Date.now();
       attach(socket, room, seat);
+    },
+    // Random opponent: whoever has waited longest. One place in the queue per player.
+    async match(socket, msg) {
+      const player = await playerOf(msg);
+      if (!player) throw new Refused('signin');
+      if (socket.readyState !== socket.OPEN) return;
+      if (rooms.size >= LIMITS.rooms) throw new Refused('busy');
+      queue = queue.filter(s => s !== socket && s.player.id !== player.id && s.readyState === s.OPEN);
+      socket.player = player;
+      const other = queue.shift();
+      if (!other) { queue.push(socket); send(socket, { t: 'queued' }); return; }
+      const side = crypto.randomInt(2);
+      const room = new Room(newCode(), side, player, true);
+      rooms.set(room.code, room);
+      const otherSeat = room.join(other.player);
+      attach(socket, room, room.seats[side]);
+      attach(other, room, otherSeat);
     },
     resume(socket, msg) {
       const room = findRoom(msg.code), seat = room.seatFor(msg.token);
@@ -117,6 +184,7 @@ function createServer(options = {}) {
     },
     // Cancel an invitation. A started game is given up with "resign" instead.
     leave(socket) {
+      unqueue(socket);
       const { room } = socket;
       if (room && room.phase === 'waiting') rooms.delete(room.code);
       detach(socket);
@@ -129,18 +197,16 @@ function createServer(options = {}) {
     again: inRoom((room, side) => room.playAgain(side))
   };
 
-  function onMessage(socket, data) {
-    const now = Date.now();
-    if (now - socket.windowStart > 10000) { socket.windowStart = now; socket.count = 0; }
-    if (++socket.count > LIMITS.messages) { socket.close(1008, 'too many messages'); return; }
+  async function onMessage(socket, data) {
+    if (socket.readyState !== socket.OPEN) return;
     try {
       let msg = null;
       try { msg = JSON.parse(data); } catch (e) { /* refused below */ }
       const act = msg && typeof msg === 'object' && Object.hasOwn(handlers, msg.t) && handlers[msg.t];
       if (!act) throw new Refused('badmessage');
-      act(socket, msg);
+      await act(socket, msg);
     } catch (e) {
-      if (!(e instanceof Refused)) { console.error(e); send(socket, { t: 'error', code: 'server' }); return; }
+      if (!(e instanceof Refused)) { console.error(e.stack); send(socket, { t: 'error', code: 'server' }); return; }
       send(socket, { t: 'error', code: e.code });
       // Show the player the true position again.
       if (socket.room) send(socket, socket.room.view(socket.room.sideOf(socket.seat)));
@@ -148,10 +214,16 @@ function createServer(options = {}) {
   }
 
   wss.on('connection', socket => {
-    Object.assign(socket, { room: null, seat: null, alive: true, windowStart: Date.now(), count: 0 });
+    Object.assign(socket, { room: null, seat: null, player: null, work: Promise.resolve(), alive: true, windowStart: Date.now(), count: 0 });
     socket.on('pong', () => { socket.alive = true; });
-    socket.on('message', data => { socket.alive = true; onMessage(socket, data); });
-    socket.on('close', () => detach(socket));
+    socket.on('message', data => { socket.alive = true;
+      const now = Date.now();
+      if (now - socket.windowStart > 10000) { socket.windowStart = now; socket.count = 0; }
+      if (++socket.count > LIMITS.messages) { socket.close(1008, 'too many messages'); return; }
+      // One at a time and in order, although some of them wait for the database.
+      socket.work = socket.work.then(() => onMessage(socket, data));
+    });
+    socket.on('close', () => { unqueue(socket); detach(socket); });
     socket.on('error', () => socket.terminate());
   });
 
@@ -176,23 +248,40 @@ function createServer(options = {}) {
     }
   }
   const sweeper = setInterval(sweep, MINUTE);
+  function checkTimes(now = Date.now()) {
+    for (const room of rooms.values()) if (room.checkTime(now)) { room.touched = now; publish(room); settle(room); }
+  }
+  const clock = setInterval(checkTimes, 1000);
+  const tidy = store && setInterval(() => store.tidy().catch(e => console.error('Tidying failed:', e.message)), 60 * MINUTE);
 
   function stop() {
     clearInterval(heartbeat);
     clearInterval(sweeper);
+    clearInterval(clock);
+    clearInterval(tidy);
     for (const socket of wss.clients) socket.close(1012, 'restarting');
     setTimeout(() => { for (const socket of wss.clients) socket.terminate(); }, 2000).unref();
     return new Promise(resolve => server.close(resolve));
   }
 
-  return { server, rooms, sweep, stop };
+  return { server, rooms, sweep, checkTimes, stop };
 }
 
 module.exports = { createServer, originTest, LIMITS };
 
 if (require.main === module) {
-  const app = createServer({ allowedOrigins: process.env.ALLOWED_ORIGINS });
-  const port = Number(process.env.PORT) || 8787;
-  app.server.listen(port, () => console.log(`Sittuyin server listening on port ${port}`));
-  for (const signal of ['SIGTERM', 'SIGINT']) process.on(signal, () => app.stop().then(() => process.exit(0)));
+  const { PORT, ALLOWED_ORIGINS, DATABASE_URL, GOOGLE_CLIENT_ID } = process.env;
+  main().catch(e => { console.error('Could not start:', e.message); process.exit(1); });
+
+  async function main() {
+    let store = null;
+    if (DATABASE_URL && GOOGLE_CLIENT_ID) {
+      store = openStore(DATABASE_URL);
+      await store.init(); // on failure the process stops and the host starts it again
+    } else console.log('Accounts are off: set DATABASE_URL and GOOGLE_CLIENT_ID to turn them on.');
+    const app = createServer({ allowedOrigins: ALLOWED_ORIGINS, store, clientId: GOOGLE_CLIENT_ID });
+    const port = Number(PORT) || 8787;
+    app.server.listen(port, () => console.log(`Sittuyin server listening on port ${port}`));
+    for (const signal of ['SIGTERM', 'SIGINT']) process.on(signal, () => app.stop().then(() => process.exit(0)));
+  }
 }

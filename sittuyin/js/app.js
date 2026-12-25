@@ -33,6 +33,7 @@
     if (GAMES.length) { gamesBoard.refresh(); renderGames(true); }
     if (pzPos) renderPuzzle();
     renderOnlineDialog();
+    if (account) showGoogleButton();
     if (game) { if (game.phase === 'over') showResultBanner(); renderStrips(); renderStatus(); renderTray(); renderMoveList(); renderActions(); }
   }
   $$('.lang button').forEach(b => b.addEventListener('click', () => {
@@ -358,7 +359,7 @@
 
   // ---------- AI worker ----------
   let worker = null;
-  try { worker = new Worker('js/ai-worker.js?v=100'); } catch (e) { worker = null; }
+  try { worker = new Worker('js/ai-worker.js?v=101'); } catch (e) { worker = null; }
   let aiSeq = 0;
   const aiWaiting = {};
   if (worker) {
@@ -594,7 +595,7 @@
     const ply = game.moves.length;
     game.hist.push({ b: Int8Array.from(game.pos.b), side: game.pos.side, half: game.half, count: game.count && Object.assign({}, game.count), keysLen: game.keys.length, last: game.last });
     applyMove(m);
-    if (game.mode === 'online') { game.pending = { m, ply }; net.send({ t: 'move', m, ply }); }
+    if (game.mode === 'online') { game.pending = { m, ply }; if (game.deadline) game.deadline = Date.now() + game.net.turnTime; net.send({ t: 'move', m, ply }); }
     gameBoard.render(game.pos.b, game.last);
     checkResult();
     renderAll();
@@ -720,16 +721,16 @@
       const isCpu = game.mode === 'ai' && side !== game.human;
       const isTurn = active === side;
       el.className = 'plate ' + (id === '#strip-top' ? 'a-top' : 'a-bot') + (isTurn ? ' turn' : '');
-      const online = game.mode === 'online', isOpp = online && side !== game.human;
-      const name = game.mode === 'ai' ? (isCpu ? t('vsComputer') : t('you')) : online ? t(isOpp ? 'opponent' : 'you') : sideName(side);
+      const online = game.mode === 'online', isOpp = online && side !== game.human, them = online && game.net.players[side];
+      const name = game.mode === 'ai' ? (isCpu ? t('vsComputer') : t('you')) : online ? (isOpp && them ? esc(them.name) : t(isOpp ? 'opponent' : 'you')) : sideName(side);
       const away = isOpp && game.phase !== 'over' && net.connected && !game.net.online[side];
-      const sub = online ? sideName(side) + (away ? ` · <span class="away">${t('onAway')}</span>` : '') : isCpu ? `<span class="chip">${t(game.level)}</span>` : (game.mode === 'ai' ? sideName(side) : (side === 0 ? t('sideGreen') : ''));
+      const sub = online ? sideName(side) + (them ? ` · ${t('acLevel')} ${num(levelOf(them.xp))}` : '') + (away ? ` · <span class="away">${t('onAway')}</span>` : '') : isCpu ? `<span class="chip">${t(game.level)}</span>` : (game.mode === 'ai' ? sideName(side) : (side === 0 ? t('sideGreen') : ''));
       const adv = score[side] - score[1 - side];
       let right = '';
-      if (isTurn && game.phase === 'setup') right = `<span class="turnpill">${t('arranging')}</span>`;
+      if (isTurn && game.phase === 'setup') right = `<span class="turnpill">${t('arranging')}${clockHTML()}</span>`;
       else if (isTurn && isCpu && game.thinking) right = '<span class="think" aria-label="' + t('thinking') + '"><b></b><b></b><b></b></span>';
-      else if (isTurn && isOpp) right = `<span class="turnpill">${t('onTheirTurn')}</span>`;
-      else if (isTurn && game.phase === 'play') right = `<span class="turnpill">${t('yourTurn')}</span>`;
+      else if (isTurn && isOpp) right = `<span class="turnpill">${t('onTheirTurn')}${clockHTML()}</span>`;
+      else if (isTurn && game.phase === 'play') right = `<span class="turnpill">${t('yourTurn')}${clockHTML()}</span>`;
       const res = game.phase === 'over' && game.result && game.result.winner === side ? `<span class="turnpill win">★</span>` : '';
       el.innerHTML = `<span class="av side${side}">${pieceSVG(pc(side, K))}</span>
         <span class="pmeta"><span class="pname">${name}</span>${sub ? `<span class="psub">${sub}</span>` : ''}
@@ -816,17 +817,22 @@
   // ---------- online play ----------
   // The server holds the true game. Our own moves show at once and are sent;
   // every state message from the server is then matched against the board.
-  const net = window.SITTUYIN_SERVER ? createOnline(window.SITTUYIN_SERVER, { state: onNetState, link: onNetLink, error: onNetError }) : null;
+  const net = window.SITTUYIN_SERVER ? createOnline(window.SITTUYIN_SERVER, { state: onNetState, queued: () => renderOnlineDialog(), link: onNetLink, error: onNetError }) : null;
+  const account = net ? createAccount(window.SITTUYIN_SERVER, () => renderAccount()) : null;
   const dlgOnline = $('#dlg-online');
-  let waitingCode = '', onlineError = '', copied = false;
+  let searching = false, waitingCode = '', onlineError = '', copied = false;
   const inviteURL = () => location.origin + location.pathname + '?room=' + waitingCode;
 
   function onNetState(st) {
+    searching = false;
     if (st.phase === 'waiting') { waitingCode = st.code; onlineError = ''; openOnlineDialog(); return; }
     waitingCode = '';
     if (dlgOnline.open) dlgOnline.close();
     const same = game && game.mode === 'online' && game.code === st.code && game.no === st.gameNo;
     if (same) syncOnline(st); else { loadOnline(st); show('play'); }
+    game.deadline = st.timeLeft == null ? 0 : Date.now() + st.timeLeft;
+    if (game.deadline) renderStrips();
+    if (st.gained) account.refresh().catch(() => { /* the new XP shows next time */ });
     net.setFinished(game.phase === 'over');
   }
   // Build the whole game from the server's record.
@@ -834,7 +840,7 @@
     aiSeq++;
     const flip = !game || game.mode !== 'online' || game.no !== st.gameNo || game.code !== st.code;
     game = {
-      mode: 'online', human: st.side, code: st.code, no: st.gameNo, net: st, pending: null, sent: false,
+      mode: 'online', human: st.side, code: st.code, no: st.gameNo, net: st, pending: null, sent: false, deadline: 0,
       phase: st.phase, setupSide: st.setupSide, setupBoard: Int8Array.from(st.start), trayPick: 0,
       pos: null, hist: [], moves: [], keys: [], half: 0, count: null,
       sel: -1, legal: [], last: null, result: st.result, thinking: false, hint: null
@@ -856,7 +862,7 @@
     renderAll();
   }
   function syncOnline(st) {
-    const again = game.net.again.join() !== st.again.join();
+    const again = game.net.again.join() !== st.again.join() || game.net.gained !== st.gained;
     game.net = st;
     if (st.phase === 'setup') {
       // Keep what the player is arranging unless it is now the other side's turn.
@@ -881,6 +887,8 @@
     renderOnlineDialog();
   }
   function onNetError(code) {
+    searching = false;
+    if (code === 'signin') account.refresh().catch(() => { /* the message below says what to do */ });
     const playing = game && game.mode === 'online' && !dlgOnline.open;
     if (playing) {
       game.pending = null;
@@ -911,20 +919,23 @@
   function showOnlineBanner() {
     const { title, sub } = resultText(), again = game.net.again, open = net.active;
     const note = !open ? '' : again[game.human] ? t('onAgainWait') : again[1 - game.human] ? t('onAgainAsked') : '';
-    const el = gameBoard.banner(`<h2>${title}</h2><p>${sub}${note ? '<br>' + note : ''}</p>
+    const el = gameBoard.banner(`<h2>${title}</h2>${game.net.gained ? `<p class="gained">+${num(game.net.gained)} XP</p>` : ''}<p>${sub}${note ? '<br>' + note : ''}</p>
       <button class="btn btn-primary" type="button" ${open && again[game.human] ? 'disabled' : ''}>${t(open ? 'playAgain' : 'onNewOnline')}</button>`);
     $('button', el).addEventListener('click', () => { if (net.active) net.send({ t: 'again' }); else startOnline(); });
   }
 
   function renderOnlineMenu() {
     if (!net) return;
+    renderAccount();
     $('#m-online').hidden = false;
     $('#m-online-sub').textContent = t(net.seat ? 'onMenuBack' : 'onMenuSub');
   }
   function renderOnlineDialog() {
     if (!net) return;
-    const busy = net.active && !waitingCode;
-    $('#on-start').hidden = !!waitingCode;
+    const busy = net.active && !waitingCode && !searching;
+    $('#on-start').hidden = !!waitingCode || searching;
+    $('#on-search').hidden = !searching;
+    $('#on-searching').textContent = t(net.connected ? 'onSearching' : 'onConnecting');
     $('#on-wait').hidden = !waitingCode;
     $$('#on-start button').forEach(b => { b.disabled = busy; });
     $('#on-room').textContent = waitingCode;
@@ -947,7 +958,7 @@
   }
   function closeOnlineDialog() {
     if (waitingCode) net.cancelInvite(); else net.close();
-    waitingCode = ''; onlineError = '';
+    searching = false; waitingCode = ''; onlineError = '';
     dlgOnline.close();
     if (!game && view === 'play') show('home');
     renderHome();
@@ -958,7 +969,7 @@
   $('#form-create').addEventListener('submit', e => {
     e.preventDefault();
     onlineError = '';
-    net.create(+e.target.side.value);
+    net.create(+e.target.side.value, account.token);
     renderOnlineDialog();
   });
   $('#on-code').addEventListener('input', () => { onlineError = ''; renderOnlineDialog(); });
@@ -966,7 +977,7 @@
     e.preventDefault();
     const code = e.target.code.value.replace(/\s/g, '').toUpperCase();
     onlineError = code.length === 6 ? '' : 'onErr_code';
-    if (!onlineError) net.join(code);
+    if (!onlineError) net.join(code, account.token);
     renderOnlineDialog();
   });
   $('#on-share').addEventListener('click', async () => {
@@ -979,13 +990,102 @@
   $('#btn-draw').addEventListener('click', () => { if (game && game.mode === 'online') net.send({ t: 'draw' }); });
 
   // Opened from an invite link, or reloaded in the middle of an online game.
-  function bootOnline(startView) {
+  async function bootOnline(startView) {
     const code = (new URLSearchParams(location.search).get('room') || '').toUpperCase();
     if (code) history.replaceState(null, '', location.pathname + location.hash);
     if (!net) return;
-    if (code && !(net.seat && net.seat.code === code)) { openOnlineDialog(); $('#on-code').value = code; net.join(code); renderOnlineDialog(); }
+    // Wait briefly for the sign-in check, so an invited player's nickname shows.
+    const ready = account.refresh().catch(() => { /* server away: friend games will say so */ });
+    if (code) await Promise.race([ready, new Promise(r => setTimeout(r, 3000))]);
+    if (code && !(net.seat && net.seat.code === code)) { openOnlineDialog(); $('#on-code').value = code; net.join(code, account.token); renderOnlineDialog(); }
     else if (code || (startView === 'play' && net.seat)) { if (dlgNew.open) dlgNew.close(); startOnline(); }
   }
+
+  // ---------- account ----------
+  const levelOf = xp => Math.floor(Math.sqrt(xp / 50)) + 1; // level 2 at 50 XP, 3 at 200, 4 at 450
+  const num = n => lang === 'my' ? toMyNum(n) : String(n);
+  const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+  const dlgAccount = $('#dlg-account'), dlgDelete = $('#dlg-delete');
+  let matchAfterSignIn = false, accountMsg = '', accountBusy = false, buttonLang = '';
+  const accountError = code => { const k = 'acErr_' + code; return t(k) === k ? 'acErr_other' : k; };
+
+  function renderAccount() {
+    if (!account) return;
+    const p = account.player, on = account.available;
+    $('#btn-account').hidden = !on;
+    $('#btn-account-label').textContent = p ? p.name : t('acSignIn');
+    $('#on-random').hidden = !on;
+    $('#on-me').textContent = p ? `${p.name} · ${t('acLevel')} ${num(levelOf(p.xp))}` : t('onRandomSignIn');
+    $('#ac-out').hidden = !!p; $('#ac-in').hidden = !p;
+    $('#ac-msg').textContent = accountMsg ? t(accountMsg) : '';
+    $('#ac-msg').classList.toggle('busy', accountMsg === 'acSaved' || accountMsg === 'acDeleted');
+    $$('#ac-in button, #dlg-delete button').forEach(b => { b.disabled = accountBusy; });
+    if (!p) return;
+    const level = levelOf(p.xp), from = 50 * (level - 1) ** 2, to = 50 * level ** 2;
+    $('#ac-level').textContent = `${t('acLevel')} ${num(level)}`;
+    $('#ac-xp').textContent = t('acXp', { n: num(p.xp), next: num(to) });
+    $('#ac-bar').style.width = (p.xp - from) / (to - from) * 100 + '%';
+    // Fill the field only when the saved name changes, never over what is being typed.
+    const field = $('#ac-name');
+    if (field.dataset.saved !== p.name) { field.dataset.saved = p.name; field.value = p.name; }
+  }
+  async function showGoogleButton() {
+    if (!dlgAccount.open || account.player || buttonLang === lang) return;
+    buttonLang = lang;
+    try {
+      await account.showButton($('#ac-google'), lang, err => {
+        accountMsg = err ? accountError(err) : '';
+        renderAccount();
+        if (err) return;
+        if (matchAfterSignIn) { dlgAccount.close(); openOnlineDialog(); startMatch(); }
+      });
+    } catch (e) { buttonLang = ''; accountMsg = 'acErr_network'; renderAccount(); }
+  }
+  function openAccount(thenMatch) {
+    matchAfterSignIn = thenMatch === true; accountMsg = '';
+    $('#ac-name').dataset.saved = '';
+    renderAccount();
+    if (!dlgAccount.open) dlgAccount.showModal();
+    showGoogleButton();
+  }
+  async function accountTask(work, okMsg) {
+    accountBusy = true; accountMsg = ''; renderAccount();
+    try { await work(); accountMsg = okMsg || ''; } catch (e) { accountMsg = accountError(e.message); }
+    accountBusy = false; renderAccount();
+    return accountMsg === (okMsg || '');
+  }
+  $('#btn-account').addEventListener('click', openAccount);
+  $('#ac-close').addEventListener('click', () => dlgAccount.close());
+  dlgAccount.addEventListener('close', () => { matchAfterSignIn = false; if (!account.player) { buttonLang = ''; $('#ac-google').textContent = ''; } });
+  $('#form-name').addEventListener('submit', e => {
+    e.preventDefault();
+    accountTask(() => account.rename(e.target.name.value), 'acSaved');
+  });
+  $('#ac-signout').addEventListener('click', async () => { if (await accountTask(() => account.signOut())) { buttonLang = ''; dlgAccount.close(); } });
+  $('#ac-delete').addEventListener('click', () => { $('#del-text').textContent = t('acDeleteText', { name: account.player.name }); dlgDelete.showModal(); });
+  $('#del-no').addEventListener('click', () => dlgDelete.close());
+  $('#del-yes').addEventListener('click', async () => {
+    const ok = await accountTask(() => account.remove());
+    dlgDelete.close();
+    if (ok) { buttonLang = ''; accountMsg = 'acDeleted'; renderAccount(); showGoogleButton(); }
+  });
+
+  // ---------- random opponent ----------
+  function startMatch() {
+    onlineError = '';
+    if (!account.player) { dlgOnline.close(); openAccount(true); return; }
+    searching = true;
+    net.match(account.token);
+    renderOnlineDialog();
+  }
+  $('#on-match').addEventListener('click', startMatch);
+  // Counts down on the player card while a matched game is on.
+  function clockText() {
+    const s = Math.max(0, Math.ceil((game.deadline - Date.now()) / 1000));
+    return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  }
+  const clockHTML = () => (game.mode === 'online' && game.deadline ? ` <b class="clock">${clockText()}</b>` : '');
+  setInterval(() => { if (game && game.deadline) $$('.clock').forEach(el => { el.textContent = clockText(); }); }, 500);
 
   // ---------- title screen ----------
   function renderHome() {

@@ -6,20 +6,21 @@
   <title>စစ်တုရင် · Sittuyin — Myanmar traditional chess</title>
   <meta name="description" content="Play Sittuyin, Myanmar traditional chess, in Burmese and English. Step-by-step tutorial, play the computer or a friend.">
   <meta name="theme-color" content="#170b0c">
-  <link rel="icon" href="img/favicon.png?v=100" type="image/png">
+  <link rel="icon" href="img/favicon.png?v=101" type="image/png">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Sittuyin">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <link rel="stylesheet" href="css/app.css?v=100">
+  <link rel="stylesheet" href="css/app.css?v=101">
 </head>
 <body>
   <main>
     <!-- HOME: title screen -->
     <section id="view-home" class="v-home" data-viewpanel="home">
       <div class="home-top">
+        <button class="pill-btn account-btn" type="button" id="btn-account" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12a4 4 0 1 1 0-8 4 4 0 0 1 0 8m-8 8v-2.8q0-.8.4-1.6t1.2-1.1a14 14 0 0 1 12.8 0q.8.4 1.2 1.1t.4 1.6V20z"/></svg><span id="btn-account-label"></span></button>
         <button class="pill-btn install-btn" type="button" id="btn-install" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16 7 11l1.4-1.45 2.6 2.6V4h2v8.15l2.6-2.6L17 11zm-6 4q-.8 0-1.4-.6T4 18v-3h2v3h12v-3h2v3q0 .8-.6 1.4T18 20z"/></svg><span data-t="install"></span></button>
         <div class="lang" role="group" data-t-aria="langLabel">
           <button type="button" data-lang="my" lang="my">မြန်မာ</button>
@@ -138,7 +139,7 @@
           <div class="vbar-title"><strong data-t="menuBook"></strong></div>
         </div>
         <div class="panel book-hero">
-          <figure class="book-cover"><img src="book/cover.jpg?v=100" alt="" width="561" height="900" loading="lazy"></figure>
+          <figure class="book-cover"><img src="book/cover.jpg?v=101" alt="" width="561" height="900" loading="lazy"></figure>
           <div class="book-info">
             <p class="kicker" data-t="bookKicker"></p>
             <h2 lang="my">မြန်မာစစ်ဘုရင်လမ်းညွှန်စာအုပ်ကြီး</h2>
@@ -173,7 +174,7 @@
             <ol class="book-toc" id="book-toc"></ol>
             <p class="note" data-t="bookPart2"></p>
           </div>
-          <figure class="panel book-pieces"><img src="book/pieces.jpg?v=100" alt="" width="561" height="900" loading="lazy"><figcaption class="note" data-t="bookPiecesCap"></figcaption></figure>
+          <figure class="panel book-pieces"><img src="book/pieces.jpg?v=101" alt="" width="561" height="900" loading="lazy"><figcaption class="note" data-t="bookPiecesCap"></figcaption></figure>
         </div>
       </div>
     </section>
@@ -309,6 +310,11 @@
       <span class="grab" aria-hidden="true"></span>
       <h2 id="on-title" data-t="onMenu"></h2>
       <div class="on-part" id="on-start">
+        <div class="on-part" id="on-random" hidden>
+          <button class="btn btn-gold btn-block" type="button" id="on-match" data-t="onRandom"></button>
+          <p class="note on-me" id="on-me"></p>
+          <p class="on-or" data-t="onOrFriend"></p>
+        </div>
         <form id="form-create" class="on-part">
           <fieldset>
             <legend data-t="yourSide"></legend>
@@ -318,7 +324,7 @@
               <label><input type="radio" name="side" value="-1" checked><span data-t="onAnySide"></span></label>
             </div>
           </fieldset>
-          <button class="btn btn-gold btn-block" type="submit" data-t="onCreate"></button>
+          <button class="btn btn-secondary btn-block" type="submit" data-t="onCreate"></button>
         </form>
         <p class="on-or" data-t="onOr"></p>
         <form id="form-join" class="on-part" novalidate>
@@ -329,6 +335,10 @@
           </div>
         </form>
       </div>
+      <div class="on-part" id="on-search" hidden>
+        <p class="on-searching" role="status"><span class="think" aria-hidden="true"><b></b><b></b><b></b></span><span id="on-searching"></span></p>
+        <p class="note" data-t="onSearchNote"></p>
+      </div>
       <div class="on-part" id="on-wait" hidden>
         <p class="note" data-t="onShareText"></p>
         <output class="on-code" id="on-room"></output>
@@ -337,6 +347,48 @@
       </div>
       <p class="on-error" id="on-error" role="alert"></p>
       <div class="dlg-actions"><button class="btn btn-ghost" type="button" id="on-cancel" data-t="cancel"></button></div>
+    </div>
+  </dialog>
+
+  <dialog id="dlg-account" class="sheet" aria-labelledby="ac-title">
+    <div class="dlg">
+      <span class="grab" aria-hidden="true"></span>
+      <h2 id="ac-title" data-t="acTitle"></h2>
+      <div class="on-part" id="ac-out">
+        <p class="note" data-t="acWhy"></p>
+        <div class="ac-google" id="ac-google"></div>
+        <p class="note" data-t="acKept"></p>
+      </div>
+      <div class="on-part" id="ac-in" hidden>
+        <div>
+          <p class="ac-level"><strong id="ac-level"></strong><span id="ac-xp"></span></p>
+          <span class="prog"><i id="ac-bar"></i></span>
+        </div>
+        <form id="form-name" class="on-part" novalidate>
+          <label class="on-label" for="ac-name" data-t="acName"></label>
+          <div class="on-join">
+            <input id="ac-name" class="plain" name="name" type="text" maxlength="24" autocomplete="off" spellcheck="false" aria-describedby="ac-msg">
+            <button class="btn btn-secondary" type="submit" data-t="acSave"></button>
+          </div>
+        </form>
+        <div class="setup-actions">
+          <button class="btn btn-secondary" type="button" id="ac-signout" data-t="acSignOut"></button>
+          <button class="btn btn-ghost" type="button" id="ac-delete" data-t="acDelete"></button>
+        </div>
+      </div>
+      <p class="on-error" id="ac-msg" role="alert"></p>
+      <div class="dlg-actions ac-foot"><a href="privacy.html" target="_blank" rel="noopener" data-t="acPrivacy"></a><button class="btn btn-ghost" type="button" id="ac-close" autofocus data-t="close"></button></div>
+    </div>
+  </dialog>
+
+  <dialog id="dlg-delete" aria-labelledby="del-title">
+    <div class="dlg">
+      <h2 id="del-title" data-t="acDeleteTitle"></h2>
+      <p class="note" id="del-text"></p>
+      <div class="dlg-actions">
+        <button class="btn btn-ghost" type="button" id="del-no" data-t="acDeleteNo"></button>
+        <button class="btn btn-danger" type="button" id="del-yes" data-t="acDeleteYes"></button>
+      </div>
     </div>
   </dialog>
 
@@ -379,14 +431,15 @@
     </form>
   </dialog>
 
-  <script src="js/i18n.js?v=100"></script>
-  <script src="js/config.js?v=100"></script>
-  <script src="js/engine.js?v=100"></script>
-  <script src="js/online.js?v=100"></script>
-  <script src="js/ai.js?v=100"></script>
-  <script src="js/pieces.js?v=100"></script>
-  <script src="js/games.js?v=100"></script>
-  <script src="js/puzzles.js?v=100"></script>
-  <script src="js/app.js?v=100"></script>
+  <script src="js/i18n.js?v=101"></script>
+  <script src="js/config.js?v=101"></script>
+  <script src="js/engine.js?v=101"></script>
+  <script src="js/online.js?v=101"></script>
+  <script src="js/account.js?v=101"></script>
+  <script src="js/ai.js?v=101"></script>
+  <script src="js/pieces.js?v=101"></script>
+  <script src="js/games.js?v=101"></script>
+  <script src="js/puzzles.js?v=101"></script>
+  <script src="js/app.js?v=101"></script>
 </body>
 </html>
