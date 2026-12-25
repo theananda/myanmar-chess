@@ -105,6 +105,7 @@ function createServer(options = {}) {
     socket.room = socket.seat = null;
     if (!room || seat.socket !== socket) return;
     seat.socket = null;
+    seat.awaySince = Date.now();
     publish(room);
   }
   function attach(socket, room, seat) {
@@ -147,7 +148,7 @@ function createServer(options = {}) {
       if (socket.readyState !== socket.OPEN) return;
       if (rooms.size >= LIMITS.rooms) throw new Refused('busy');
       const side = msg.side === 0 || msg.side === 1 ? msg.side : crypto.randomInt(2);
-      const room = new Room(newCode(), side, player);
+      const room = new Room(newCode(), side, player, false, msg.minutes);
       rooms.set(room.code, room);
       attach(socket, room, room.seats[side]);
     },

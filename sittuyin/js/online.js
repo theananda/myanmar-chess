@@ -81,7 +81,7 @@
 
     return {
       // session: the player's sign-in token, or null for a guest
-      create(side, session) { first = { t: 'create', side, session }; tries = 0; connect(); },
+      create(side, minutes, session) { first = { t: 'create', side, minutes, session }; tries = 0; connect(); },
       join(code, session) { first = { t: 'join', code, session }; tries = 0; connect(); },
       match(session) { first = { t: 'match', session }; tries = 0; connect(); },
       resume() { if (seat && !finished && !wanted) { first = null; tries = 0; connect(); } },

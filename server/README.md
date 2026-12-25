@@ -13,7 +13,7 @@ Signing in with Google is needed only to play random opponents. The database hol
 
 Email addresses, real names, photos, IP addresses and games are not stored. **Delete account** in the app removes the player and all their sessions at once. `sittuyin/privacy.html` tells players the same; keep the two in step.
 
-Matched games allow 3 minutes to arrange and 2 minutes per move (`TIMES` in `room.js`). A win gives 30 XP, a draw 15, a loss 10 (`XP`). A game under 10 moves in total gives none, and losing on time gives the loser none. Friend games have no timer and give no XP, so XP cannot be collected with a second device.
+Matched games give each player 10 minutes plus 5 seconds per move, and 3 minutes to arrange (`TIMES` in `room.js`). A player who is disconnected for 90 seconds loses. The creator of a friend game chooses 5, 10 or 30 minutes, or no clock. A win gives 30 XP, a draw 15, a loss 10 (`XP`). A game under 10 moves in total gives none, and leaving a game gives the leaver none. Friend games give no XP, so XP cannot be collected with a second device.
 
 ## Run locally
 

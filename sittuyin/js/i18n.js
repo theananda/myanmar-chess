@@ -238,7 +238,7 @@ window.I18N = {
     onRandomSignIn: 'Google ဖြင့် အကောင့်ဝင်ရန် လိုသည်။ ကစားလျှင် XP ရမည်။',
     onOrFriend: 'သို့မဟုတ် သူငယ်ချင်းနှင့် ကစားပါ',
     onSearching: 'ပြိုင်ဘက် ရှာနေသည်…',
-    onSearchNote: 'တပ်ခင်းရန် ၃ မိနစ်၊ တစ်ကွက်လျှင် ၂ မိနစ် ရသည်။ အချိန်ကုန်လျှင် ရှုံးသည်။',
+    onSearchNote: 'တစ်ဦးလျှင် ၁၀ မိနစ် ရပြီး တစ်ကွက်ရွှေ့တိုင်း ၅ စက္ကန့် ပြန်ရသည်။ တပ်ခင်းရန် ၃ မိနစ် ရသည်။ အချိန်ကုန်လျှင် သို့မဟုတ် ၉၀ စက္ကန့် ပျောက်နေလျှင် ရှုံးသည်။',
     onErr_signin: 'အကောင့် ပြန်ဝင်ပြီးမှ ထပ်စမ်းပါ။',
     byTime: 'အချိန် ကုန်သွားသည်',
     acTitle: 'သင့်အကောင့်',
@@ -264,6 +264,11 @@ window.I18N = {
     acErr_signin: 'အကောင့် ပြန်ဝင်ပါ။',
     acErr_other: 'တစ်ခုခု အဆင်မပြေပါ။ ထပ်စမ်းကြည့်ပါ။',
 
+    clock: 'နာရီ (တစ်ဦးစီ ရမည့် အချိန်)',
+    clockNone: 'မသုံး', clock5: '၅ မိနစ်', clock10: '၁၀ မိနစ်', clock30: '၃၀ မိနစ်',
+    clockNote: 'တစ်ကွက်ရွှေ့တိုင်း ၅ စက္ကန့် ပြန်ရသည်။ အချိန်ကုန်သူ ရှုံးသည်။',
+    drawTime: 'အချိန်ကုန်သော်လည်း ပြိုင်ဘက်တွင် မင်းကြီးသာ ကျန်သည်',
+    byLeft: 'ပြိုင်ဘက်တစ်ဦး ပွဲမှ ထွက်သွားသည်',
     toPlace: 'ချရန် ကျန်သော အရုပ်များ',
     allPlaced: 'အရုပ်အားလုံး ချပြီးပါပြီ။',
 
@@ -579,7 +584,7 @@ window.I18N = {
     onRandomSignIn: 'Needs Google Sign-In. Your games earn XP.',
     onOrFriend: 'or play a friend',
     onSearching: 'Looking for an opponent…',
-    onSearchNote: 'You get 3 minutes to arrange and 2 minutes for each move. Running out of time loses the game.',
+    onSearchNote: 'Each player has 10 minutes, plus 5 seconds for every move, and 3 minutes to arrange. Running out of time, or being gone for 90 seconds, loses the game.',
     onErr_signin: 'Sign in again, then try once more.',
     byTime: 'time ran out',
     acTitle: 'Your account',
@@ -605,6 +610,11 @@ window.I18N = {
     acErr_signin: 'Please sign in again.',
     acErr_other: 'Something went wrong. Please try again.',
 
+    clock: 'Game clock (time for each player)',
+    clockNone: 'None', clock5: '5 min', clock10: '10 min', clock30: '30 min',
+    clockNote: 'Each move gives 5 seconds back. Running out of time loses.',
+    drawTime: 'time ran out, but the other side has only a king',
+    byLeft: 'a player left the game',
     toPlace: 'Pieces to place',
     allPlaced: 'All pieces are placed.',
 

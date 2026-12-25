@@ -122,7 +122,7 @@ for (const dbUrl of urls) describe(dbUrl === 'memory' ? 'memory' : 'postgres', (
     const g = await matched(a, b);
     assert.ok(g.one.last.players.every(p => p.name && p.xp === 0));
     assert.ok(!JSON.stringify(g.one.last).includes('"id"'));
-    assert.ok(g.one.last.timeLeft > TIMES.setup - 5000);
+    assert.ok(g.one.last.arrangeLeft > TIMES.setup - 5000);
     await play(g, XP.minMoves);
     g.one.send({ t: 'resign' });
     await g.two.state(s => s.gained === XP.win);
@@ -143,14 +143,32 @@ for (const dbUrl of urls) describe(dbUrl === 'memory' ? 'memory' : 'postgres', (
     const a = await signIn('slow'), b = await signIn('fast');
     const g = await matched(a, b);
     await play(g, XP.minMoves);
-    app.checkTimes(Date.now() + TIMES.move - 5000);
+    const [red, black] = g.red.last.times; // both got time back for their moves
+    assert.ok(red > 10 * 60000 && red <= 10 * 60000 + 5 * TIMES.perMove && black > 10 * 60000);
+    app.checkTimes(Date.now() + red - 2000);
     assert.equal(g.red.last.phase, 'play');
-    app.checkTimes(Date.now() + TIMES.move + 1000);
-    assert.deepEqual((await g.black.state(s => s.gained)).result, { winner: 1, why: 'byTime' });
-    assert.equal(g.red.last.gained, 0);
+    app.checkTimes(Date.now() + red + 1000);
+    const over = await g.black.state(s => s.gained);
+    assert.deepEqual(over.result, { winner: 1, why: 'byTime' });
+    assert.equal(over.times[0], 0);
+    await g.red.state(s => s.gained === XP.loss);
   });
 
-  test('friend games have no timer and give no XP', async () => {
+  test('leaving a matched game loses it and gives the leaver no XP', async () => {
+    const a = await signIn('leaver'), b = await signIn('stayer');
+    const g = await matched(a, b);
+    await play(g, XP.minMoves);
+    g.one.ws.terminate();
+    await g.two.state(s => !s.online[1 - s.side]);
+    app.checkTimes(Date.now() + TIMES.away - 5000);
+    assert.equal(g.two.last.phase, 'play');
+    app.checkTimes(Date.now() + TIMES.away + 1000);
+    const st = await g.two.state(s => s.gained === XP.win);
+    assert.deepEqual(st.result, { winner: st.side, why: 'byLeft' });
+    assert.equal(await xp(a), 0);
+  });
+
+  test('friend games without a clock have no timer and give no XP', async () => {
     const a = await signIn('host');
     const host = await connect({ t: 'create', side: 0, session: a });
     const { code } = await host.state(() => true);
@@ -158,11 +176,25 @@ for (const dbUrl of urls) describe(dbUrl === 'memory' ? 'memory' : 'postgres', (
     await guest.state(s => s.phase === 'setup');
     assert.equal(guest.last.players[1], null);
     assert.ok(guest.last.players[0].name);
-    assert.equal(guest.last.timeLeft, null);
+    assert.equal(guest.last.times, null);
+    assert.equal(guest.last.arrangeLeft, null);
     await play({ red: host, black: guest }, XP.minMoves);
     guest.send({ t: 'resign' });
     await host.state(s => s.phase === 'over');
     assert.equal(await xp(a), 0);
+  });
+
+  test('a friend game can have a clock', async () => {
+    const host = await connect({ t: 'create', side: 0, minutes: 5 });
+    const { code } = await host.state(() => true);
+    const guest = await connect({ t: 'join', code });
+    await guest.state(s => s.phase === 'setup');
+    assert.deepEqual(guest.last.times, [300000, 300000]);
+    await play({ red: host, black: guest }, 1);
+    app.checkTimes(Date.now() + 301000);
+    assert.deepEqual((await host.state(s => s.phase === 'over')).result, { winner: 0, why: 'byTime' });
+    const odd = await connect({ t: 'create', minutes: 1e9 });
+    assert.equal((await odd.state(() => true)).minutes, 0);
   });
 
   test('deleting an account removes everything and gives up the game', async () => {
@@ -191,6 +223,13 @@ test('without accounts the server still answers', async () => {
   assert.deepEqual(await (await fetch(base + '/info')).json(), { google: null, player: null });
   assert.equal((await fetch(base + '/signin', { method: 'POST', body: '{}' })).status, 503);
   await app.stop();
+});
+
+test('time runs out against a lone king', () => {
+  const b = new Int8Array(64);
+  b[0] = S.pc(0, S.K); b[1] = S.pc(0, S.R); b[63] = S.pc(1, S.K);
+  assert.equal(S.timeout(new S.Position(b, 0), 0).winner, -1);
+  assert.equal(S.timeout(new S.Position(b, 0), 1).winner, 0);
 });
 
 test('nicknames', () => {

@@ -359,7 +359,7 @@
 
   // ---------- AI worker ----------
   let worker = null;
-  try { worker = new Worker('js/ai-worker.js?v=102'); } catch (e) { worker = null; }
+  try { worker = new Worker('js/ai-worker.js?v=103'); } catch (e) { worker = null; }
   let aiSeq = 0;
   const aiWaiting = {};
   if (worker) {
@@ -393,12 +393,12 @@
   }
   function syncNewForm() {
     const ai = formNew.mode.value === 'ai';
-    $('#fs-side').hidden = !ai; $('#fs-level').hidden = !ai;
+    $('#fs-side').hidden = !ai; $('#fs-level').hidden = !ai; $('#fs-clock').hidden = ai;
   }
   formNew.addEventListener('change', syncNewForm);
   dlgNew.addEventListener('close', () => {
     if (dlgNew.returnValue === 'start') {
-      startGame({ mode: formNew.mode.value, human: +formNew.side.value, level: formNew.level.value });
+      startGame({ mode: formNew.mode.value, human: +formNew.side.value, level: formNew.level.value, minutes: formNew.mode.value === 'pvp' ? +formNew.minutes.value : 0 });
       if (view !== 'play') show('play');
     } else if (!game && view === 'play') show('home');
   });
@@ -412,7 +412,8 @@
       mode: o.mode, human: o.mode === 'ai' ? o.human : -1, level: o.level,
       phase: 'setup', setupSide: 0, setupBoard: b, trayPick: 0,
       pos: null, hist: [], moves: [], keys: [], half: 0, count: null,
-      sel: -1, legal: [], last: null, result: null, thinking: false, hint: null
+      sel: -1, legal: [], last: null, result: null, thinking: false, hint: null,
+      times: o.minutes ? [o.minutes * 60000, o.minutes * 60000] : null, perMove: 5000, turnAt: 0, arrangeBy: 0
     };
     if (game.mode === 'ai' && game.human === 1) {
       S.randomSetup(b, 0); game.setupSide = 1;
@@ -566,7 +567,7 @@
 
   // --- play phase ---
   function beginPlay() {
-    game.phase = 'play';
+    game.phase = 'play'; game.turnAt = Date.now();
     game.pos = new S.Position(game.setupBoard, 0);
     game.keys = [game.pos.key()];
     gameBoard.hardRender(game.pos.b);
@@ -592,10 +593,11 @@
   }
 
   function playMove(m) {
-    const ply = game.moves.length;
-    game.hist.push({ b: Int8Array.from(game.pos.b), side: game.pos.side, half: game.half, count: game.count && Object.assign({}, game.count), keysLen: game.keys.length, last: game.last });
+    const ply = game.moves.length, left = game.times && timeLeft(game.pos.side);
+    game.hist.push({ b: Int8Array.from(game.pos.b), side: game.pos.side, half: game.half, count: game.count && Object.assign({}, game.count), keysLen: game.keys.length, last: game.last, times: game.times && game.times.slice() });
     applyMove(m);
-    if (game.mode === 'online') { game.pending = { m, ply }; if (game.deadline) game.deadline = Date.now() + game.net.turnTime; net.send({ t: 'move', m, ply }); }
+    if (game.times) { game.times[1 - game.pos.side] = left + game.perMove; game.turnAt = Date.now(); }
+    if (game.mode === 'online') { game.pending = { m, ply }; net.send({ t: 'move', m, ply }); }
     gameBoard.render(game.pos.b, game.last);
     checkResult();
     renderAll();
@@ -609,7 +611,11 @@
 
   function checkResult() {
     const r = S.outcome(game);
-    if (r) { game.result = r; game.phase = 'over'; showResultBanner(); }
+    if (r) endGame(r);
+  }
+  function endGame(r) {
+    if (game.times && game.phase === 'play') game.times[game.pos.side] = timeLeft(game.pos.side);
+    game.result = r; game.phase = 'over'; showResultBanner();
   }
   function resultText() {
     const r = game.result;
@@ -650,6 +656,7 @@
       const h = game.hist.pop();
       game.pos = new S.Position(h.b, h.side);
       game.half = h.half; game.count = h.count; game.keys.length = h.keysLen; game.last = h.last;
+      if (h.times) { game.times = h.times; game.turnAt = Date.now(); }
       game.moves.pop();
     };
     popOne();
@@ -678,8 +685,7 @@
     if (game.mode === 'online') { net.send({ t: 'resign' }); return; }
     aiSeq++; game.thinking = false;
     const loser = game.mode === 'ai' ? game.human : game.pos.side;
-    game.result = { winner: 1 - loser, why: 'byResign' }; game.phase = 'over';
-    showResultBanner(); renderAll();
+    endGame({ winner: 1 - loser, why: 'byResign' }); renderAll();
   });
 
   // ---------- rendering ----------
@@ -727,10 +733,11 @@
       const sub = online ? sideName(side) + (them ? ` · ${t('acLevel')} ${num(levelOf(them.xp))}` : '') + (away ? ` · <span class="away">${t('onAway')}</span>` : '') : isCpu ? `<span class="chip">${t(game.level)}</span>` : (game.mode === 'ai' ? sideName(side) : (side === 0 ? t('sideGreen') : ''));
       const adv = score[side] - score[1 - side];
       let right = '';
-      if (isTurn && game.phase === 'setup') right = `<span class="turnpill">${t('arranging')}${clockHTML()}</span>`;
+      if (isTurn && game.phase === 'setup') right = `<span class="turnpill">${t('arranging')}${arrangeHTML()}</span>`;
       else if (isTurn && isCpu && game.thinking) right = '<span class="think" aria-label="' + t('thinking') + '"><b></b><b></b><b></b></span>';
-      else if (isTurn && isOpp) right = `<span class="turnpill">${t('onTheirTurn')}${clockHTML()}</span>`;
-      else if (isTurn && game.phase === 'play') right = `<span class="turnpill">${t('yourTurn')}${clockHTML()}</span>`;
+      else if (isTurn && isOpp) right = `<span class="turnpill">${t('onTheirTurn')}</span>`;
+      else if (isTurn && game.phase === 'play') right = `<span class="turnpill">${t('yourTurn')}</span>`;
+      if (game.times && game.phase !== 'setup') right = clockHTML(side, isTurn);
       const res = game.phase === 'over' && game.result && game.result.winner === side ? `<span class="turnpill win">★</span>` : '';
       el.innerHTML = `<span class="av side${side}">${pieceSVG(pc(side, K))}</span>
         <span class="pmeta"><span class="pname">${name}</span>${sub ? `<span class="psub">${sub}</span>` : ''}
@@ -830,8 +837,8 @@
     if (dlgOnline.open) dlgOnline.close();
     const same = game && game.mode === 'online' && game.code === st.code && game.no === st.gameNo;
     if (same) syncOnline(st); else { loadOnline(st); show('play'); }
-    game.deadline = st.timeLeft == null ? 0 : Date.now() + st.timeLeft;
-    if (game.deadline) renderStrips();
+    setTimes(st);
+    renderStrips();
     if (st.gained) account.refresh().catch(() => { /* the new XP shows next time */ });
     net.setFinished(game.phase === 'over');
   }
@@ -840,7 +847,7 @@
     aiSeq++;
     const flip = !game || game.mode !== 'online' || game.no !== st.gameNo || game.code !== st.code;
     game = {
-      mode: 'online', human: st.side, code: st.code, no: st.gameNo, net: st, pending: null, sent: false, deadline: 0,
+      mode: 'online', human: st.side, code: st.code, no: st.gameNo, net: st, pending: null, sent: false, times: null, perMove: 0, turnAt: 0, arrangeBy: 0,
       phase: st.phase, setupSide: st.setupSide, setupBoard: Int8Array.from(st.start), trayPick: 0,
       pos: null, hist: [], moves: [], keys: [], half: 0, count: null,
       sel: -1, legal: [], last: null, result: st.result, thinking: false, hint: null
@@ -969,7 +976,7 @@
   $('#form-create').addEventListener('submit', e => {
     e.preventDefault();
     onlineError = '';
-    net.create(+e.target.side.value, account.token);
+    net.create(+e.target.side.value, +e.target.minutes.value, account.token);
     renderOnlineDialog();
   });
   $('#on-code').addEventListener('input', () => { onlineError = ''; renderOnlineDialog(); });
@@ -1079,13 +1086,39 @@
     renderOnlineDialog();
   }
   $('#on-match').addEventListener('click', startMatch);
-  // Counts down on the player card while a matched game is on.
-  function clockText() {
-    const s = Math.max(0, Math.ceil((game.deadline - Date.now()) / 1000));
+
+  // ---------- game clock ----------
+  // game.times holds what each side had left when the present turn began.
+  const timeLeft = side => Math.max(0, game.times[side] - (game.phase === 'play' && game.pos.side === side ? Date.now() - game.turnAt : 0));
+  function clockText(ms) {
+    const s = Math.ceil(ms / 1000);
     return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   }
-  const clockHTML = () => (game.mode === 'online' && game.deadline ? ` <b class="clock">${clockText()}</b>` : '');
-  setInterval(() => { if (game && game.deadline) $$('.clock').forEach(el => { el.textContent = clockText(); }); }, 500);
+  const LOW = 30000;
+  const clockHTML = (side, running) => `<span class="clock${running ? ' on' : ''}${timeLeft(side) < LOW ? ' low' : ''}" role="timer" data-clock="${side}">${clockText(timeLeft(side))}</span>`;
+  const arrangeHTML = () => (game.arrangeBy ? ` <b data-arrange>${clockText(Math.max(0, game.arrangeBy - Date.now()))}</b>` : '');
+  // Take the server's times; its message is the only true clock online.
+  function setTimes(st) {
+    const waiting = game.pending && st.moves.length <= game.pending.ply;
+    game.arrangeBy = st.arrangeLeft == null ? 0 : Date.now() + st.arrangeLeft;
+    if (waiting) return;
+    game.times = st.times || null; game.perMove = st.perMove; game.turnAt = Date.now();
+  }
+  let lastTick = Date.now();
+  setInterval(() => {
+    const now = Date.now(), passed = now - lastTick;
+    lastTick = now;
+    if (!game) return;
+    if (game.arrangeBy && game.phase === 'setup') $$('[data-arrange]').forEach(el => { el.textContent = clockText(Math.max(0, game.arrangeBy - now)); });
+    if (!game.times || game.phase !== 'play') return;
+    // On one device the clock stops while the players are on another screen.
+    if (game.mode === 'pvp' && view !== 'play') { game.turnAt += passed; return; }
+    $$('[data-clock]').forEach(el => {
+      const ms = timeLeft(+el.dataset.clock);
+      el.textContent = clockText(ms); el.classList.toggle('low', ms < LOW);
+    });
+    if (game.mode === 'pvp' && !timeLeft(game.pos.side)) { game.sel = -1; game.legal = []; endGame(S.timeout(game.pos, game.pos.side)); renderAll(); }
+  }, 250);
 
   // ---------- title screen ----------
   function renderHome() {

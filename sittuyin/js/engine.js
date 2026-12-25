@@ -339,6 +339,12 @@
     return null;
   }
 
+  // Result when `loser` runs out of time: a draw if the other side has only its king.
+  function timeout(pos, loser) {
+    const bare = pos && !pos.b.some(p => p && sideOf(p) !== loser && typeOf(p) !== K);
+    return bare ? { winner: -1, why: 'drawTime' } : { winner: 1 - loser, why: 'byTime' };
+  }
+
   root.Sittuyin = {
     K, G, E, N, R, P, TYPES, ARMY, PAWN_START, TEMPLATES,
     pc, typeOf, sideOf, sqName, sqFrom,
@@ -346,6 +352,6 @@
     isPromoSquare, setupSquares, templateSquares, emptyBoardWithPawns, applyTemplate, randomSetup,
     Position, attacked, inCheck, genPseudo, make, unmake, isLegalAfterMake, legalMoves,
     mv, mFrom, mTo, mPromo, hasGeneral, pawnCount, onlyKings, countingInfo,
-    advance, outcome
+    advance, outcome, timeout
   };
 })(typeof self !== 'undefined' ? self : this);
