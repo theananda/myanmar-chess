@@ -607,6 +607,47 @@ html[lang="my"] .book-about { line-height: 2; }
   .plate { gap: 10px; padding: 8px 10px; }
   .av { width: 40px; height: 40px; }
 }
+/* ---------- large white board ----------
+ * For players who want everything easier to see: a white board with no frame that
+ * fills the screen's width, bigger pieces, darker lines and larger square names. */
+.set-switch .seg + .label { margin-top: 14px; }
+.bd-mini { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 6px; background: radial-gradient(120% 120% at 30% 20%, #f3d9a2, #d6aa66); border: 4px solid #6a331a; }
+.bd-mini.white { background: #fff; border: 0; border-radius: 0; }
+.set-switch .seg .bd-mini .pc { width: 26px; height: 26px; }
+.set-switch .seg .bd-mini.white .pc { width: 38px; height: 38px; }
+[data-board="white"] .board-frame { padding: 0; border-radius: 0; background: none; box-shadow: none; }
+[data-board="white"] .board-inner { border-radius: 0; background: #fff; box-shadow: none; }
+[data-board="white"] .sq { box-shadow: inset -1px -1px 0 rgba(0, 0, 0, .42); }
+[data-board="white"] .sq:hover { background: rgba(0, 0, 0, .05); }
+[data-board="white"] .board.static .sq:hover { background: transparent; }
+[data-board="white"] .lines line { stroke: rgba(190, 30, 15, .6); }
+[data-board="white"] .coord { font-size: clamp(11px, 1.5vw, 15px); color: #333; }
+[data-board="white"] .sq.last, [data-board="white"] .sq.last:hover { background: rgba(255, 196, 0, .5); }
+[data-board="white"] .sq.sel, [data-board="white"] .sq.sel:hover { background: rgba(215, 38, 30, .2); box-shadow: inset 0 0 0 4px #d7261e; }
+[data-board="white"] .sq.zone, [data-board="white"] .sq.zone:hover { background: rgba(179, 18, 15, .14); box-shadow: inset 0 0 0 1px rgba(179, 18, 15, .6); }
+[data-board="white"] .sq.zone.zone-rook, [data-board="white"] .sq.zone.zone-rook:hover { background: rgba(245, 184, 0, .3); box-shadow: inset 0 0 0 1px rgba(138, 83, 0, .6); }
+[data-board="white"] .sq.check, [data-board="white"] .sq.check:hover { background: radial-gradient(circle, rgba(224, 71, 62, .85), rgba(224, 71, 62, .25) 70%); }
+[data-board="white"] .sq.hint, [data-board="white"] .sq.hint:hover { background: rgba(255, 196, 0, .55); box-shadow: inset 0 0 0 4px #b07800; }
+[data-board="white"] .sq.promo-here { box-shadow: inset 0 0 0 4px #b07800; }
+[data-board="white"] .sq.target::after { width: 32%; height: 32%; background: rgba(90, 44, 18, .7); }
+[data-board="white"] .sq.capture::after { inset: 2%; box-shadow: inset 0 0 0 5px #d7261e; }
+[data-board="white"] .sq.promo::after { width: 40%; height: 40%; background: rgba(255, 212, 82, .55); }
+[data-board="white"] .piece { padding: 0; }
+/* the pictures leave different amounts of empty space: use it up */
+[data-board="white"] .piece .pc { transform-origin: 50% 98%; }
+[data-board="white"] .piece:is([data-p="2"], [data-p="10"], [data-p="3"], [data-p="11"]) .pc { transform: scale(1.08); }
+[data-board="white"] .piece:is([data-p="4"], [data-p="12"], [data-p="6"], [data-p="14"]) .pc { transform: scale(1.16); }
+[data-board="white"] .piece[data-p] .pc.pc-modern { transform: scale(1.2); transform-origin: 50% 50%; }
+@media (max-width: 1099px) {
+  [data-board="white"] .tri-layout { max-width: max(600px, min(100vw, 100dvh - 400px)); }
+  [data-board="white"] .a-board .board { width: auto; margin: 0 -14px; }
+}
+@media (min-width: 1100px) {
+  [data-board="white"] .tri-layout { max-width: 1800px; padding: 8px 16px; gap: 14px 16px; grid-template-columns: 250px minmax(0, 1fr) 260px; }
+  [data-board="white"] .a-board { width: min(100%, calc(100dvh - 16px)); }
+  [data-board="white"] .games-layout .a-board { width: min(100%, calc(100dvh - 150px)); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .piece, .btn, .sq, .ib, .menu-btn { transition: none; }
   .piece.enter, .board-banner, .think b { animation: none; }

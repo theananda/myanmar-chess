@@ -160,15 +160,30 @@
     const b = S.emptyBoardWithPawns(); S.applyTemplate(b, 0, 0); S.applyTemplate(b, 1, 0);
     heroBoard.hardRender(b);
   })();
-  // ---------- piece set switch ----------
+  // ---------- board style ----------
+  // 'white' is the large, easy-to-see board: white, no frame, bigger pieces. All of it is CSS.
+  const BOARD_STYLES = ['wood', 'white'];
+  let boardStyle = 'wood';
+  try { const v = localStorage.getItem('sittuyin-board'); if (BOARD_STYLES.includes(v)) boardStyle = v; } catch (e) { /* storage blocked */ }
+  document.documentElement.dataset.board = boardStyle;
+  function setBoardStyle(v) {
+    boardStyle = v;
+    document.documentElement.dataset.board = v;
+    try { localStorage.setItem('sittuyin-board', v); } catch (e) { /* ignore */ }
+  }
+  // ---------- piece set and board switches ----------
   function renderSetSwitches() {
     $$('[data-king]').forEach(el => { el.innerHTML = pieceSVG(pc(+el.dataset.king, K)); });
     $$('[data-set-host]').forEach(host => {
       const name = 'pset-' + host.dataset.setHost;
       host.innerHTML = `<p class="label">${t('pieceSet')}</p><div class="seg" role="radiogroup" aria-label="${t('pieceSet')}">` +
         PIECE_SETS.map(st => `<label><input type="radio" name="${name}" value="${st}" ${st === getPieceSet() ? 'checked' : ''}>
-          <span>${pieceSVG(pc(0, K), '', st)}${t('set_' + st)}</span></label>`).join('') + '</div>';
-      $$('input', host).forEach(inp => inp.addEventListener('change', () => {
+          <span>${pieceSVG(pc(0, K), '', st)}${t('set_' + st)}</span></label>`).join('') + '</div>' +
+        `<p class="label">${t('boardStyle')}</p><div class="seg" role="radiogroup" aria-label="${t('boardStyle')}">` +
+        BOARD_STYLES.map(st => `<label><input type="radio" name="board-${host.dataset.setHost}" value="${st}" ${st === boardStyle ? 'checked' : ''}>
+          <span><i class="bd-mini ${st}" aria-hidden="true">${pieceSVG(pc(0, K))}</i>${t('board_' + st)}</span></label>`).join('') + '</div>';
+      $$('input[name^="board-"]', host).forEach(inp => inp.addEventListener('change', () => setBoardStyle(inp.value)));
+      $$('input[name^="pset-"]', host).forEach(inp => inp.addEventListener('change', () => {
         setPieceSet(inp.value);
         [heroBoard, lessonBoard, gameBoard, gamesBoard, pzBoard].forEach(bd => bd && bd.refresh());
         if (pzPos) renderPuzzle();
@@ -360,7 +375,7 @@
 
   // ---------- AI worker ----------
   let worker = null;
-  try { worker = new Worker('js/ai-worker.js?v=107'); } catch (e) { worker = null; }
+  try { worker = new Worker('js/ai-worker.js?v=108'); } catch (e) { worker = null; }
   let aiSeq = 0;
   const aiWaiting = {};
   if (worker) {
