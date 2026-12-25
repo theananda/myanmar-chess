@@ -113,10 +113,8 @@ html[lang="my"] .vbar-title strong { font-weight: 400; line-height: 1.7; font-si
 
 /* ---------- title screen ---------- */
 .v-home { min-height: 100vh; min-height: 100dvh; padding: 16px 20px 24px; max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; }
-.home-top { display: flex; justify-content: flex-end; align-items: center; gap: 10px; }
-.new-version { align-self: center; display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 10px; margin: 16px 0; padding: 8px 18px; border: 1px solid var(--line-gold); border-radius: 18px; background: var(--gold-soft); color: var(--ink); font-size: 14px; line-height: 1.7; text-align: center; text-decoration: none; }
-.new-version b { font-weight: 600; color: var(--gold-hi); text-decoration: underline; text-underline-offset: 3px; }
-.new-version:hover { border-color: var(--gold); }
+.home-top { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 10px; margin-bottom: 20px; }
+.home-top .pill-btn { min-height: 42px; }
 .home-grid { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; align-content: center; justify-items: center; }
 .home-hero { display: flex; flex-direction: column; align-items: center; min-width: 0; width: 100%; }
 .logo { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; position: relative; }
@@ -363,6 +361,15 @@ html[lang="my"] .lesson-card h2 { font-weight: 400; line-height: 1.65; }
 .game-meta dt { color: var(--ink-3); }
 .game-meta dd { margin: 0; }
 .game-info .note { margin-top: 8px; }
+.hs, .hs-foot { display: grid; gap: 10px; }
+.hs-score { margin: 0; font-size: 14px; font-weight: 600; color: var(--gold-hi); }
+.hs-list { grid-auto-rows: max-content; max-height: 336px; overflow-y: auto; overscroll-behavior: contain; }
+.hs-list button { grid-template-columns: minmax(0, 1fr) auto; column-gap: 10px; }
+.hs-list .gp-players { overflow-wrap: anywhere; }
+.hs-list .gp-event { grid-column: 1 / -1; }
+.hs-res { font-size: 13px; font-weight: 600; color: var(--ink-2); }
+.hs-res.win { color: var(--gold-hi); }
+.hs-foot { margin-top: 12px; justify-items: start; }
 .games-layout .a-board { display: flex; flex-direction: column; gap: 12px; }
 .replay-dock { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; border-radius: var(--r-l); background: linear-gradient(180deg, rgba(60, 25, 20, .9), rgba(30, 12, 11, .95)); border: 1px solid rgba(245, 184, 0, .2); }
 .rp-info { text-align: center; }
@@ -386,6 +393,37 @@ html[lang="my"] legend { text-transform: none; letter-spacing: 0; font-size: 14p
 .stars { color: var(--gold); font-style: normal; letter-spacing: 2px; font-size: 12px; }
 .dlg-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
 .dlg-actions .btn-gold, .dlg-actions .btn-danger { flex: 1 1 auto; }
+
+/* ---- online play ---- */
+.on-part { display: flex; flex-direction: column; gap: 14px; }
+.on-or { margin: 0; text-align: center; font-size: 14px; color: var(--ink-3); }
+.on-label { font-size: 14px; color: var(--ink-2); }
+.on-join { display: flex; gap: 8px; }
+.on-join input { flex: 1; min-width: 0; min-height: 48px; padding: 8px 14px; border-radius: 14px; border: 1px solid var(--line-gold); background: rgba(0, 0, 0, .3); font: 600 20px/1.4 "Noto Sans", system-ui, sans-serif; letter-spacing: .2em; text-transform: uppercase; }
+.on-code { display: block; text-align: center; font: 800 40px/1.4 "Archivo", system-ui, sans-serif; letter-spacing: .16em; padding-left: .16em; color: var(--gold-hi); background: rgba(0, 0, 0, .3); border: 1px solid var(--line-gold); border-radius: var(--r-m); user-select: all; -webkit-user-select: all; }
+.on-error { margin: 0; color: var(--red-hi); font-size: 14px; }
+.on-error.busy { color: var(--ink-2); }
+.on-error:empty { display: none; }
+.away { color: var(--red-hi); }
+.on-me { text-align: center; }
+.on-searching { display: flex; align-items: center; gap: 12px; margin: 0; font-size: 17px; }
+.on-searching .think { margin: 0; }
+.clock { margin-left: auto; flex: none; min-width: 74px; padding: 5px 12px; border-radius: 10px; text-align: center; font: 600 20px/1.4 "Noto Sans", system-ui, sans-serif; font-variant-numeric: tabular-nums; background: rgba(0, 0, 0, .35); border: 1px solid var(--line); color: var(--ink-2); }
+.clock.on { background: var(--gold); border-color: var(--gold); color: var(--gold-ink); }
+.clock.low { color: #ff9a92; }
+.clock.on.low { background: var(--red); border-color: var(--red-hi); color: #fff; }
+.clock + .turnpill { margin-left: 0; }
+.turnpill b { font-variant-numeric: tabular-nums; }
+.seg-clock input + span { padding: 8px 4px; }
+.clock-note { margin-top: 8px; font-size: 13px; }
+.board-banner p.gained { margin: 6px 0 0; font-weight: 600; font-size: 18px; color: var(--gold-hi); }
+.account-btn { min-width: 0; }
+.account-btn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 150px; }
+.on-join input.plain { font-size: 17px; font-weight: 400; font-family: var(--font-body); letter-spacing: 0; text-transform: none; }
+.ac-google { min-height: 44px; display: flex; justify-content: center; color-scheme: light; }
+.ac-level { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 0 8px; font-size: 14px; color: var(--ink-2); }
+.ac-level strong { font-size: 20px; color: var(--gold-hi); }
+.ac-foot { justify-content: space-between; align-items: center; font-size: 14px; }
 
 /* ---------- desktop ---------- */
 /* ---- lesson chapters & sources ---- */
