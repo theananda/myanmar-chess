@@ -357,7 +357,7 @@
 
   // ---------- AI worker ----------
   let worker = null;
-  try { worker = new Worker('js/ai-worker.js?v=26'); } catch (e) { worker = null; }
+  try { worker = new Worker('js/ai-worker.js?v=27'); } catch (e) { worker = null; }
   let aiSeq = 0;
   const aiWaiting = {};
   if (worker) {
