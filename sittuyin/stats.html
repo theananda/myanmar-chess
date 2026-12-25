@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Stats — Sittuyin</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta name="theme-color" content="#170b0c">
+  <link rel="icon" href="img/favicon.png?v=105" type="image/png">
+  <link rel="stylesheet" href="css/app.css?v=105">
+  <style>
+    :root { --s1: #338ced; --s2: #e76624; --card: #21100f; --grid: rgba(255, 255, 255, .09); --axis: rgba(255, 255, 255, .24); }
+    body { font-family: "Noto Sans", system-ui, -apple-system, "Segoe UI", sans-serif; line-height: 1.5; }
+    .st { max-width: 1040px; margin: 0 auto; padding: 24px 16px 56px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+    .st > *, .grid > * { min-width: 0; }
+    .st h1 { margin: 0; font-size: 24px; color: var(--gold-hi); }
+    .st h2 { margin: 0; font-size: 16px; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-m); padding: 16px; }
+    .sub { margin: 2px 0 0; font-size: 13px; color: var(--ink-2); }
+    .bar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; }
+    .gate { max-width: 420px; display: grid; gap: 12px; }
+    .gate input { width: 100%; min-height: 48px; padding: 8px 14px; border-radius: var(--r-s); border: 1px solid var(--axis); background: var(--lac); font-size: 16px; }
+    .err { margin: 0; color: #ff9d94; font-size: 14px; }
+    .range { display: flex; flex-wrap: wrap; gap: 6px; border: 0; margin: 0; padding: 0; }
+    .range label { position: relative; cursor: pointer; }
+    .range input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+    .range span { display: block; padding: 10px 14px; border-radius: 999px; border: 1px solid var(--line); font-size: 14px; }
+    .range input:checked + span { background: var(--gold); color: var(--gold-ink); font-weight: 600; }
+    .range input:focus-visible + span { outline: 3px solid var(--gold-hi); outline-offset: 2px; }
+    .link { background: none; border: 0; padding: 10px 0; color: var(--gold-hi); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; font-size: 14px; }
+    .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; }
+    .tile b { display: block; font-size: 28px; line-height: 1.25; font-weight: 600; }
+    .tile .label { margin: 0 0 2px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 16px; }
+    .legend { display: flex; gap: 16px; font-size: 13px; color: var(--ink-2); margin-top: 8px; }
+    .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; }
+    /* columns */
+    .plot { position: relative; height: 180px; margin: 20px 0 0 36px; border-bottom: 1px solid var(--axis); display: flex; }
+    .tick { position: absolute; left: 0; right: 0; border-top: 1px solid var(--grid); pointer-events: none; }
+    .tick span { position: absolute; right: 100%; top: -9px; margin-right: 8px; font-size: 12px; line-height: 18px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+    .col { flex: 1 1 0; min-width: 0; position: relative; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 2px; padding: 0 1px; border-radius: 4px 4px 0 0; }
+    .col:hover, .col:focus-visible { background: rgba(255, 255, 255, .07); }
+    .col i { width: 100%; max-width: 24px; flex: none; }
+    .col i:first-of-type { border-radius: 4px 4px 0 0; }
+    .col em { position: absolute; top: 100%; margin-top: 6px; font: 12px/1.3 inherit; font-style: normal; font-size: 12px; color: var(--ink-2); white-space: nowrap; }
+    .plot-wrap { padding-bottom: 26px; }
+    /* rows */
+    .rows { display: grid; gap: 10px; margin-top: 14px; }
+    .row { display: grid; grid-template-columns: 112px 1fr; gap: 10px; align-items: center; font-size: 14px; }
+    .row > div { display: flex; align-items: center; gap: 8px; }
+    .row i { height: 16px; border-radius: 0 4px 4px 0; flex: none; }
+    .row b { font-weight: 600; }
+    #tip { position: fixed; z-index: 9; pointer-events: none; background: #0f0707; border: 1px solid var(--axis); border-radius: 10px; padding: 8px 12px; font-size: 13px; max-width: 240px; }
+    #tip div { display: flex; align-items: center; gap: 8px; }
+    #tip div i { width: 12px; height: 3px; border-radius: 2px; }
+    .scroll { overflow-x: auto; }
+    table { border-collapse: collapse; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; margin-top: 12px; }
+    th, td { text-align: right; padding: 6px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+    th:first-child, td:first-child { text-align: left; }
+    th { color: var(--ink-2); font-weight: 600; }
+    summary { cursor: pointer; font-weight: 600; min-height: 28px; }
+    #data[aria-busy="true"] { opacity: .5; }
+    #data { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  </style>
+</head>
+<body>
+<main class="st">
+  <div class="bar"><h1>Sittuyin stats</h1><button class="link" id="forget" type="button" hidden>Forget the key on this device</button></div>
+
+  <form class="card gate" id="gate" hidden>
+    <label for="key">Stats key</label>
+    <input id="key" type="password" autocomplete="current-password" required aria-describedby="key-help">
+    <p class="sub" id="key-help">The value of STATS_KEY on the game server. It is kept on this device only.</p>
+    <button class="btn btn-gold" type="submit">Open stats</button>
+  </form>
+  <p class="err" id="err" role="alert" hidden></p>
+  <button class="btn btn-ghost" id="retry" type="button" hidden>Try again</button>
+
+  <div id="board" hidden>
+    <div class="st" style="padding:0">
+      <fieldset class="range" id="range" aria-label="Period">
+        <label><input type="radio" name="d" value="7"><span>7 days</span></label>
+        <label><input type="radio" name="d" value="30" checked><span>30 days</span></label>
+        <label><input type="radio" name="d" value="90"><span>90 days</span></label>
+        <label><input type="radio" name="d" value="365"><span>1 year</span></label>
+      </fieldset>
+      <div id="data"></div>
+      <p class="sub">Days and hours are in Myanmar time. Online games only: games against the computer, lessons and puzzles stay on the player's device. Visits, countries and devices are in the Analytics tab of the Vercel project.</p>
+    </div>
+  </div>
+</main>
+<div id="tip" role="status" hidden></div>
+
+<script src="js/config.js?v=105"></script>
+<script>
+(function () {
+  'use strict';
+  const $ = s => document.querySelector(s);
+  const STORE = 'sittuyin-stats-key';
+  const base = (window.SITTUYIN_SERVER || '').replace(/^ws/, 'http');
+  let key = null, asked = 0;
+  try { key = localStorage.getItem(STORE); } catch (e) { /* storage blocked */ }
+
+  const el = (tag, cls, ...kids) => {
+    const n = document.createElement(tag);
+    if (cls) n.className = cls;
+    n.append(...kids.filter(k => k !== null && k !== undefined));
+    return n;
+  };
+  const num = n => n.toLocaleString('en');
+  const pct = (a, b) => (b ? Math.round(100 * a / b) + '%' : '–');
+  const span = s => (s < 60 ? Math.round(s) + ' s' : s < 5400 ? Math.round(s / 60) + ' min' : (s / 3600).toFixed(1) + ' h');
+  const utc = d => new Date(d + 'T00:00:00Z');
+  const fmt = (d, o) => utc(d).toLocaleDateString('en-GB', { timeZone: 'UTC', ...o });
+  const short = d => fmt(d, { day: 'numeric', month: 'short' });
+
+  /* ---------- key ---------- */
+  function say(text, retry) {
+    $('#err').textContent = text || ''; $('#err').hidden = !text; $('#retry').hidden = !retry;
+  }
+  function gate(text) {
+    $('#gate').hidden = false; $('#board').hidden = $('#forget').hidden = true; $('#data').textContent = '';
+    say(text);
+  }
+  function setKey(v) {
+    key = v;
+    try { if (v) localStorage.setItem(STORE, v); else localStorage.removeItem(STORE); } catch (e) { /* ignore */ }
+  }
+  $('#gate').addEventListener('submit', e => { e.preventDefault(); key = $('#key').value.trim(); load(); });
+  $('#forget').addEventListener('click', () => { asked++; setKey(null); $('#key').value = ''; gate(); $('#key').focus(); });
+  $('#range').addEventListener('change', load);
+  $('#retry').addEventListener('click', load);
+
+  async function load() {
+    const n = ++asked;
+    say(); $('#data').setAttribute('aria-busy', 'true');
+    let res, data;
+    try {
+      res = await fetch(`${base}/stats?days=${$('#range input:checked').value}`, {
+        cache: 'no-store', credentials: 'omit',
+        headers: /^[\w-]+$/.test(key) ? { authorization: 'Bearer ' + key } : {}
+      });
+      data = await res.json();
+    } catch (e) { data = null; }
+    if (n !== asked) return;
+    $('#data').removeAttribute('aria-busy');
+    if (res && res.status === 401) { setKey(null); gate('That key does not match STATS_KEY on the game server. Check it and try again.'); return; }
+    if (!data || !res.ok) {
+      say(data && data.error === 'nostats' ? 'STATS_KEY is not set on the game server yet, or is not 20 to 100 letters, digits, - or _.'
+        : data && data.error === 'noaccounts' ? 'The game server has no database, so nothing is counted.'
+        : data && data.error === 'slow' ? 'Too many requests. Wait a minute, then try again.'
+        : 'The game server could not be reached. Check your connection and try again.', !$('#board').hidden || $('#gate').hidden);
+      return;
+    }
+    setKey(key);
+    $('#gate').hidden = true; $('#board').hidden = $('#forget').hidden = false;
+    draw(data);
+  }
+
+  /* ---------- charts ---------- */
+  const tip = $('#tip');
+  function hover(node, title, rows) {
+    node.tabIndex = 0;
+    node.setAttribute('role', 'img');
+    node.setAttribute('aria-label', title + ': ' + rows.map(r => `${r[1]} ${r[0]}`).join(', '));
+    const show = () => {
+      tip.replaceChildren(title, ...rows.map(([name, value, color]) => {
+        const line = el('i'); line.style.background = color;
+        return el('div', '', color ? line : null, el('b', '', value), name);
+      }));
+      tip.hidden = false;
+      const a = node.getBoundingClientRect(), b = tip.getBoundingClientRect();
+      tip.style.left = Math.max(8, Math.min(innerWidth - b.width - 8, a.left + a.width / 2 - b.width / 2)) + 'px';
+      tip.style.top = (a.top - b.height - 8 > 8 ? a.top - b.height - 8 : a.bottom + 8) + 'px';
+    };
+    const hide = () => { tip.hidden = true; };
+    node.addEventListener('pointerenter', show); node.addEventListener('focus', show);
+    node.addEventListener('pointerleave', hide); node.addEventListener('blur', hide);
+    return node;
+  }
+  function card(title, sub, ...kids) { return el('section', 'card', el('h2', '', title), sub && el('p', 'sub', sub), ...kids); }
+
+  // items: [{ label, title, values }], series: [{ name, color }], first series at the bottom
+  function columns(items, series) {
+    const top = Math.max(...items.map(x => x.values.reduce((a, b) => a + b, 0)));
+    const raw = Math.max(top, 1) / 3, mag = 10 ** Math.floor(Math.log10(raw));
+    const step = Math.max(1, [1, 2, 5, 10].find(m => m * mag >= raw) * mag);
+    const max = step * Math.max(1, Math.ceil(top / step));
+    const plot = el('div', 'plot');
+    for (let v = 0; v <= max; v += step) {
+      const line = el('div', 'tick', el('span', '', num(v)));
+      line.style.bottom = 100 * v / max + '%';
+      if (!v) line.style.borderColor = 'transparent';
+      plot.append(line);
+    }
+    const every = Math.ceil(items.length / 6);
+    items.forEach((x, i) => {
+      const c = el('div', 'col');
+      for (let s = series.length - 1; s >= 0; s--) {
+        if (!x.values[s]) continue;
+        const b = el('i');
+        b.style.height = `max(2px, calc(${100 * x.values[s] / max}% - ${s ? 2 : 0}px))`;
+        b.style.background = series[s].color;
+        c.append(b);
+      }
+      if (i % every === 0) c.append(el('em', '', x.label));
+      plot.append(hover(c, x.title, series.map((s, k) => [s.name, num(x.values[k]), series.length > 1 && s.color])));
+    });
+    return el('div', 'plot-wrap', plot);
+  }
+  const legend = series => el('div', 'legend', ...series.map(s => {
+    const k = el('i'); k.style.background = s.color;
+    return el('span', '', k, s.name);
+  }));
+  // One bar per row. The number at the tip, the share in the tooltip.
+  function rows(list) {
+    const max = Math.max(1, ...list.map(r => r[1])), sum = list.reduce((n, r) => n + r[1], 0);
+    return el('div', 'rows', ...list.map(([name, n]) => {
+      const b = el('i'); b.style.background = 'var(--s1)'; b.style.width = `calc((100% - 56px) * ${n / max})`;
+      return hover(el('div', 'row', el('span', '', name), el('div', '', b, el('b', '', num(n)))), name, [[`of ${num(sum)} (${pct(n, sum)})`, num(n)]]);
+    }));
+  }
+
+  function draw(data) {
+    const list = [];
+    for (let t = +utc(data.since); t <= +utc(data.today); t += 864e5) {
+      const day = new Date(t).toISOString().slice(0, 10);
+      list.push({ day, c: data.days[day] || {} });
+    }
+    const sum = (name, from = list) => from.reduce((n, d) => n + (d.c[name] || 0), 0);
+    const both = (how, from) => sum('end.random.' + how, from) + sum('end.friend.' + how, from);
+    const HOW = [['Checkmate', 'mate'], ['Resigned', 'resign'], ['Out of time', 'time'], ['Player left', 'left'], ['Draw', 'draw']];
+    const started = from => sum('start.random', from) + sum('start.friend', from);
+    const ended = from => HOW.reduce((n, h) => n + both(h[1], from), 0);
+    const full = sum('full'), timed = sum('timed'), waited = sum('wait.matched'), gave = sum('wait.gaveup');
+    const players = Object.values(data.levels).reduce((a, b) => a + b, 0);
+
+    const tile = (label, value, sub) => el('div', 'card tile', el('p', 'label', label), el('b', '', value), sub && el('p', 'sub', sub));
+    const tiles = el('div', 'tiles',
+      tile('Games started', num(started()), `${num(sum('start.random'))} random, ${num(sum('start.friend'))} with a friend`),
+      tile('Games finished', num(ended()), pct(Math.min(ended(), started()), started()) + ' of those started'),
+      tile('Moves per game', full ? num(Math.round(sum('moves') / full)) : '–', timed ? span(sum('seconds') / timed) + ' on average, in games with a clock' : 'Both players together'),
+      tile('Wait for a match', waited ? span(sum('wait.seconds') / waited) : '–', `${pct(gave, gave + waited)} stopped waiting (${num(gave)})`),
+      tile('New accounts', num(sum('account.new')), `${num(sum('account.deleted'))} deleted, ${num(players)} in total now`),
+      tile('Playing right now', num(data.live.games), `${num(data.live.waiting)} waiting for a match`));
+
+    // Weeks and months keep long periods readable.
+    const by = list.length > 100 ? 'month' : list.length > 31 ? 'week' : 'day', groups = [];
+    list.forEach((d, i) => {
+      if (by === 'day' || (by === 'week' ? (list.length - i) % 7 === 0 || !i : !i || d.day.endsWith('-01'))) groups.push([]);
+      groups.at(-1).push(d);
+    });
+    const kinds = [{ name: 'Random opponent', color: 'var(--s1)' }, { name: 'Friend', color: 'var(--s2)' }];
+    const nameOf = g => (by === 'month' ? fmt(g[0].day, { month: 'long', year: 'numeric' }) : g.length > 1 ? `${short(g[0].day)} – ${short(g.at(-1).day)}` : short(g[0].day));
+    const games = groups.map(g => ({
+      label: by === 'month' ? fmt(g[0].day, { month: 'short' }) : short(g[0].day), title: nameOf(g),
+      values: [sum('start.random', g), sum('start.friend', g)]
+    }));
+    const hours = Array.from({ length: 24 }, (_, h) => {
+      const hh = String(h).padStart(2, '0');
+      return { label: hh, title: `${hh}:00 to ${hh}:59`, values: [sum('hour.' + hh)] };
+    });
+    const none = text => el('p', 'note', text);
+    const level = Object.entries(data.levels).map(([l, n]) => [+l, n]);
+    const levels = level.filter(l => l[0] < 6).map(([l, n]) => ['Level ' + l, n]);
+    const high = level.filter(l => l[0] >= 6).reduce((n, l) => n + l[1], 0);
+    if (high) levels.push(['Level 6 and up', high]);
+
+    const head = ['', 'Random', 'Friend', ...HOW.map(h => h[0]), 'Stopped waiting', 'New accounts', 'Deleted'];
+    const line = (tag, cells) => el('tr', '', ...cells.map(c => el(tag, '', typeof c === 'number' ? num(c) : c)));
+    const table = el('table', '', el('thead', '', line('th', head)), el('tbody', '', ...groups.slice().reverse().map(g => line('td', [
+      nameOf(g), sum('start.random', g), sum('start.friend', g), ...HOW.map(h => both(h[1], g)),
+      sum('wait.gaveup', g), sum('account.new', g), sum('account.deleted', g)]))));
+    const hourTable = el('table', '', el('thead', '', line('th', ['Hour', 'Games started'])), el('tbody', '', ...hours.map(h => line('td', [h.title, h.values[0]]))));
+
+    tip.hidden = true;
+    $('#data').replaceChildren(tiles,
+      card('Games started per ' + by, null, ...(started() ? [legend(kinds), columns(games, kinds)] : [none('No online games in this period yet.')])),
+      el('div', 'grid',
+        card('How games ended', 'All finished online games', ended() ? rows(HOW.map(h => [h[0], both(h[1])])) : none('No finished games in this period yet.')),
+        card('Who won', 'Games of 10 moves or more', full ? rows([['Red', sum('won.red')], ['Black', sum('won.black')], ['Draw', sum('won.draw')]]) : none('No full games in this period yet.')),
+        card('Busiest hours', 'Games started, by hour in Myanmar', started() ? columns(hours, [{ name: 'games started', color: 'var(--s1)' }]) : none('No online games in this period yet.')),
+        card('Players by level', 'All accounts now, whatever the period', players ? rows(levels) : none('No accounts yet.'))),
+      el('details', 'card', el('summary', '', 'All numbers as a table'), el('div', 'scroll', table), el('div', 'scroll', hourTable)));
+  }
+
+  if (!base) say('This copy of the app has no game server address, so there are no stats to show.');
+  else if (key) load();
+  else gate();
+})();
+</script>
+</body>
+</html>

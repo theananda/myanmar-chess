@@ -4,6 +4,9 @@
  *             nickname the player chose, and XP
  *   sessions  a hash of each sign-in token, the player, and when it expires
  *
+ *   daily_totals  how often something happened on a day, such as games
+ *             started (see totals.js). Not linked to players in any way.
+ *
  * No email address, real name, photo, IP address or game history is stored.
  * Deleting a player deletes their sessions too.
  */
@@ -27,7 +30,13 @@ const SCHEMA = `
     player_id uuid NOT NULL REFERENCES players(id) ON DELETE CASCADE,
     expires_at timestamptz NOT NULL
   );
-  CREATE INDEX IF NOT EXISTS sessions_player ON sessions (player_id);`;
+  CREATE INDEX IF NOT EXISTS sessions_player ON sessions (player_id);
+  CREATE TABLE IF NOT EXISTS daily_totals (
+    day date NOT NULL,
+    name text NOT NULL,
+    count bigint NOT NULL,
+    PRIMARY KEY (day, name)
+  );`;
 
 class PostgresStore {
   constructor(url) {
@@ -38,11 +47,11 @@ class PostgresStore {
   async one(sql, args) { return (await this.pool.query(sql, args)).rows[0] || null; }
   async init() { await this.pool.query(SCHEMA); }
 
-  // Finds the player for a Google account, or makes a new one.
+  // Finds the player for a Google account, or makes a new one (created is true).
   signIn(googleId) {
     return this.one(`INSERT INTO players (google_hash, name) VALUES ($1, $2)
       ON CONFLICT (google_hash) DO UPDATE SET google_hash = EXCLUDED.google_hash
-      RETURNING id, name, xp`, [hash(googleId), starterName()]);
+      RETURNING id, name, xp, xmax = 0 AS created`, [hash(googleId), starterName()]);
   }
   async startSession(playerId) {
     const token = newToken();
@@ -57,20 +66,39 @@ class PostgresStore {
   rename(id, name) { return this.one('UPDATE players SET name = $2 WHERE id = $1 RETURNING id, name, xp', [id, name]); }
   addXp(id, n) { return this.one('UPDATE players SET xp = xp + $2 WHERE id = $1 RETURNING id, name, xp', [id, n]); }
   async deletePlayer(id) { await this.pool.query('DELETE FROM players WHERE id = $1', [id]); }
+  // counts: { name: how many to add }
+  async count(day, counts) {
+    const names = Object.keys(counts).sort(); // always in one order, so that writers cannot block each other
+    await this.pool.query(`INSERT INTO daily_totals SELECT $1::date, * FROM unnest($2::text[], $3::bigint[])
+      ON CONFLICT (day, name) DO UPDATE SET count = daily_totals.count + EXCLUDED.count`, [day, names, names.map(n => counts[n])]);
+  }
+  // { day: { name: count } } from the given day on.
+  async totals(since) {
+    const { rows } = await this.pool.query(`SELECT day::text, name, count::float8 AS count FROM daily_totals WHERE day >= $1::date ORDER BY day`, [since]);
+    const days = {};
+    for (const r of rows) (days[r.day] ||= {})[r.name] = r.count;
+    return days;
+  }
+  // How many players are on each level: { level: players }.
+  async levels() {
+    const { rows } = await this.pool.query('SELECT floor(sqrt(xp / 50.0))::int + 1 AS level, count(*)::int AS n FROM players GROUP BY 1 ORDER BY 1');
+    return Object.fromEntries(rows.map(r => [r.level, r.n]));
+  }
   async tidy() { await this.pool.query('DELETE FROM sessions WHERE expires_at <= now()'); }
   async close() { await this.pool.end(); }
 }
 
 // For local work and tests: forgets everything when the server stops.
 class MemoryStore {
-  constructor() { this.players = new Map(); this.sessions = new Map(); }
+  constructor() { this.players = new Map(); this.sessions = new Map(); this.days = {}; }
   copy(p) { return p ? { id: p.id, name: p.name, xp: p.xp } : null; }
   async init() {}
   async signIn(googleId) {
     const key = hash(googleId);
     let p = [...this.players.values()].find(x => x.key === key);
+    const created = !p;
     if (!p) { p = { id: crypto.randomUUID(), key, name: starterName(), xp: 0 }; this.players.set(p.id, p); }
-    return this.copy(p);
+    return { ...this.copy(p), created };
   }
   async startSession(playerId) {
     const token = newToken();
@@ -87,6 +115,16 @@ class MemoryStore {
   async deletePlayer(id) {
     this.players.delete(id);
     for (const [k, s] of this.sessions) if (s.playerId === id) this.sessions.delete(k);
+  }
+  async count(day, counts) {
+    const d = this.days[day] ||= {};
+    for (const name in counts) d[name] = (d[name] || 0) + counts[name];
+  }
+  async totals(since) { return Object.fromEntries(Object.entries(this.days).filter(([day]) => day >= since).sort()); }
+  async levels() {
+    const n = {};
+    for (const p of this.players.values()) { const l = Math.floor(Math.sqrt(p.xp / 50)) + 1; n[l] = (n[l] || 0) + 1; }
+    return n;
   }
   async tidy() { for (const [k, s] of this.sessions) if (s.expires <= Date.now()) this.sessions.delete(k); }
   async close() {}
