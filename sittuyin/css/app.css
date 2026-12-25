@@ -384,6 +384,18 @@ html[lang="my"] legend { text-transform: none; letter-spacing: 0; font-size: 14p
 .dlg-actions { display: flex; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
 .dlg-actions .btn-gold, .dlg-actions .btn-danger { flex: 1 1 auto; }
 
+/* ---- online play ---- */
+.on-part { display: flex; flex-direction: column; gap: 14px; }
+.on-or { margin: 0; text-align: center; font-size: 14px; color: var(--ink-3); }
+.on-label { font-size: 14px; color: var(--ink-2); }
+.on-join { display: flex; gap: 8px; }
+.on-join input { flex: 1; min-width: 0; min-height: 48px; padding: 8px 14px; border-radius: 14px; border: 1px solid var(--line-gold); background: rgba(0, 0, 0, .3); font: 600 20px/1.4 "Noto Sans", system-ui, sans-serif; letter-spacing: .2em; text-transform: uppercase; }
+.on-code { display: block; text-align: center; font: 800 40px/1.4 "Archivo", system-ui, sans-serif; letter-spacing: .16em; padding-left: .16em; color: var(--gold-hi); background: rgba(0, 0, 0, .3); border: 1px solid var(--line-gold); border-radius: var(--r-m); user-select: all; -webkit-user-select: all; }
+.on-error { margin: 0; color: var(--red-hi); font-size: 14px; }
+.on-error.busy { color: var(--ink-2); }
+.on-error:empty { display: none; }
+.away { color: var(--red-hi); }
+
 /* ---------- desktop ---------- */
 /* ---- lesson chapters & sources ---- */
 .lesson-list .ch-head { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--gold-hi); padding: 12px 8px 4px; }

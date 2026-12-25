@@ -49,5 +49,7 @@ Plain HTML, CSS and JavaScript, no build step.
 - `sittuyin/js/games.js` famous game records
 - `sittuyin/js/i18n.js` Burmese and English text
 - `sittuyin/js/app.js` interface
+- `sittuyin/js/online.js` connection to the online game server; `config.js` holds its address
+- `server/` online game server (Node.js, WebSocket), see [`server/README.md`](server/README.md)
 
 Fonts, self-hosted with their licences in `sittuyin/fonts`: Archivo and Noto Sans (SIL OFL), MyanmarThuriya (Apache 2.0), Yunghkio (SIL OFL), Noto Sans Myanmar (SIL OFL).

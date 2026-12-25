@@ -312,12 +312,40 @@
     return null;
   }
 
+  // ---------- game record (shared by the app and the online server) ----------
+  // A game record holds { pos, keys, half, count }. advance() plays a legal
+  // move on it; outcome() says whether the game has ended.
+  function advance(g, m) {
+    const pos = g.pos, from = mFrom(m), to = mTo(m);
+    const piece = pos.b[from], cap = from === to ? 0 : pos.b[to];
+    make(pos, m);
+    g.half = (cap || typeOf(piece) === P) ? 0 : g.half + 1;
+    g.keys.push(pos.key());
+    const ci = countingInfo(pos);
+    if (ci) {
+      if (!g.count || g.count.strong !== ci.strong) g.count = { strong: ci.strong, limit: ci.limit, n: 0 };
+      else g.count.limit = Math.min(g.count.limit, ci.limit);
+      if (sideOf(piece) === ci.strong) g.count.n++;
+    } else g.count = null;
+    return { m, piece, cap, side: sideOf(piece), promo: mPromo(m) };
+  }
+  function outcome(g) {
+    const pos = g.pos, key = g.keys[g.keys.length - 1];
+    if (!legalMoves(pos).length) return inCheck(pos, pos.side) ? { winner: 1 - pos.side, why: 'byMate' } : { winner: -1, why: 'drawStalemate' };
+    if (onlyKings(pos)) return { winner: -1, why: 'drawKings' };
+    if (g.keys.filter(k => k === key).length >= 3) return { winner: -1, why: 'drawRepetition' };
+    if (g.half >= 100) return { winner: -1, why: 'drawFifty' };
+    if (g.count && g.count.n >= g.count.limit) return { winner: -1, why: 'drawCount' };
+    return null;
+  }
+
   root.Sittuyin = {
     K, G, E, N, R, P, TYPES, ARMY, PAWN_START, TEMPLATES,
     pc, typeOf, sideOf, sqName, sqFrom,
     KING, FERZ, KNIGHT, ELEPHANT, PAWN_CAP, RAYS,
     isPromoSquare, setupSquares, templateSquares, emptyBoardWithPawns, applyTemplate, randomSetup,
     Position, attacked, inCheck, genPseudo, make, unmake, isLegalAfterMake, legalMoves,
-    mv, mFrom, mTo, mPromo, hasGeneral, pawnCount, onlyKings, countingInfo
+    mv, mFrom, mTo, mPromo, hasGeneral, pawnCount, onlyKings, countingInfo,
+    advance, outcome
   };
 })(typeof self !== 'undefined' ? self : this);

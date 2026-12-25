@@ -32,7 +32,8 @@
     $('#book-toc').innerHTML = I18N[lang].toc.map((x, i) => `<li${used.includes(i + 1) ? ' class="in-app"' : ''}><span class="tn">${lang === 'my' ? toMyNum(i + 1) : i + 1}</span>${x}</li>`).join('');
     if (GAMES.length) { gamesBoard.refresh(); renderGames(true); }
     if (pzPos) renderPuzzle();
-    if (game) { renderStrips(); renderStatus(); renderTray(); renderMoveList(); renderActions(); }
+    renderOnlineDialog();
+    if (game) { if (game.phase === 'over') showResultBanner(); renderStrips(); renderStatus(); renderTray(); renderMoveList(); renderActions(); }
   }
   $$('.lang button').forEach(b => b.addEventListener('click', () => {
     lang = b.dataset.lang;
@@ -357,7 +358,7 @@
 
   // ---------- AI worker ----------
   let worker = null;
-  try { worker = new Worker('js/ai-worker.js?v=26'); } catch (e) { worker = null; }
+  try { worker = new Worker('js/ai-worker.js?v=100'); } catch (e) { worker = null; }
   let aiSeq = 0;
   const aiWaiting = {};
   if (worker) {
@@ -404,6 +405,7 @@
 
   function startGame(o) {
     aiSeq++; // cancel pending AI
+    if (net) net.close(); // an online game keeps its seat and can be opened again from the home screen
     const b = S.emptyBoardWithPawns();
     game = {
       mode: o.mode, human: o.mode === 'ai' ? o.human : -1, level: o.level,
@@ -432,6 +434,7 @@
     }
     return left;
   }
+  const canArrange = () => game.mode !== 'online' || (game.setupSide === game.human && !game.sent);
   function setupSquaresFor(side, type) { return S.setupSquares(side, type).filter(s => !game.setupBoard[s]); }
   function onSetupSquare(s) {
     const side = game.setupSide, b = game.setupBoard, p = b[s];
@@ -541,6 +544,7 @@
   $('#btn-clear').addEventListener('click', () => { clearSide(game.setupSide); arrIdx = null; renderArrPick(); game.trayPick = S.ARMY[0]; gameBoard.render(game.setupBoard); renderAll(); });
   $('#btn-ready').addEventListener('click', () => {
     if (remaining(game.setupSide).length) return;
+    if (game.mode === 'online') { sendSetup(); return; }
     if (game.mode === 'pvp' && game.setupSide === 0) {
       game.setupSide = 1; game.trayPick = S.ARMY[0]; arrIdx = null; renderArrPick(); renderAll(); return;
     }
@@ -548,7 +552,7 @@
     beginPlay();
   });
   function renderTray() {
-    if (!game || game.phase !== 'setup') return;
+    if (!game || game.phase !== 'setup' || !canArrange()) return;
     const left = remaining(game.setupSide), tray = $('#tray');
     const groups = [];
     for (const ty of left) { const g = groups.find(x => x.ty === ty); if (g) g.n++; else groups.push({ ty, n: 1 }); }
@@ -572,7 +576,7 @@
 
   function onGameSquare(s) {
     if (!game) return;
-    if (game.phase === 'setup') { onSetupSquare(s); return; }
+    if (game.phase === 'setup') { if (canArrange()) onSetupSquare(s); return; }
     if (!isHumanTurn() || game.thinking) return;
     if (game.sel >= 0) {
       const m = game.legal.find(m => mTo(m) === s && !(mPromo(m) && s === game.sel));
@@ -587,48 +591,37 @@
   }
 
   function playMove(m) {
-    const pos = game.pos;
-    const from = mFrom(m), to = mTo(m), moved = pos.b[from], cap = from === to ? 0 : pos.b[to];
-    game.hist.push({ b: Int8Array.from(pos.b), side: pos.side, half: game.half, count: game.count && Object.assign({}, game.count), keysLen: game.keys.length, last: game.last });
-    S.make(pos, m);
-    game.moves.push({ m, piece: moved, cap, side: sideOf(moved), promo: mPromo(m) });
-    game.half = (cap || typeOf(moved) === P) ? 0 : game.half + 1;
-    game.keys.push(pos.key());
-    // counting rule
-    const ci = S.countingInfo(pos);
-    if (ci) {
-      if (!game.count || game.count.strong !== ci.strong) game.count = { strong: ci.strong, limit: ci.limit, n: 0 };
-      else game.count.limit = Math.min(game.count.limit, ci.limit);
-      if (sideOf(moved) === ci.strong) game.count.n++;
-    } else game.count = null;
-    game.sel = -1; game.legal = []; game.hint = null;
-    game.last = { from, to };
-    gameBoard.render(pos.b, game.last);
+    const ply = game.moves.length;
+    game.hist.push({ b: Int8Array.from(game.pos.b), side: game.pos.side, half: game.half, count: game.count && Object.assign({}, game.count), keysLen: game.keys.length, last: game.last });
+    applyMove(m);
+    if (game.mode === 'online') { game.pending = { m, ply }; net.send({ t: 'move', m, ply }); }
+    gameBoard.render(game.pos.b, game.last);
     checkResult();
     renderAll();
     maybeAI();
   }
+  function applyMove(m) {
+    game.moves.push(S.advance(game, m));
+    game.sel = -1; game.legal = []; game.hint = null;
+    game.last = { from: mFrom(m), to: mTo(m) };
+  }
 
   function checkResult() {
-    const pos = game.pos;
-    const legal = S.legalMoves(pos);
-    let r = null;
-    if (!legal.length) r = S.inCheck(pos, pos.side) ? { winner: 1 - pos.side, why: 'byMate' } : { winner: -1, why: 'drawStalemate' };
-    else if (S.onlyKings(pos)) r = { winner: -1, why: 'drawKings' };
-    else if (game.keys.filter(k => k === game.keys[game.keys.length - 1]).length >= 3) r = { winner: -1, why: 'drawRepetition' };
-    else if (game.half >= 100) r = { winner: -1, why: 'drawFifty' };
-    else if (game.count && game.count.n >= game.count.limit) r = { winner: -1, why: 'drawCount' };
+    const r = S.outcome(game);
     if (r) { game.result = r; game.phase = 'over'; showResultBanner(); }
   }
   function resultText() {
     const r = game.result;
+    if (r.why === 'onLost') return { title: t('onLostTitle'), sub: t('onLost') };
     if (r.winner < 0) return { title: t('draw'), sub: t(r.why) };
     let title;
     if (game.mode === 'ai') title = r.winner === game.human ? t('youWin') : t('youLose');
+    else if (game.mode === 'online') title = r.winner === game.human ? t('youWin') : t('onYouLose');
     else title = t(r.winner === 0 ? 'winsGreen' : 'winsBlack');
-    return { title, sub: (game.mode === 'ai' ? t(r.winner === 0 ? 'winsGreen' : 'winsBlack') + ' · ' : '') + t(r.why) };
+    return { title, sub: (game.mode !== 'pvp' ? t(r.winner === 0 ? 'winsGreen' : 'winsBlack') + ' · ' : '') + t(r.why) };
   }
   function showResultBanner() {
+    if (game.mode === 'online') { showOnlineBanner(); return; }
     const { title, sub } = resultText();
     const el = gameBoard.banner(`<h2>${title}</h2><p>${sub}</p><button class="btn btn-primary" type="button">${t('playAgain')}</button>`);
     $('button', el).addEventListener('click', openNewGame);
@@ -650,7 +643,7 @@
   }
 
   $('#btn-undo').addEventListener('click', () => {
-    if (!game || !game.hist.length) return;
+    if (!game || !game.hist.length || game.mode === 'online') return;
     aiSeq++; game.thinking = false;
     const popOne = () => {
       const h = game.hist.pop();
@@ -665,7 +658,7 @@
     renderAll(); maybeAI();
   });
   $('#btn-hint').addEventListener('click', () => {
-    if (!isHumanTurn() || game.thinking) return;
+    if (!isHumanTurn() || game.thinking || game.mode === 'online') return;
     const btn = $('#btn-hint'); btn.disabled = true;
     const seq = aiSeq;
     askAI(game.pos, 'medium', game.keys.slice(0, -1), m => {
@@ -677,9 +670,11 @@
     });
   });
   $('#btn-flip').addEventListener('click', () => { gameBoard.setFlipped(!gameBoard.flipped); renderAll(); });
-  $('#btn-resign').addEventListener('click', () => { if (game && game.phase === 'play') $('#dlg-resign').showModal(); });
+  $('#btn-resign').addEventListener('click', () => { if (game && canResign()) $('#dlg-resign').showModal(); });
+  const canResign = () => game.phase === 'play' || (game.mode === 'online' && game.phase === 'setup');
   $('#dlg-resign').addEventListener('close', () => {
-    if ($('#dlg-resign').returnValue !== 'yes' || !game || game.phase !== 'play') return;
+    if ($('#dlg-resign').returnValue !== 'yes' || !game || !canResign()) return;
+    if (game.mode === 'online') { net.send({ t: 'resign' }); return; }
     aiSeq++; game.thinking = false;
     const loser = game.mode === 'ai' ? game.human : game.pos.side;
     game.result = { winner: 1 - loser, why: 'byResign' }; game.phase = 'over';
@@ -691,7 +686,7 @@
     if (!game) return;
     const m = {};
     if (game.phase === 'setup') {
-      if (game.trayPick) {
+      if (game.trayPick && canArrange()) {
         const ok = setupSquaresFor(game.setupSide, game.trayPick);
         if (game.trayPick === R) m['zone-rook'] = new Set(ok);
         m.zone = new Set(ok);
@@ -725,19 +720,22 @@
       const isCpu = game.mode === 'ai' && side !== game.human;
       const isTurn = active === side;
       el.className = 'plate ' + (id === '#strip-top' ? 'a-top' : 'a-bot') + (isTurn ? ' turn' : '');
-      const name = game.mode === 'ai' ? (isCpu ? t('vsComputer') : t('you')) : sideName(side);
-      const sub = isCpu ? `<span class="chip">${t(game.level)}</span>` : (game.mode === 'ai' ? sideName(side) : (side === 0 ? t('sideGreen') : ''));
+      const online = game.mode === 'online', isOpp = online && side !== game.human;
+      const name = game.mode === 'ai' ? (isCpu ? t('vsComputer') : t('you')) : online ? t(isOpp ? 'opponent' : 'you') : sideName(side);
+      const away = isOpp && game.phase !== 'over' && net.connected && !game.net.online[side];
+      const sub = online ? sideName(side) + (away ? ` · <span class="away">${t('onAway')}</span>` : '') : isCpu ? `<span class="chip">${t(game.level)}</span>` : (game.mode === 'ai' ? sideName(side) : (side === 0 ? t('sideGreen') : ''));
       const adv = score[side] - score[1 - side];
       let right = '';
       if (isTurn && game.phase === 'setup') right = `<span class="turnpill">${t('arranging')}</span>`;
       else if (isTurn && isCpu && game.thinking) right = '<span class="think" aria-label="' + t('thinking') + '"><b></b><b></b><b></b></span>';
+      else if (isTurn && isOpp) right = `<span class="turnpill">${t('onTheirTurn')}</span>`;
       else if (isTurn && game.phase === 'play') right = `<span class="turnpill">${t('yourTurn')}</span>`;
       const res = game.phase === 'over' && game.result && game.result.winner === side ? `<span class="turnpill win">★</span>` : '';
       el.innerHTML = `<span class="av side${side}">${pieceSVG(pc(side, K))}</span>
         <span class="pmeta"><span class="pname">${name}</span>${sub ? `<span class="psub">${sub}</span>` : ''}
         <span class="caps" aria-label="${t('captured')}">${caps[side].map(p => pieceSVG(p)).join('')}${adv > 0 ? `<span class="adv">+${adv}</span>` : ''}</span></span>${right}${res}`;
     }
-    $('#play-title').textContent = game.mode === 'ai' ? t('playVsComputer') : t('playVsFriend');
+    $('#play-title').textContent = t({ ai: 'playVsComputer', pvp: 'playVsFriend', online: 'onTitle' }[game.mode]);
     const n = Math.ceil(game.moves.length / 2);
     $('#play-sub').textContent = [game.mode === 'ai' ? t(game.level) : '', game.phase === 'setup' ? t('setupShort') : (n ? `${t('rpMove')} ${n}` : '')].filter(Boolean).join(' · ');
   }
@@ -745,7 +743,11 @@
     const st = $('#status');
     if (!game) { st.className = 'status'; $('h2', st).textContent = t('newGame'); $('p', st).textContent = ''; return; }
     let title = '', sub = '', cls = 'status';
-    if (game.phase === 'setup') {
+    if (game.mode === 'online' && game.phase !== 'over' && !net.connected) {
+      title = t('onReconnecting'); sub = t('onReconnectingSub'); cls += ' alert';
+    } else if (game.phase === 'setup' && !canArrange()) {
+      title = t('onTheyArrange'); sub = t(game.human === 0 ? 'onTheyArrangeRed' : 'onTheyArrangeBlack');
+    } else if (game.phase === 'setup') {
       title = game.mode === 'pvp' || game.human !== game.setupSide ? t('setupTitleSide', { side: sideName(game.setupSide) }) : t('setupTitle');
       sub = t('setupHint');
     } else if (game.phase === 'over') {
@@ -753,10 +755,11 @@
     } else {
       const side = game.pos.side;
       if (game.thinking) title = t('thinking');
+      else if (game.mode === 'online') title = t(side === game.human ? 'yourTurn' : 'onTheirTurn');
       else if (game.mode === 'ai') title = t('yourTurn');
       else title = t(side === 0 ? 'turnGreen' : 'turnBlack');
-      if (game.mode === 'ai' && !game.thinking) sub = t(side === 0 ? 'turnGreen' : 'turnBlack');
-      if (S.inCheck(game.pos, side)) { sub = t('check'); cls += ' alert'; } else cls += ' quiet';
+      if (game.mode !== 'pvp' && !game.thinking) sub = t(side === 0 ? 'turnGreen' : 'turnBlack');
+      if (S.inCheck(game.pos, side)) { sub = t(game.mode === 'online' && side !== game.human ? 'onCheckThem' : 'check'); cls += ' alert'; } else cls += ' quiet';
     }
     st.className = cls; $('h2', st).textContent = title; $('p', st).textContent = sub;
     const cnt = $('#counting');
@@ -786,19 +789,203 @@
     bar.innerHTML = '';
     if (!game) return;
     const playing = game.phase === 'play';
-    $('#setup-panel').hidden = game.phase !== 'setup';
-    $('#game-panel').hidden = game.phase === 'setup';
+    const online = game.mode === 'online';
+    $('#setup-panel').hidden = game.phase !== 'setup' || !canArrange();
+    $('#game-panel').hidden = game.phase === 'setup' && !online;
+    $('#btn-undo').hidden = $('#btn-hint').hidden = online;
+    $('#btn-draw').hidden = !online;
+    $('#btn-draw').disabled = !playing || !online || !net.connected || game.net.draw >= 0;
+    $('#btn-draw-label').textContent = t(online && game.net.draw === game.human ? 'onDrawSent' : 'onDraw');
     $('#btn-undo').disabled = !game.hist.length || game.phase === 'setup';
     $('#btn-hint').disabled = !isHumanTurn() || game.thinking;
-    $('#btn-resign').disabled = !playing;
+    $('#btn-resign').disabled = !canResign() || (online && !net.connected);
     if (playing && game.sel >= 0 && game.legal.some(m => mPromo(m) && mTo(m) === game.sel)) {
       bar.innerHTML = `<button class="btn btn-primary" type="button">${pieceSVG(pc(game.pos.side, G))}${t('promoteHere')}</button><span class="note">${t('promoteHint')}</span>`;
       const btn = $('button', bar);
       $('svg', btn).style.cssText = 'width:24px;height:24px';
       btn.addEventListener('click', () => playMove(game.legal.find(m => mPromo(m) && mTo(m) === game.sel)));
     }
+    if (online && playing && game.net.draw === 1 - game.human) {
+      bar.insertAdjacentHTML('beforeend', `<span class="note" role="status">${t('onDrawAsked')}</span>
+        <button class="btn btn-primary" type="button" data-net="draw">${t('onDrawAccept')}</button><button class="btn btn-secondary" type="button" data-net="decline">${t('onDrawDecline')}</button>`);
+      $$('[data-net]', bar).forEach(b => b.addEventListener('click', () => net.send({ t: b.dataset.net })));
+    }
   }
   function renderAll() { renderStrips(); renderStatus(); renderTray(); renderMoveList(); renderActions(); renderMarks(); }
+
+  // ---------- online play ----------
+  // The server holds the true game. Our own moves show at once and are sent;
+  // every state message from the server is then matched against the board.
+  const net = window.SITTUYIN_SERVER ? createOnline(window.SITTUYIN_SERVER, { state: onNetState, link: onNetLink, error: onNetError }) : null;
+  const dlgOnline = $('#dlg-online');
+  let waitingCode = '', onlineError = '', copied = false;
+  const inviteURL = () => location.origin + location.pathname + '?room=' + waitingCode;
+
+  function onNetState(st) {
+    if (st.phase === 'waiting') { waitingCode = st.code; onlineError = ''; openOnlineDialog(); return; }
+    waitingCode = '';
+    if (dlgOnline.open) dlgOnline.close();
+    const same = game && game.mode === 'online' && game.code === st.code && game.no === st.gameNo;
+    if (same) syncOnline(st); else { loadOnline(st); show('play'); }
+    net.setFinished(game.phase === 'over');
+  }
+  // Build the whole game from the server's record.
+  function loadOnline(st) {
+    aiSeq++;
+    const flip = !game || game.mode !== 'online' || game.no !== st.gameNo || game.code !== st.code;
+    game = {
+      mode: 'online', human: st.side, code: st.code, no: st.gameNo, net: st, pending: null, sent: false,
+      phase: st.phase, setupSide: st.setupSide, setupBoard: Int8Array.from(st.start), trayPick: 0,
+      pos: null, hist: [], moves: [], keys: [], half: 0, count: null,
+      sel: -1, legal: [], last: null, result: st.result, thinking: false, hint: null
+    };
+    if (flip) gameBoard.setFlipped(st.side === 1);
+    gameBoard.banner('');
+    if (st.phase === 'setup' || (st.phase === 'over' && !st.moves.length)) {
+      game.trayPick = canArrange() ? S.ARMY[0] : 0;
+      arrIdx = null; renderArrPick();
+      gameBoard.hardRender(game.setupBoard);
+    }
+    if (st.phase !== 'setup') {
+      game.pos = new S.Position(game.setupBoard, 0);
+      game.keys = [game.pos.key()];
+      st.moves.forEach(applyMove);
+      gameBoard.hardRender(game.pos.b);
+    }
+    if (game.phase === 'over') showResultBanner();
+    renderAll();
+  }
+  function syncOnline(st) {
+    const again = game.net.again.join() !== st.again.join();
+    game.net = st;
+    if (st.phase === 'setup') {
+      // Keep what the player is arranging unless it is now the other side's turn.
+      if (game.phase !== 'setup' || game.setupSide !== st.setupSide) { loadOnline(st); return; }
+      game.sent = false;
+      renderAll(); return;
+    }
+    if (game.phase === 'setup') { loadOnline(st); return; }
+    if (game.pending && st.moves.length > game.pending.ply) game.pending = null;
+    const mine = game.moves, theirs = st.moves;
+    const agrees = mine.every((mv, i) => i >= theirs.length || mv.m === theirs[i]);
+    const ahead = mine.length - theirs.length;
+    if (!agrees || ahead > (game.pending ? 1 : 0)) { loadOnline(st); return; }
+    for (const m of theirs.slice(mine.length)) { applyMove(m); gameBoard.render(game.pos.b, game.last); }
+    if (st.result && (!game.result || again)) { game.result = st.result; game.phase = 'over'; showResultBanner(); }
+    renderAll();
+  }
+  function onNetLink(up) {
+    // A move made while the connection was down is sent again; the server ignores repeats.
+    if (up && game && game.mode === 'online' && game.pending) net.send(Object.assign({ t: 'move' }, game.pending));
+    if (game && game.mode === 'online') { renderStrips(); renderStatus(); renderActions(); }
+    renderOnlineDialog();
+  }
+  function onNetError(code) {
+    const playing = game && game.mode === 'online' && !dlgOnline.open;
+    if (playing) {
+      game.pending = null;
+      if (code === 'lost') {
+        if (game.phase !== 'over') { game.result = { winner: -1, why: 'onLost' }; game.phase = 'over'; }
+        if (!game.pos) game.pos = new S.Position(game.setupBoard, 0);
+        showResultBanner(); renderAll();
+        return;
+      }
+      if (code !== 'elsewhere') return; // the server sends the true position next
+      game = null; show('home');
+    }
+    if (code === 'lost' && game && game.mode === 'online') game = null;
+    waitingCode = '';
+    onlineError = code === 'lost' ? 'onLost' : t('onErr_' + code) === 'onErr_' + code ? 'onErr_other' : 'onErr_' + code;
+    renderHome();
+    openOnlineDialog();
+  }
+  function sendSetup() {
+    const pieces = [];
+    for (const s of S.setupSquares(game.human, G)) addPiece(s);
+    for (const s of S.setupSquares(game.human, R)) if (!pieces.some(p => p[1] === s)) addPiece(s);
+    function addPiece(s) { const p = game.setupBoard[s]; if (p) pieces.push([typeOf(p), s]); }
+    if (!net.send({ t: 'setup', pieces })) return; // reconnecting: the button stays ready
+    game.sent = true;
+    renderAll();
+  }
+  function showOnlineBanner() {
+    const { title, sub } = resultText(), again = game.net.again, open = net.active;
+    const note = !open ? '' : again[game.human] ? t('onAgainWait') : again[1 - game.human] ? t('onAgainAsked') : '';
+    const el = gameBoard.banner(`<h2>${title}</h2><p>${sub}${note ? '<br>' + note : ''}</p>
+      <button class="btn btn-primary" type="button" ${open && again[game.human] ? 'disabled' : ''}>${t(open ? 'playAgain' : 'onNewOnline')}</button>`);
+    $('button', el).addEventListener('click', () => { if (net.active) net.send({ t: 'again' }); else startOnline(); });
+  }
+
+  function renderOnlineMenu() {
+    if (!net) return;
+    $('#m-online').hidden = false;
+    $('#m-online-sub').textContent = t(net.seat ? 'onMenuBack' : 'onMenuSub');
+  }
+  function renderOnlineDialog() {
+    if (!net) return;
+    const busy = net.active && !waitingCode;
+    $('#on-start').hidden = !!waitingCode;
+    $('#on-wait').hidden = !waitingCode;
+    $$('#on-start button').forEach(b => { b.disabled = busy; });
+    $('#on-room').textContent = waitingCode;
+    $('#on-share').textContent = t(navigator.share ? 'onShare' : copied ? 'onCopied' : 'onCopy');
+    $('#on-waiting').textContent = t(net.connected ? 'onWaiting' : 'onReconnecting');
+    $('#on-error').textContent = onlineError ? t(onlineError) : busy ? t('onConnecting') : '';
+    $('#on-error').classList.toggle('busy', !onlineError);
+  }
+  function openOnlineDialog() {
+    copied = false;
+    renderOnlineDialog();
+    if (!dlgOnline.open) dlgOnline.showModal();
+  }
+  function startOnline() {
+    onlineError = '';
+    // Come back to the game in progress, or to an invitation nobody has answered.
+    if (net.active && game && game.mode === 'online' && game.phase !== 'over') { show('play'); return; }
+    if (net.seat) net.resume(); else net.close();
+    openOnlineDialog();
+  }
+  function closeOnlineDialog() {
+    if (waitingCode) net.cancelInvite(); else net.close();
+    waitingCode = ''; onlineError = '';
+    dlgOnline.close();
+    if (!game && view === 'play') show('home');
+    renderHome();
+  }
+  $('#m-online').addEventListener('click', startOnline);
+  $('#on-cancel').addEventListener('click', closeOnlineDialog);
+  dlgOnline.addEventListener('cancel', e => { e.preventDefault(); closeOnlineDialog(); });
+  $('#form-create').addEventListener('submit', e => {
+    e.preventDefault();
+    onlineError = '';
+    net.create(+e.target.side.value);
+    renderOnlineDialog();
+  });
+  $('#on-code').addEventListener('input', () => { onlineError = ''; renderOnlineDialog(); });
+  $('#form-join').addEventListener('submit', e => {
+    e.preventDefault();
+    const code = e.target.code.value.replace(/\s/g, '').toUpperCase();
+    onlineError = code.length === 6 ? '' : 'onErr_code';
+    if (!onlineError) net.join(code);
+    renderOnlineDialog();
+  });
+  $('#on-share').addEventListener('click', async () => {
+    const url = inviteURL();
+    try {
+      if (navigator.share) await navigator.share({ text: t('onInvite', { code: waitingCode }), url });
+      else { await navigator.clipboard.writeText(url); copied = true; renderOnlineDialog(); }
+    } catch (e) { /* the player closed the share sheet, or copying is blocked: the code is on screen */ }
+  });
+  $('#btn-draw').addEventListener('click', () => { if (game && game.mode === 'online') net.send({ t: 'draw' }); });
+
+  // Opened from an invite link, or reloaded in the middle of an online game.
+  function bootOnline(startView) {
+    const code = (new URLSearchParams(location.search).get('room') || '').toUpperCase();
+    if (code) history.replaceState(null, '', location.pathname + location.hash);
+    if (!net) return;
+    if (code && !(net.seat && net.seat.code === code)) { openOnlineDialog(); $('#on-code').value = code; net.join(code); renderOnlineDialog(); }
+    else if (code || (startView === 'play' && net.seat)) { if (dlgNew.open) dlgNew.close(); startOnline(); }
+  }
 
   // ---------- title screen ----------
   function renderHome() {
@@ -807,8 +994,9 @@
     cont.classList.toggle('hero', !!live); $('#m-ai').classList.toggle('hero', !live);
     if (live) {
       const n = Math.ceil(game.moves.length / 2);
-      $('#m-continue-sub').textContent = [game.mode === 'ai' ? t('vsComputer') + ' · ' + t(game.level) : t('playVsFriend'), game.phase === 'setup' ? t('setupShort') : (n ? `${t('rpMove')} ${n}` : '')].filter(Boolean).join(' · ');
+      $('#m-continue-sub').textContent = [game.mode === 'ai' ? t('vsComputer') + ' · ' + t(game.level) : t(game.mode === 'online' ? 'onTitle' : 'playVsFriend'), game.phase === 'setup' ? t('setupShort') : (n ? `${t('rpMove')} ${n}` : '')].filter(Boolean).join(' · ');
     }
+    renderOnlineMenu();
     const done = LESSONS.filter((_, i) => lessonDone.has(i)).length;
     $('#m-prog').style.width = (done / LESSONS.length * 100) + '%';
     $('#m-prog-sub').textContent = t('lessonsDone', { n: done, total: LESSONS.length });
@@ -1111,4 +1299,5 @@
   const start = location.hash.slice(1);
   show(['home', 'learn', 'games', 'play', 'book', 'puzzles'].includes(start) ? start : 'home');
   renderHome();
+  bootOnline(start);
 })();
