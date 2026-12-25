@@ -551,13 +551,13 @@ html[lang="my"] .book-about { line-height: 2; }
 
 @media (min-width: 1100px) {
   .v-home { padding: 24px 40px; }
-  .home-grid { grid-template-columns: minmax(0, 1fr) 460px; gap: 56px; align-items: center; justify-items: stretch; }
+  .home-grid { grid-template-columns: minmax(0, 1fr) 460px; gap: 56px; align-items: start; justify-items: stretch; }
   .logo { flex-direction: row; text-align: left; gap: 22px; }
   .logo::before { width: 560px; height: 560px; top: -60px; left: 0; transform: none; background: radial-gradient(circle, rgba(245, 184, 0, .16), transparent 65%); }
   .logo-title { font-size: 58px; }
   .logo-tag { font-size: 13px; }
   .vs-row { display: none; }
-  .hero-board { display: block; width: min(560px, 100%); margin-top: -36px; transform: perspective(1200px) rotateX(24deg); transform-origin: 50% 100%; pointer-events: none; }
+  .hero-board { display: block; width: clamp(340px, 100dvh - 240px, min(560px, 100%)); margin-top: -36px; transform: perspective(1200px) rotateX(24deg); transform-origin: 50% 100%; pointer-events: none; }
   .menu { max-width: none; }
 
   .tri-layout {
