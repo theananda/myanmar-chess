@@ -609,15 +609,15 @@ html[lang="my"] .book-about { line-height: 2; }
 }
 /* ---------- board look and size ----------
  * Two separate choices on the home screen: a wooden or white board (data-board), and
- * a normal or bigger board with bigger pieces, for easier viewing (data-size). */
+ * a normal size with the full wooden frame, or a bigger board with a slim frame and
+ * bigger pieces, for easier viewing (data-size). */
 .set-switch .seg + .label { margin-top: 14px; }
 .look-mini { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 6px; }
 .look-mini.wood { background: radial-gradient(120% 120% at 30% 20%, #f3d9a2, #d6aa66); border: 4px solid #6a331a; }
-.look-mini.white { background: #fff; border: 2px solid #c8922e; }
+.look-mini.white { background: #fff; border: 4px solid #6a331a; }
 .set-switch .seg .look-mini .pc { width: 26px; height: 26px; }
 .set-switch .seg .look-mini.big .pc { width: 40px; height: 40px; }
 /* white */
-[data-board="white"] .board-frame { padding: 5px; border-radius: 10px; background: #fff; border: 3px solid #c8922e; box-shadow: 0 10px 26px rgba(0, 0, 0, .45); }
 [data-board="white"] .board-inner { border-radius: 0; background: #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, .55); }
 [data-board="white"] .sq { box-shadow: inset -1px -1px 0 rgba(0, 0, 0, .42); }
 [data-board="white"] .sq:hover { background: rgba(0, 0, 0, .05); }
@@ -633,8 +633,9 @@ html[lang="my"] .book-about { line-height: 2; }
 [data-board="white"] .sq.capture::after { inset: 2%; box-shadow: inset 0 0 0 5px #d7261e; }
 [data-board="white"] .coord { color: #333; }
 [data-board="white"] .sq.target::after { background: rgba(90, 44, 18, .7); }
-/* bigger */
+/* bigger: a slim frame, wooden or gold */
 [data-board="wood"][data-size="big"] .board-frame { padding: 8px; }
+[data-board="white"][data-size="big"] .board-frame { padding: 5px; border-radius: 10px; background: #fff; border: 3px solid #c8922e; box-shadow: 0 10px 26px rgba(0, 0, 0, .45); }
 [data-size="big"] .coord { font-size: clamp(11px, 1.5vw, 15px); }
 [data-size="big"] .sq.target::after { width: 32%; height: 32%; }
 [data-size="big"] .piece { padding: 0; }
