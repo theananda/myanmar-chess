@@ -431,7 +431,7 @@
 
   // ---------- AI worker ----------
   let worker = null;
-  try { worker = new Worker('js/ai-worker.js?v=113'); } catch (e) { worker = null; }
+  try { worker = new Worker('js/ai-worker.js?v=114'); } catch (e) { worker = null; }
   let aiSeq = 0;
   const aiWaiting = {};
   if (worker) {
@@ -888,11 +888,31 @@
       $('svg', btn).style.cssText = 'width:24px;height:24px';
       btn.addEventListener('click', () => playMove(game.legal.find(m => mPromo(m) && mTo(m) === game.sel)));
     }
-    if (online && playing && game.net.draw === 1 - game.human) {
-      bar.insertAdjacentHTML('beforeend', `<span class="note" role="status">${t('onDrawAsked')}</span>
-        <button class="btn btn-primary" type="button" data-net="draw">${t('onDrawAccept')}</button><button class="btn btn-secondary" type="button" data-net="decline">${t('onDrawDecline')}</button>`);
-      $$('[data-net]', bar).forEach(b => b.addEventListener('click', () => net.send({ t: b.dataset.net })));
+    const offered = online && playing ? game.net.draw : -1, noWin = playing && S.noWinner(game);
+    if (offered === 1 - game.human) {
+      bar.insertAdjacentHTML('beforeend', `<span class="note ask" role="status">${noWin ? t(noWin.sure ? 'noWinSure' : 'noWinLikely') + ' ' : ''}${t('onDrawAsked')}</span>
+        <button class="btn btn-primary" type="button" data-draw="draw">${t('onDrawAccept')}</button><button class="btn btn-secondary" type="button" data-draw="decline">${t('onDrawDecline')}</button>`);
+    } else if (noWin && offered < 0 && !answered(noWin) && (!online || net.connected)) {
+      bar.insertAdjacentHTML('beforeend', `<span class="note ask" role="status">${t(noWin.sure ? 'noWinSure' : 'noWinLikely')} ${t(game.mode === 'pvp' ? 'noWinAskBoth' : 'noWinAsk')}</span>
+        <button class="btn btn-primary" type="button" data-draw="draw">${t('noWinAgree')}</button><button class="btn btn-secondary" type="button" data-draw="decline">${t('onDrawDecline')}</button>`);
+    } else if (noWin && offered >= 0) {
+      bar.insertAdjacentHTML('beforeend', `<span class="note ask" role="status">${t('onAgainWait')}</span>`);
     }
+    $$('[data-draw]', bar).forEach(b => b.addEventListener('click', () => answerDraw(b.dataset.draw, noWin)));
+  }
+  // The question comes back when the pieces change, or after ten more moves each.
+  const answered = noWin => !!game.drawAnswer && game.drawAnswer.key === noWin.key && game.moves.length - game.drawAnswer.ply < 20;
+  function answerDraw(answer, noWin) {
+    if (!game || game.phase !== 'play') return;
+    if (noWin) game.drawAnswer = { key: noWin.key, ply: game.moves.length };
+    if (game.mode === 'online') {
+      if (answer === 'draw' || game.net.draw === 1 - game.human) net.send({ t: answer });
+    } else if (answer === 'draw') { // the computer always agrees when neither side can win
+      aiSeq++; game.thinking = false;
+      endGame({ winner: -1, why: 'drawAgreed' });
+      renderAll(); return;
+    }
+    renderActions();
   }
   function renderAll() { renderStrips(); renderStatus(); renderTray(); renderMoveList(); renderActions(); renderMarks(); }
 

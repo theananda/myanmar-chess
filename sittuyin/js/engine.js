@@ -339,6 +339,22 @@
     return null;
   }
 
+  // Endings that neither side can win, by the pieces beside the two kings.
+  // Found by solving every position of each ending with these rules. NEVER has
+  // no checkmate at all. RARELY has one only in a few corner positions or after
+  // a mistake, so there the players are asked only once things have been quiet.
+  const NEVER = ['G-', 'N-', 'P-'];
+  const RARELY = ['E-', 'NN-', 'G-G', 'E-E', 'E-G', 'E-N', 'E-P', 'G-N', 'G-P', 'N-N', 'N-P', 'P-P', 'GP-', 'PP-', 'R-R'];
+  // null, or { sure, key }: key names the pieces that are left.
+  function noWinner(g) {
+    const left = ['', ''];
+    for (const p of g.pos.b) if (p && typeOf(p) !== K) left[sideOf(p)] += ' KGENRP'[typeOf(p)];
+    const [a, b] = left.map(x => x.split('').sort().join(''));
+    const is = list => list.includes(a + '-' + b) || list.includes(b + '-' + a);
+    const sure = is(NEVER);
+    return sure || (g.half >= 8 && is(RARELY)) ? { sure, key: a + '-' + b } : null;
+  }
+
   // Result when `loser` runs out of time: a draw if the other side has only its king.
   function timeout(pos, loser) {
     const bare = pos && !pos.b.some(p => p && sideOf(p) !== loser && typeOf(p) !== K);
@@ -352,6 +368,6 @@
     isPromoSquare, setupSquares, templateSquares, emptyBoardWithPawns, applyTemplate, randomSetup,
     Position, attacked, inCheck, genPseudo, make, unmake, isLegalAfterMake, legalMoves,
     mv, mFrom, mTo, mPromo, hasGeneral, pawnCount, onlyKings, countingInfo,
-    advance, outcome, timeout
+    advance, outcome, noWinner, timeout
   };
 })(typeof self !== 'undefined' ? self : this);

@@ -273,6 +273,8 @@ html[lang="my"] .board-banner h2 { font-weight: 400; line-height: 1.7; }
 .actionbar { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; min-width: 0; }
 .actionbar:empty { display: none; }
 .actionbar .note { font-size: 14px; color: var(--ink-2); flex: 1 1 180px; margin: 0; }
+.actionbar .note.ask { flex-basis: 100%; font-size: 16px; color: var(--ink); }
+.actionbar [data-draw] { flex: 1 1 auto; }
 
 .status h2 { margin: 0; font: 800 20px/1.35 var(--font-heading); }
 html[lang="my"] .status h2 { font-weight: 400; line-height: 1.7; }

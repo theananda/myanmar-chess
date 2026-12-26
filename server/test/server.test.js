@@ -207,3 +207,24 @@ test('allowed sites', () => {
   assert.ok(!ok(undefined));
   assert.ok(originTest('')(undefined));
 });
+
+test('noWinner knows the endings neither side can win', () => {
+  const game = (pieces, half = 0) => {
+    const b = new Int8Array(64);
+    for (const [side, type, sq] of pieces) b[S.sqFrom(sq)] = S.pc(side, S[type]);
+    const pos = new S.Position(b, 0);
+    return { pos, keys: [pos.key()], half, count: null };
+  };
+  const kings = [[0, 'K', 'e2'], [1, 'K', 'd6']];
+  const ask = (pieces, half) => S.noWinner(game(kings.concat(pieces), half));
+  for (const type of ['G', 'N', 'P']) for (const side of [0, 1]) assert.equal(ask([[side, type, 'a4']]).sure, true);
+  assert.equal(ask([[0, 'E', 'a4']]), null, 'waits until things are quiet');
+  assert.equal(ask([[0, 'E', 'a4']], 8).sure, false);
+  assert.equal(ask([[0, 'N', 'a4'], [1, 'G', 'h5']], 8).key, 'N-G');
+  assert.equal(ask([[1, 'N', 'a4'], [1, 'N', 'h5']], 8).key, '-NN');
+  assert.equal(ask([[0, 'P', 'c4'], [1, 'E', 'h5']], 8).sure, false);
+  assert.equal(ask([[0, 'N', 'a4'], [1, 'R', 'h5']], 50), null, 'the chariot often wins');
+  assert.equal(ask([[0, 'R', 'a4']], 50), null);
+  assert.equal(ask([[0, 'G', 'a4'], [0, 'E', 'h5']], 50), null);
+  assert.equal(S.noWinner(game(S.templateSquares(0, 0).map(p => [0, ' KGENRP'[p.type], S.sqName(p.sq)]), 50)), null);
+});
