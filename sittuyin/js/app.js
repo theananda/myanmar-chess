@@ -432,7 +432,7 @@
 
   // ---------- AI worker ----------
   let worker = null;
-  try { worker = new Worker('js/ai-worker.js?v=115'); } catch (e) { worker = null; }
+  try { worker = new Worker('js/ai-worker.js?v=116'); } catch (e) { worker = null; }
   let aiSeq = 0;
   const aiWaiting = {};
   if (worker) {
@@ -1277,6 +1277,8 @@
     installEvt = null; installBtn.hidden = true;
   });
   window.addEventListener('appinstalled', () => { installEvt = null; installBtn.hidden = true; });
+  // The Android app can't be used on an iPhone or iPad (iPads report themselves as Macs).
+  if (/iPhone|iPad|iPod/.test(navigator.userAgent) || (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1)) $('#m-apk').hidden = true;
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => { /* offline support unavailable */ }));
   }

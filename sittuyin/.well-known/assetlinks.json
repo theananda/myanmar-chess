@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "org.sittuyin.app",
+      "sha256_cert_fingerprints": [
+        "08:D2:51:5C:FB:29:4A:94:D1:28:37:A6:F0:55:3E:F9:D4:73:4D:D3:79:BC:07:F4:61:EA:0B:C3:0C:10:14:39"
+      ]
+    }
+  }
+]

@@ -1,0 +1,47 @@
+plugins {
+    id 'com.android.application'
+}
+
+// The release key stays outside the repository. SITTUYIN_KEYSTORE_PROPERTIES is the path of a
+// file with storeFile, storePassword, keyAlias and keyPassword.
+def keystorePath = System.getenv('SITTUYIN_KEYSTORE_PROPERTIES')
+def keystore = new Properties()
+if (keystorePath) file(keystorePath).withInputStream { keystore.load(it) }
+
+android {
+    namespace 'org.sittuyin.app'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'org.sittuyin.app'
+        minSdk 24
+        targetSdk 36
+        versionCode 1          // raise by 1 for every APK that is given out
+        versionName '1.0'
+    }
+    signingConfigs {
+        if (keystorePath) {
+            release {
+                storeFile new File(file(keystorePath).parentFile, keystore['storeFile'])
+                storePassword keystore['storePassword']
+                keyAlias keystore['keyAlias']
+                keyPassword keystore['keyPassword']
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            if (keystorePath) signingConfig signingConfigs.release
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_11
+        targetCompatibility JavaVersion.VERSION_11
+    }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0'
+}

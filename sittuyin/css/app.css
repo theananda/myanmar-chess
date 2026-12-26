@@ -102,7 +102,8 @@ html[lang="my"] .label { line-height: 1.9; letter-spacing: 0; }
 .lang button[aria-pressed="true"] { background: var(--gold); color: var(--gold-ink); }
 .pill-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line-gold); background: rgba(255, 255, 255, .05); color: var(--gold-hi); cursor: pointer; font-size: 14px; font-weight: 600; }
 .pill-btn svg { width: 20px; height: 20px; fill: currentColor; }
-@media (display-mode: standalone) { .install-btn { display: none !important; } }
+a.menu-btn { text-decoration: none; }
+@media (display-mode: standalone) { .install-btn, .apk-link { display: none !important; } }
 
 /* view top bar */
 .vbar { display: flex; align-items: center; gap: 12px; min-width: 0; }

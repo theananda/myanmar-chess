@@ -15,6 +15,7 @@ Myanmar traditional chess in the browser, in Burmese and English.
 - Traditional deployment phase (sit-tee): arrange your eight pieces behind the staggered pawns by hand, or pick a named arrangement: the eight standard setups from U Bha's book (Min Gyi Pone, Myin Set, Myin Shin, Myin Chate, Myin Htat, Myin Khwa, Atwin Sitke Pauk, Sin Shin Myin Khwa), the 1980s championship setups, or one of four starter setups
 - Burmese / English interface switch
 - Installable app (PWA): install from Chrome's address bar or the in-app Install button; works offline after the first visit
+- Android app: [sittuyin.apk](https://www.sittuyin.org/download/sittuyin.apk), linked from the home screen; see [`android/README.md`](android/README.md)
 - Piece set after traditional carved Myanmar pieces: seated king (tiered crown), general (rounded crown) and pawns (cone helmet and shield), elephant and horse with riders, and a tiered-shrine chariot
 - Game-style interface: a lacquer-table look in deep red-black and gold, a carved wooden board, a title screen with big menu buttons, player cards with captured pieces and material score, and round action buttons; three-column screens on desktop and a single column with a bottom action bar on phones
 - Three piece sets, chosen by name and remembered: Carved (ရုပ်ထု; carved red and black pieces with gold details), Konbaung (ကုန်းဘောင်; court and army figures in Konbaung-era dress, with a wheeled chariot) and Modern (ခေတ်ပေါ်; filled red and black icon pieces, with a white-outlined version in dark mode)

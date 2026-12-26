@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">စစ်တုရင် Sittuyin</string>
+    <string name="launch_url" translatable="false">https://www.sittuyin.org/#home</string>
+    <string name="provider_authority" translatable="false">org.sittuyin.app.fileprovider</string>
+    <string name="asset_statements" translatable="false">
+        [{ \"relation\": [\"delegate_permission/common.handle_all_urls\"],
+           \"target\": { \"namespace\": \"web\", \"site\": \"https://www.sittuyin.org\" } }]
+    </string>
+</resources>
