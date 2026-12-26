@@ -8,10 +8,10 @@ Myanmar traditional chess in the browser, in Burmese and English.
 
 - Step-by-step tutorial (13 lessons): every piece, the setup phase, promotion, checkmate, draws and the counting rule, piece values, and the game's history, with notes where traditional rules differ
 - Play the computer (easy, medium, hard) or a friend on the same device
-- Tutorial in three chapters: Basics, Beginner's Guide and Strategies (the last two drawn from U Bha's book)
-- The Book: a page celebrating Shwegyin U Bha's *Myanma Sit-bayin Lan-hnyun Sa-ok Gyi* (about 1924), with the scanned PDF to download
+- Tutorial in five chapters: Basics; Beginner's Guide and Strategies (drawn from U Bha's book); Checks and setups, and Catching the king (written for the app from Maung Maung Aye's 1989 book and U Kyin Maung and U Tun Hla's 1965 book, with moves to step through)
+- Books: three more books on Myanmar chess, with a Buy Book link for Maung Maung Latt's 2026 book, and a page celebrating Shwegyin U Bha's *Myanma Sit-bayin Lan-hnyun Sa-ok Gyi* (about 1924), with the scanned PDF to download
 - Puzzles: 43 non-stop-check mating puzzles (ခွေသံမစဲ) read from chapter 17 of U Bha's book, from 2 to 12 checks, each verified by the engine; hints, solutions and saved progress
-- Famous games: replay the book's 1924 demonstration game and three Burmese tournament games from 1983 and 1986 move by move, with autoplay and a clickable move list
+- Famous games: replay the book's 1924 demonstration game, three sample games from 1965 and four Burmese tournament games from 1983 and 1986 move by move, with autoplay and a clickable move list
 - Traditional deployment phase (sit-tee): arrange your eight pieces behind the staggered pawns by hand, or pick a named arrangement: the eight standard setups from U Bha's book (Min Gyi Pone, Myin Set, Myin Shin, Myin Chate, Myin Htat, Myin Khwa, Atwin Sitke Pauk, Sin Shin Myin Khwa), the 1980s championship setups, or one of four starter setups
 - Burmese / English interface switch
 - Installable app (PWA): install from Chrome's address bar or the in-app Install button; works offline after the first visit
@@ -34,11 +34,13 @@ Regional rules vary; these follow the rules most used in online play today. The 
 The tutorial and the named arrangements draw on:
 
 - Shwegyin U Bha, with U Maung Galay, U Ha Mak and U Hmat, *Myanma Sit-bayin Lan-hnyun Sa-ok Gyi* (about 1924), Part 1, scanned copy in `sittuyin/book/`: the Beginner's Guide and Strategies lessons, the eight standard setups, and the chapter 15 demonstration game (U Sein Han v U Hmat), transcribed from the book's square numbers and checked move by move with the engine
+- U Kyin Maung (Shwedaung) and Lawkadan U Tun Hla, *Saya-lut A-tat-thin Sit-bayin Kasa-ni* (Lawkadan Sarpay, Yangon, 1965): the three 1965 sample games, the Myin Htat v Myin Khwa opening moves and the chariot catch
+- Maung Maung Aye (Hsatthwagon), *Myanma Yoya Sit-tuyin* (Tun Aye Sarpay, Yangon, 1989): the kinds of check, the attack and defence setup pairs, the five ways to catch a lone king, drawn endings, and Myo Nyunt v Thein Zaw (1983). Lessons are in our own words, and every line is checked with the engine. The books themselves are not in this repository
 - Burmese Wikipedia, [မြန်မာ့ရိုးရာ စစ်တုရင်](https://my.wikipedia.org/wiki/%E1%80%99%E1%80%BC%E1%80%94%E1%80%BA%E1%80%99%E1%80%AC%E1%80%B7%E1%80%9B%E1%80%AD%E1%80%AF%E1%80%B8%E1%80%9B%E1%80%AC_%E1%80%85%E1%80%85%E1%80%BA%E1%80%90%E1%80%AF%E1%80%9B%E1%80%84%E1%80%BA): history, the name စတုရင်္ဂ, piece values and the traditional promotion rule
 - Peter Nicolaus, [Burmese Chess](https://www.chessvariants.org/oriental.dir/burmesechess.html) (Chess Variant Pages): named arrangements, and the setups and full move records of the 1983 and 1986 championship games replayed in Famous games (Tun Aung, Thein Zaw, Maung Maung Latt, Chit Sein). Black's elephant and horse squares in the 1983 game are worked out from the moves, because the page lists them with a typo; it cites Maung Maung Aye, *Myanmar Traditional Chess* (Yangon, 1989)
 - Hans Bodlaender, [Burmese Chess](https://www.chessvariants.com/oriental.dir/burmese.html) (Chess Variant Pages), following D. B. Pritchard's account of Shwei-gyin U Bha's *Myan-ma sit bayin lan-nyunt sa-ok gyi* (about 1924): U Bha's first setup and the traditional rule differences
 
-Further reading: Maung Maung Lat (မောင်မောင်လတ်), [မြန်မာ့ရိုးရာ စစ်တုရင်](https://online.fliphtml5.com/zlxdu/mgrf/).
+Further reading: Maung Maung Latt (မောင်မောင်လတ်), [ပြိုင်ပွဲဝင် မြန်မာ့ရိုးရာစစ်တုရင်](https://www.pannsattlann.com/product/contestant/) (Ko Latt Sarpay, 2026); Maung Maung Lat (မောင်မောင်လတ်), [မြန်မာ့ရိုးရာ စစ်တုရင်](https://online.fliphtml5.com/zlxdu/mgrf/).
 
 ## Code
 

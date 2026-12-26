@@ -535,6 +535,12 @@ html[lang="my"] .book-about { line-height: 2; }
 .book-toc .tn { width: 22px; flex: none; text-align: right; color: var(--ink-3); font-variant-numeric: tabular-nums; }
 .book-toc li.in-app { color: var(--gold-hi); }
 .book-toc li.in-app::after { content: "●"; font-size: 8px; color: var(--gold); margin-left: auto; align-self: center; }
+.more-books-title { margin: 14px 0 0; font: 400 26px/1.6 var(--font-title); color: var(--gold-hi); scroll-margin-top: 14px; }
+.book-card { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.book-card h3 { margin: 0; font: 400 21px/1.7 var(--font-title); color: var(--gold-hi); overflow-wrap: anywhere; }
+.book-card .book-sub:empty { display: none; }
+.book-card .book-links, .book-card .book-actions { margin-top: auto; }
+.line-nav { display: flex; flex-wrap: wrap; gap: 10px; }
 .book-pieces { margin: 0; display: flex; flex-direction: column; gap: 10px; align-items: center; }
 .book-pieces img { width: min(100%, 320px); height: auto; border-radius: 6px; }
 @media (min-width: 760px) {

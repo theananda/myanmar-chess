@@ -65,6 +65,7 @@
     if (b.dataset.puzzle != null) { show('puzzles'); loadPuzzle(+b.dataset.puzzle); return; }
     if (b.dataset.game != null) { show('games'); loadGame(GAMES.findIndex(x => x.g.id === b.dataset.game)); return; }
     show(b.dataset.go);
+    if (b.dataset.anchor) $('#' + b.dataset.anchor).scrollIntoView();
   });
 
   // ---------- board component ----------
@@ -240,26 +241,60 @@
     { ch: 2, bk: 12, icon: G, pieces: { e3: [0, G], b1: [0, K], c5: [1, R], e5: [1, N], h8: [1, K] }, goal: { type: 'reach', piece: G, sq: 'd4' } },
     { ch: 2, bk: 12, icon: P, pieces: { e3: [0, K], d4: [0, P], e5: [0, P], b8: [1, R], g7: [1, K] } },
     { ch: 2, bk: 11, icon: E, pieces: { a6: [0, K], c7: [0, G], c6: [0, E], a8: [1, K] }, goal: { type: 'mate' } },
-    { ch: 2, bk: 16, icon: N, pieces: { b2: [0, K], e5: [0, N], h8: [1, K], g8: [1, R], g7: [1, P], h7: [1, P] }, goal: { type: 'mate' } }
+    { ch: 2, bk: 16, icon: N, pieces: { b2: [0, K], e5: [0, N], h8: [1, K], g8: [1, R], g7: [1, P], h7: [1, P] }, goal: { type: 'mate' } },
+    // Chapter 4 — Checks and setups. src: k = U Kyin Maung and U Tun Hla (1965), m = Maung Maung Aye (1989), with page numbers
+    { ch: 3, src: { m: '100–102' }, icon: 0, template: [9, 10], zone: ['d4', 'e4', 'd5', 'e5'] },
+    { ch: 3, src: { m: '48' }, icon: R, pieces: { b1: [0, K], e1: [0, R], e3: [0, N], e7: [1, K], a5: [1, R] }, goal: { type: 'check', by: [R], hits: 'a5' } },
+    { ch: 3, src: { m: '51' }, icon: N, pieces: { g2: [0, K], b1: [0, R], b3: [0, N], b7: [1, K], d6: [1, P] }, goal: { type: 'check', by: [N, R] } },
+    { ch: 3, src: { m: '56' }, icon: N, pieces: { e1: [0, K], c3: [0, N], d3: [0, P], e8: [1, R], c5: [1, K] }, goal: { type: 'check', by: [N] } },
+    { ch: 3, src: { m: '52' }, icon: R, pieces: { b1: [0, K], a1: [0, R], d4: [1, K], g4: [1, R] }, goal: { type: 'reach', piece: R, sq: 'a4' } },
+    { ch: 3, src: { m: '65' }, icon: K, pieces: { d3: [0, K], d4: [1, N], g8: [1, K] }, zone: ['c4', 'e4', 'd5', 'd3'] },
+    { ch: 3, src: { m: '116–117' }, icon: 0, template: [7, 9] },
+    { ch: 3, src: { k: '264–266' }, icon: 0, template: [8, 12], shift: ['c7', 'b6'], line: 'e4-d5 e6-d5 b3-b4 a5-b4 a3-b4 c5-c4 e3-d4 e7-e6 g4-g5 e6-f5' },
+    // Chapter 5 — Catching the king: step through the book's moves, then play the last one
+    { ch: 4, src: { m: '108–109' }, icon: R, pieces: { f5: [0, K], f3: [0, G], c1: [0, R], d5: [1, K] }, goal: { type: 'mate' }, line: 'f3-e4 d5-d4 c1-c6 d4-e3 c6-d6 e3-f2 f5-f4 f2-e2 e4-f3 e2-f2 d6-d8 f2-e1 f4-g3 e1-f1' },
+    { ch: 4, src: { m: '105–106', k: '75–84' }, icon: R, pieces: { e3: [0, K], a1: [0, R], d5: [1, K] }, goal: { type: 'mate' }, line: 'a1-a5 d5-e6 e3-e4 e6-d6 a5-e5 d6-c6 e5-d5 c6-b6 e4-d4 b6-c6 d4-c4 c6-b6 d5-c5 b6-a6 c5-b5 a6-a7 c4-c5 a7-a6 c5-c6 a6-a7 b5-a5 a7-b8 a5-a4 b8-c8' },
+    { ch: 4, src: { m: '109–110' }, icon: E, pieces: { b2: [0, K], c4: [0, E], d4: [0, N], b6: [1, K] }, goal: { type: 'mate' }, line: 'b2-c3 b6-c7 c4-d5 c7-d7 d4-f5 d7-c7 c3-c4 c7-d7 c4-c5 d7-c8 d5-c6 c8-b8 f5-d6 b8-a7 c5-b5 a7-b8 b5-b6 b8-a8' },
+    { ch: 4, src: { m: '106–108' }, icon: E, pieces: { d2: [0, K], d3: [0, G], c2: [0, E], a3: [1, K] }, goal: { type: 'mate' }, line: 'c2-c3 a3-a4 d3-c4 a4-a3 d2-c2 a3-a4 c4-b3 a4-a3 c3-b2 a3-b4 c2-d3 b4-c5 d3-e4 c5-d6 e4-f5 d6-e7 b2-c3 e7-f7 c3-d4 f7-g7 f5-g5 g7-f7 b3-c4 f7-e6 c4-d5 e6-f7 d4-c5 f7-e7 g5-g6 e7-d7 g6-f7 d7-c7 d5-c6 c7-d8 c5-b6 d8-c8 f7-e7 c8-b8 c6-d7 b8-a8 e7-d6 a8-b8 d6-c6 b8-a8 c6-b5 a8-b8 b5-a6 b8-a8' },
+    { ch: 4, src: { m: '103–104' }, icon: N, pieces: { b2: [0, K], e6: [0, G], d5: [0, N], b7: [1, K] }, goal: { type: 'mate' }, line: 'e6-d7 b7-a6 d7-c6 a6-a5 b2-b3 a5-a6 b3-b4 a6-a7 b4-a5 a7-b8 c6-d7 b8-b7 a5-b5 b7-a7 d5-c7 a7-b7 c7-a6 b7-a8 a6-c5 a8-b8 b5-c6 b8-a7 c6-c7 a7-a8 c7-b6 a8-b8 c5-a6 b8-a8 a6-c7 a8-b8 c7-b5 b8-a8 b5-a7 a8-b8 d7-c8 b8-a8 c8-b7 a8-b8' },
+    { ch: 4, src: { m: '134–135' }, icon: N, pieces: { d4: [0, K], c3: [0, N], f3: [0, N], e6: [1, K] } }
   ];
+  LESSONS.forEach(L => { if (L.line) L.line = L.line.split(' ').map(x => x.split('-').map(sqFrom)); });
   const toMyNum = n => String(n).replace(/\d/g, d => '၀၁၂၃၄၅၆၇၈၉'[d]);
   const chOf = i => (LESSONS[i] && LESSONS[i].ch) || 0;
-  let lessonIdx = 0, lessonDone = new Set((() => { try { return JSON.parse(localStorage.getItem('sittuyin-lessons') || '[]'); } catch (e) { return []; } })()), lpos = null, lsel = -1, llegal = [], lsolved = false, llast = null;
+  let lessonIdx = 0, lessonDone = new Set((() => { try { return JSON.parse(localStorage.getItem('sittuyin-lessons') || '[]'); } catch (e) { return []; } })()), lpos = null, lsel = -1, llegal = [], lsolved = false, llast = null, lstep = 0;
   const lessonBoard = makeBoard($('#lesson-board'), { onSquare: onLessonSquare });
 
   function loadLesson(i) {
     lessonIdx = Math.max(0, Math.min(LESSONS.length, i));
     const L = LESSONS[lessonIdx];
-    lsel = -1; llegal = []; lsolved = false; llast = null;
+    lsel = -1; llegal = []; lsolved = false; llast = null; lstep = 0;
     let b;
     if (!L) b = new Int8Array(64);
     else if (L.setup) b = S.emptyBoardWithPawns();
-    else if (L.template != null) { const tp = [].concat(L.template); b = S.emptyBoardWithPawns(); S.applyTemplate(b, 0, tp[0]); S.applyTemplate(b, 1, tp[tp.length - 1]); }
+    else if (L.template != null) { const tp = [].concat(L.template); b = S.emptyBoardWithPawns(); S.applyTemplate(b, 0, tp[0]); S.applyTemplate(b, 1, tp[tp.length - 1]); if (L.shift) { const [a, z] = L.shift.map(sqFrom); b[z] = b[a]; b[a] = 0; } }
     else { b = new Int8Array(64); for (const n in L.pieces) { const [sd, ty] = L.pieces[n]; b[sqFrom(n)] = pc(sd, ty); } }
     lpos = new S.Position(b, 0);
     lessonBoard.hardRender(lpos.b);
     lessonBoard.banner('');
     renderLesson();
+  }
+  // Lessons with a line: play the book's moves up to number n.
+  function lessonStep(n) {
+    const L = LESSONS[lessonIdx], fwd = n === lstep + 1;
+    if (!fwd) loadLesson(lessonIdx);
+    while (lstep < n) {
+      const [a, z] = L.line[lstep++];
+      S.make(lpos, S.mv(a, z)); llast = { from: a, to: z };
+    }
+    if (fwd) lessonBoard.render(lpos.b, llast); else lessonBoard.hardRender(lpos.b);
+    if (lstep === L.line.length && !L.goal) markLessonDone(lessonIdx);
+    renderLesson();
+  }
+  // The types of Red's pieces that are giving check.
+  function checkers() {
+    const p = new S.Position(lpos.b, 0), k = p.king[1];
+    return S.genPseudo(p, []).filter(m => mTo(m) === k).map(m => typeOf(p.b[mFrom(m)])).sort();
   }
   function lessonMarks() {
     const L = LESSONS[lessonIdx], m = {};
@@ -315,11 +350,12 @@
     const c = chOf(lessonIdx), first = LESSONS.findIndex(x => (x.ch || 0) === c), inCh = LESSONS.filter(x => (x.ch || 0) === c).length;
     $('#lesson-num').textContent = `${t('ch' + c)} · ${t('lesson')} ${lessonIdx - first + 1} ${t('of')} ${inCh}`;
     const src = $('#lesson-src');
-    src.hidden = !L.bk;
+    src.hidden = !L.bk && !L.src;
     if (L.bk) src.innerHTML = `${t('lessonSrc').replace('{n}', lang === 'my' ? toMyNum(L.bk) : L.bk)} <button type="button" class="linkish" data-go="book">${t('bookOpen')}</button>`;
+    else if (L.src) src.innerHTML = Object.keys(L.src).map(k => t(k === 'k' ? 'srcK' : 'srcM', { p: lang === 'my' ? toMyNum(L.src[k]) : L.src[k] })).join(' ') + ` <button type="button" class="linkish" data-go="book" data-anchor="more-books">${t('bookOpen')}</button>`;
     $('#lesson-title').innerHTML = (L.icon ? pieceSVG(pc(0, L.icon)) : '') + `<span>${txt.title}</span>`;
     $('#lesson-text').textContent = txt.text;
-    reset.hidden = !L.goal;
+    reset.hidden = !L.goal && !L.line;
     if (L.goal) {
       task.hidden = false;
       task.classList.toggle('ok', lsolved);
@@ -327,6 +363,7 @@
       $('#lesson-task-text').textContent = lsolved ? t('wellDone') : txt.task;
     } else task.hidden = true;
     next.textContent = lessonIdx === total - 1 ? t('finishTitle') : t('next');
+    if (L.line) renderLine(L, actions);
     // in-place promotion button
     if (lsel >= 0 && llegal.some(m => mPromo(m) && mTo(m) === lsel)) {
       actions.innerHTML = `<button class="btn btn-primary" type="button">${pieceSVG(pc(0, G))}${t('promoteHere')}</button><span class="note">${t('promoteHint')}</span>`;
@@ -336,9 +373,19 @@
     }
     lessonBoard.mark(lessonMarks());
   }
+  function renderLine(L, box) {
+    const n = L.line.length, num = x => lang === 'my' ? toMyNum(x) : x, last = lstep && L.line[lstep - 1];
+    const msg = lsolved ? '' : !lstep ? t('lnStart', { n: num(Math.ceil(n / 2)) })
+      : `${t('rpMove')} ${num(Math.ceil(lstep / 2))} · ${sideName((lstep - 1) % 2)} ${sqName(last[0])}–${sqName(last[1])}` + (lstep === n && L.goal ? ` · ${t('lnYour')}` : '');
+    box.innerHTML = `<div class="line-nav"><button class="btn btn-secondary" type="button" data-d="-1"${lstep ? '' : ' disabled'}>${t('lnPrev')}</button><button class="btn btn-primary" type="button" data-d="1"${lstep < n ? '' : ' disabled'}>${t('lnNext')}</button></div><p class="note" role="status">${msg}</p>`;
+    $$('button', box).forEach(b => b.addEventListener('click', () => {
+      const d = +b.dataset.d; lessonStep(lstep + d);
+      const again = $(`#lesson-actions [data-d="${d}"]`); if (again && !again.disabled) again.focus();
+    }));
+  }
   function onLessonSquare(s) {
     const L = LESSONS[lessonIdx];
-    if (!L || !L.goal || lsolved) return;
+    if (!L || !L.goal || lsolved || (L.line && lstep < L.line.length)) return;
     if (lsel >= 0) {
       const cand = llegal.filter(m => mTo(m) === s && !(mPromo(m) && s === lsel));
       if (cand.length) { lessonMove(cand[0]); return; }
@@ -361,6 +408,10 @@
     if (g.type === 'reach') ok = lpos.b[sqFrom(g.sq)] === pc(0, g.piece);
     else if (g.type === 'capture') ok = !Array.from(lpos.b).some(p => p && sideOf(p) === 1);
     else if (g.type === 'promote') ok = S.hasGeneral(lpos, 0);
+    else if (g.type === 'check') {
+      const hit = g.hits && sqFrom(g.hits);
+      ok = String(checkers()) === String(g.by.slice().sort()) && (!g.hits || S.genPseudo(new S.Position(lpos.b, 0), []).some(x => mTo(x) === hit));
+    }
     else if (g.type === 'mate') ok = S.inCheck(lpos, 1) && S.legalMoves(lpos).length === 0;
     if (ok) { lsolved = true; markLessonDone(lessonIdx); }
     lpos.side = 0; lpos.recompute();
@@ -380,7 +431,7 @@
 
   // ---------- AI worker ----------
   let worker = null;
-  try { worker = new Worker('js/ai-worker.js?v=112'); } catch (e) { worker = null; }
+  try { worker = new Worker('js/ai-worker.js?v=113'); } catch (e) { worker = null; }
   let aiSeq = 0;
   const aiWaiting = {};
   if (worker) {
