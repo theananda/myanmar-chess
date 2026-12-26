@@ -50,6 +50,7 @@
     $$('[data-viewpanel]').forEach(p => { p.hidden = p.dataset.viewpanel !== panel; });
     $$('.nav button').forEach(b => { if (b.dataset.view === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
     if (v === 'play' && !game) openNewGame();
+    if (game) renderDrawDialog();
     if (v === 'learn') renderLesson();
     if (v === 'puzzles' && typeof renderPuzzle === 'function') { pzBoard.refresh(); renderPuzzle(); }
     if (v === 'home') renderHome();
@@ -431,7 +432,7 @@
 
   // ---------- AI worker ----------
   let worker = null;
-  try { worker = new Worker('js/ai-worker.js?v=114'); } catch (e) { worker = null; }
+  try { worker = new Worker('js/ai-worker.js?v=115'); } catch (e) { worker = null; }
   let aiSeq = 0;
   const aiWaiting = {};
   if (worker) {
@@ -888,25 +889,51 @@
       $('svg', btn).style.cssText = 'width:24px;height:24px';
       btn.addEventListener('click', () => playMove(game.legal.find(m => mPromo(m) && mTo(m) === game.sel)));
     }
-    const offered = online && playing ? game.net.draw : -1, noWin = playing && S.noWinner(game);
-    if (offered === 1 - game.human) {
-      bar.insertAdjacentHTML('beforeend', `<span class="note ask" role="status">${noWin ? t(noWin.sure ? 'noWinSure' : 'noWinLikely') + ' ' : ''}${t('onDrawAsked')}</span>
+    const { offered, noWin, ask } = drawState();
+    if (offered && !ask) {
+      bar.insertAdjacentHTML('beforeend', `<span class="note ask" role="status">${t('onDrawAsked')}</span>
         <button class="btn btn-primary" type="button" data-draw="draw">${t('onDrawAccept')}</button><button class="btn btn-secondary" type="button" data-draw="decline">${t('onDrawDecline')}</button>`);
-    } else if (noWin && offered < 0 && !answered(noWin) && (!online || net.connected)) {
-      bar.insertAdjacentHTML('beforeend', `<span class="note ask" role="status">${t(noWin.sure ? 'noWinSure' : 'noWinLikely')} ${t(game.mode === 'pvp' ? 'noWinAskBoth' : 'noWinAsk')}</span>
-        <button class="btn btn-primary" type="button" data-draw="draw">${t('noWinAgree')}</button><button class="btn btn-secondary" type="button" data-draw="decline">${t('onDrawDecline')}</button>`);
-    } else if (noWin && offered >= 0) {
+      $$('[data-draw]', bar).forEach(b => b.addEventListener('click', () => answerDraw(b.dataset.draw)));
+    } else if (noWin && online && game.net.draw === game.human) {
       bar.insertAdjacentHTML('beforeend', `<span class="note ask" role="status">${t('onAgainWait')}</span>`);
     }
-    $$('[data-draw]', bar).forEach(b => b.addEventListener('click', () => answerDraw(b.dataset.draw, noWin)));
+    renderDrawDialog();
   }
-  // The question comes back when the pieces change, or after ten more moves each.
-  const answered = noWin => !!game.drawAnswer && game.drawAnswer.key === noWin.key && game.moves.length - game.drawAnswer.ply < 20;
-  function answerDraw(answer, noWin) {
+
+  // --- the pop-up asking for a draw when neither side can win ---
+  // offered: the opponent offers a draw. ask: the pop-up should be open. It
+  // comes back when the pieces change, or after ten more moves each, and once
+  // more if the opponent agrees after this player chose to keep playing.
+  const dlgDraw = $('#dlg-draw');
+  let drawTimer = 0;
+  function drawState() {
+    if (!game || game.phase !== 'play') return {};
+    const online = game.mode === 'online', offered = online && game.net.draw === 1 - game.human;
+    const noWin = S.noWinner(game), last = game.drawAnswer;
+    const answered = noWin && last && last.key === noWin.key && game.moves.length - last.ply < 20 && (!offered || last.offered);
+    const waiting = online && (!net.connected || game.net.draw === game.human);
+    return { offered, noWin, ask: !!noWin && !answered && !waiting && view === 'play' };
+  }
+  function renderDrawDialog() {
+    const { offered, noWin, ask } = drawState();
+    if (!ask) { clearTimeout(drawTimer); drawTimer = 0; if (dlgDraw.open) dlgDraw.close(); return; }
+    if (!dlgDraw.open) {
+      // Let the last move be seen first, and don't open under a finger that is still tapping.
+      if (!drawTimer) drawTimer = setTimeout(() => { drawTimer = 0; if (drawState().ask) { dlgDraw.showModal(); renderDrawDialog(); } }, 700);
+      return;
+    }
+    $('#draw-title').textContent = t(offered ? 'onDrawAsked' : game.mode === 'pvp' ? 'noWinAskBoth' : 'noWinAsk');
+    $('#draw-text').textContent = t(noWin.sure ? 'noWinSure' : 'noWinLikely');
+    $('#draw-yes').textContent = t(offered ? 'onDrawAccept' : 'noWinAgree');
+  }
+  $$('[data-draw]', dlgDraw).forEach(b => b.addEventListener('click', () => answerDraw(b.dataset.draw)));
+  dlgDraw.addEventListener('cancel', e => { e.preventDefault(); answerDraw('decline'); });
+  function answerDraw(answer) {
     if (!game || game.phase !== 'play') return;
-    if (noWin) game.drawAnswer = { key: noWin.key, ply: game.moves.length };
+    const { offered, noWin } = drawState();
+    if (noWin) game.drawAnswer = { key: noWin.key, ply: game.moves.length, offered };
     if (game.mode === 'online') {
-      if (answer === 'draw' || game.net.draw === 1 - game.human) net.send({ t: answer });
+      if (answer === 'draw' || offered) net.send({ t: answer });
     } else if (answer === 'draw') { // the computer always agrees when neither side can win
       aiSeq++; game.thinking = false;
       endGame({ winner: -1, why: 'drawAgreed' });

@@ -6,14 +6,14 @@
   <title>စစ်တုရင် · Sittuyin — Myanmar traditional chess</title>
   <meta name="description" content="Play Sittuyin, Myanmar traditional chess, in Burmese and English. Step-by-step tutorial, play the computer or a friend.">
   <meta name="theme-color" content="#170b0c">
-  <link rel="icon" href="img/favicon.png?v=114" type="image/png">
+  <link rel="icon" href="img/favicon.png?v=115" type="image/png">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Sittuyin">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <link rel="stylesheet" href="css/app.css?v=114">
+  <link rel="stylesheet" href="css/app.css?v=115">
 </head>
 <body>
   <main>
@@ -143,7 +143,7 @@
           <div class="vbar-title"><strong data-t="menuBook"></strong></div>
         </div>
         <div class="panel book-hero">
-          <figure class="book-cover"><img src="book/cover.jpg?v=114" alt="" width="561" height="900" loading="lazy"></figure>
+          <figure class="book-cover"><img src="book/cover.jpg?v=115" alt="" width="561" height="900" loading="lazy"></figure>
           <div class="book-info">
             <p class="kicker" data-t="bookKicker"></p>
             <h2 lang="my">မြန်မာစစ်ဘုရင်လမ်းညွှန်စာအုပ်ကြီး</h2>
@@ -178,7 +178,7 @@
             <ol class="book-toc" id="book-toc"></ol>
             <p class="note" data-t="bookPart2"></p>
           </div>
-          <figure class="panel book-pieces"><img src="book/pieces.jpg?v=114" alt="" width="561" height="900" loading="lazy"><figcaption class="note" data-t="bookPiecesCap"></figcaption></figure>
+          <figure class="panel book-pieces"><img src="book/pieces.jpg?v=115" alt="" width="561" height="900" loading="lazy"><figcaption class="note" data-t="bookPiecesCap"></figcaption></figure>
         </div>
         <h2 class="more-books-title" id="more-books" data-t="moreBooks"></h2>
         <div class="book-grid">
@@ -515,6 +515,18 @@
     </form>
   </dialog>
 
+  <dialog id="dlg-draw" class="dlg-done" aria-labelledby="draw-title" aria-describedby="draw-text">
+    <div class="dlg">
+      <div class="done-badge" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 10V7h14v3zm0 7v-3h14v3z"/></svg></div>
+      <h2 id="draw-title"></h2>
+      <p class="done-sub" id="draw-text"></p>
+      <div class="dlg-actions">
+        <button class="btn btn-ghost" type="button" data-draw="decline" data-t="onDrawDecline"></button>
+        <button class="btn btn-gold" type="button" data-draw="draw" id="draw-yes"></button>
+      </div>
+    </div>
+  </dialog>
+
   <dialog id="dlg-resign">
     <form method="dialog" class="dlg">
       <h2 data-t="resignConfirm"></h2>
@@ -525,15 +537,15 @@
     </form>
   </dialog>
 
-  <script src="js/i18n.js?v=114"></script>
-  <script src="js/config.js?v=114"></script>
-  <script src="js/engine.js?v=114"></script>
-  <script src="js/online.js?v=114"></script>
-  <script src="js/account.js?v=114"></script>
-  <script src="js/ai.js?v=114"></script>
-  <script src="js/pieces.js?v=114"></script>
-  <script src="js/games.js?v=114"></script>
-  <script src="js/puzzles.js?v=114"></script>
-  <script src="js/app.js?v=114"></script>
+  <script src="js/i18n.js?v=115"></script>
+  <script src="js/config.js?v=115"></script>
+  <script src="js/engine.js?v=115"></script>
+  <script src="js/online.js?v=115"></script>
+  <script src="js/account.js?v=115"></script>
+  <script src="js/ai.js?v=115"></script>
+  <script src="js/pieces.js?v=115"></script>
+  <script src="js/games.js?v=115"></script>
+  <script src="js/puzzles.js?v=115"></script>
+  <script src="js/app.js?v=115"></script>
 </body>
 </html>
