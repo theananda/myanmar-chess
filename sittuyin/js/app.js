@@ -46,6 +46,7 @@
   // ---------- views ----------
   let view = 'home';
   function show(v) {
+    if (here) scrolls[here.i] = window.scrollY;
     view = v;
     const panel = v === 'history' ? 'games' : v; // past games use the same replay screen
     $$('[data-viewpanel]').forEach(p => { p.hidden = p.dataset.viewpanel !== panel; });
@@ -56,8 +57,70 @@
     if (v === 'puzzles' && typeof renderPuzzle === 'function') { pzBoard.refresh(); renderPuzzle(); }
     if (v === 'home') renderHome();
     if (v === 'games' || v === 'history') openReplays(v === 'history'); else if (typeof stopAuto === 'function' && gTimer) stopAuto();
-    if (location.hash.slice(1) !== v) history.replaceState(null, '', '#' + v);
+    queueSync();
     window.scrollTo({ top: 0, behavior: 'auto' });
+  }
+
+  // ---------- back button and back gesture ----------
+  // Every screen, and every dialog open on top of it, is one step in the browser's history,
+  // so the phone's back gesture closes the dialog or returns to the screen before.
+  // Home is always the first step: back from there leaves the app.
+  // A step is { i: screens below this one, v: view, d: dialogs open }, at position i + d.
+  const VIEWS = ['home', 'learn', 'games', 'history', 'play', 'book', 'puzzles'];
+  const scrolls = []; // where each earlier screen was scrolled to
+  const dialogs = []; // open dialogs, the top one last
+  let here = null, moving = false, syncQueued = false;
+  function step(how, i, v, d) { here = { i, v, d }; history[how](here, '', '#' + v); }
+  function move(n) { moving = true; history.go(n); }
+  // Runs once after a tap is fully handled, so closing a dialog and changing screen count as one step.
+  function queueSync() {
+    if (syncQueued) return;
+    syncQueued = true;
+    queueMicrotask(() => { syncQueued = false; syncHistory(); });
+  }
+  function syncHistory() {
+    if (!here || moving) return; // when moving, popstate calls this again
+    const open = dialogs.length;
+    if (view === 'home' && here.i > 0) { move(-here.i - here.d); return; }
+    if (view !== here.v) {
+      if (here.d > 1) { move(1 - here.d); return; }
+      step(here.d ? 'replaceState' : 'pushState', here.i + 1, view, 0);
+    }
+    if (open < here.d) { move(open - here.d); return; }
+    while (here.d < open) step('pushState', here.i, view, here.d + 1);
+  }
+  window.addEventListener('popstate', e => {
+    const s = e.state;
+    if (!s || !VIEWS.includes(s.v)) { // the address was edited by hand
+      const v = location.hash.slice(1);
+      step('replaceState', here.i + here.d + 1, VIEWS.includes(v) ? v : view, 0);
+    } else here = s;
+    if (moving) { moving = false; syncHistory(); return; }
+    while (dialogs.length > here.d) {
+      const d = dialogs.pop();
+      if (d.open && d.dispatchEvent(new Event('cancel', { cancelable: true }))) d.close();
+    }
+    if (here.v !== view) {
+      const top = scrolls[here.i] || 0;
+      show(here.v);
+      window.scrollTo({ top, behavior: 'auto' });
+    }
+    queueSync();
+  });
+  const dialogWatch = new MutationObserver(list => {
+    for (const { target: d } of list) {
+      const at = dialogs.indexOf(d);
+      if (d.open && at < 0) { d.returnValue = ''; dialogs.push(d); } // forget the last answer, or going back would repeat it
+      else if (!d.open && at >= 0) dialogs.splice(at, 1);
+    }
+    queueSync();
+  });
+  $$('dialog').forEach(d => dialogWatch.observe(d, { attributes: true, attributeFilter: ['open'] }));
+  function bootHistory() {
+    history.scrollRestoration = 'manual';
+    const s = history.state;
+    if (s && VIEWS.includes(s.v)) here = s; // reloaded, or back from another page
+    else step('replaceState', 0, 'home', 0);
   }
   $$('.nav button').forEach(b => b.addEventListener('click', () => show(b.dataset.view)));
   document.addEventListener('click', e => {
@@ -449,7 +512,7 @@
 
   // ---------- AI worker ----------
   let worker = null;
-  try { worker = new Worker('js/ai-worker.js?v=118'); } catch (e) { worker = null; }
+  try { worker = new Worker('js/ai-worker.js?v=120'); } catch (e) { worker = null; }
   let aiSeq = 0;
   const aiWaiting = {};
   if (worker) {
@@ -1152,7 +1215,7 @@
   // Opened from an invite link, or reloaded in the middle of an online game.
   async function bootOnline(startView) {
     const code = (new URLSearchParams(location.search).get('room') || '').toUpperCase();
-    if (code) history.replaceState(null, '', location.pathname + location.hash);
+    if (code) history.replaceState(history.state, '', location.pathname + location.hash);
     if (!net) return;
     // Wait briefly for the sign-in check, so an invited player's nickname shows.
     const ready = account.refresh().catch(() => { /* server away: friend games will say so */ });
@@ -1709,7 +1772,8 @@
   loadLesson(0);
   loadPuzzle(0);
   const start = location.hash.slice(1);
-  show(['home', 'learn', 'games', 'history', 'play', 'book', 'puzzles'].includes(start) ? start : 'home');
+  bootHistory();
+  show(VIEWS.includes(start) ? start : 'home');
   renderHome();
   bootOnline(start);
 })();
