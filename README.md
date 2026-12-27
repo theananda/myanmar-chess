@@ -10,7 +10,7 @@ Myanmar traditional chess in the browser, in Burmese and English.
 - Play the computer (easy, medium, hard) or a friend on the same device
 - Tutorial in five chapters: Basics; Beginner's Guide and Strategies (drawn from U Bha's book); Checks and setups, and Catching the king (written for the app from Maung Maung Aye's 1989 book and U Kyin Maung and U Tun Hla's 1965 book, with moves to step through)
 - Books: three more books on Myanmar chess, with a Buy Book link for Maung Maung Latt's 2026 book, and a page celebrating Shwegyin U Bha's *Myanma Sit-bayin Lan-hnyun Sa-ok Gyi* (about 1924), with the scanned PDF to download
-- Puzzles: 43 non-stop-check mating puzzles (ခွေသံမစဲ) read from chapter 17 of U Bha's book, from 2 to 12 checks, each verified by the engine; hints, solutions and saved progress
+- Puzzles: 43 non-stop-check mating puzzles (ခွေသံမစဲ) read from chapter 17 of U Bha's book, from 2 to 12 checks, plus 33 forced mates in 2 to 5 moves from the endings in U Kyin Maung and U Tun Hla's 1965 book (28) and Maung Maung Aye's 1989 book (5); each verified by the engine, with hints, solutions and saved progress
 - Famous games: replay the book's 1924 demonstration game, three sample games from 1965 and four Burmese tournament games from 1983 and 1986 move by move, with autoplay and a clickable move list
 - Traditional deployment phase (sit-tee): arrange your eight pieces behind the staggered pawns by hand, or pick a named arrangement: the eight standard setups from U Bha's book (Min Gyi Pone, Myin Set, Myin Shin, Myin Chate, Myin Htat, Myin Khwa, Atwin Sitke Pauk, Sin Shin Myin Khwa), the 1980s championship setups, or one of four starter setups
 - Burmese / English interface switch

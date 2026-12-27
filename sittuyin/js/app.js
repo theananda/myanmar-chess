@@ -444,7 +444,7 @@
 
   // ---------- AI worker ----------
   let worker = null;
-  try { worker = new Worker('js/ai-worker.js?v=117'); } catch (e) { worker = null; }
+  try { worker = new Worker('js/ai-worker.js?v=118'); } catch (e) { worker = null; }
   let aiSeq = 0;
   const aiWaiting = {};
   if (worker) {
@@ -1506,7 +1506,7 @@
     past = []; storePast(); loadPast('');
   });
 
-  // ---------- puzzles (U Bha's book, chapter 17) ----------
+  // ---------- puzzles: non-stop checks (U Bha, chapter 17), then forced mates from the 1965 and 1989 books (src) ----------
   const PUZ = window.SITTUYIN_PUZZLES || [];
   const PZ_T = { k: K, g: G, e: E, n: N, r: R, p: P };
   let pzIdx = 0, pzPos = null, pzNode = null, pzUsed = 0, pzSel = -1, pzLegal = [], pzLast = null, pzState = 'play', pzMsg = null, pzTimer = null;
@@ -1515,7 +1515,9 @@
   const pzBoard = makeBoard($('#pz-board'), { onSquare: onPuzzleSquare });
   const mvKey = m => sqName(mFrom(m)) + sqName(mTo(m)) + (mPromo(m) ? '=' : '');
   const pzNum = n => lang === 'my' ? toMyNum(n) : String(n);
-  function pzGroup(n) { return n <= 5 ? n : 9; }
+  function pzGroup(x) { return x.src || (x.n <= 5 ? x.n : 9); }
+  // texts that differ when quiet moves are allowed
+  const pzT = (P0, key) => t(P0.src ? key + 'Q' : key);
   function openPuzzle(i) { loadPuzzle(i); showFromTop('puzzles'); }
   function loadPuzzle(i) {
     if (!PUZ.length) return;
@@ -1544,16 +1546,17 @@
     if (!PUZ.length || !pzPos) return;
     const P0 = PUZ[pzIdx];
     $('#pz-num').textContent = t('pzNum').replace('{i}', pzNum(pzIdx + 1)).replace('{total}', pzNum(PUZ.length));
-    $('#pz-title').textContent = t('pzTitle').replace('{n}', pzNum(P0.n));
-    $('#pz-text').textContent = t('pzText').replace('{n}', pzNum(P0.n)) + (P0.pm ? ' ' + t('pzPawn') : '');
-    $('#pz-src').innerHTML = `${t('pzSource').replace('{d}', pzNum(P0.diagram))}${P0.bookSide ? ' ' + t('pzSwapped') : ''} <button type="button" class="linkish" data-go="book">${t('bookOpen')}</button>`;
+    $('#pz-title').textContent = pzT(P0, 'pzTitle').replace('{n}', pzNum(P0.n));
+    $('#pz-text').textContent = pzT(P0, 'pzText').replace('{n}', pzNum(P0.n)) + (P0.pm ? ' ' + t('pzPawn') : '');
+    $('#pz-src').innerHTML = P0.src ? `${t(P0.src === 'k' ? 'srcK' : 'srcM', { p: lang === 'my' ? toMyNum(P0.p) : P0.p })} <button type="button" class="linkish" data-go="book" data-anchor="more-books">${t('bookOpen')}</button>`
+      : `${t('pzSource').replace('{d}', pzNum(P0.diagram))}${P0.bookSide ? ' ' + t('pzSwapped') : ''} <button type="button" class="linkish" data-go="book">${t('bookOpen')}</button>`;
     // check counter
     $('#pz-checks').innerHTML = Array.from({ length: P0.n }, (_, i) => `<i class="${i < pzUsed ? 'used' : ''}"></i>`).join('') +
-      `<span>${t('pzChecksLeft').replace('{n}', pzNum(P0.n - pzUsed))}</span>`;
+      `<span>${pzT(P0, 'pzChecksLeft').replace('{n}', pzNum(P0.n - pzUsed))}</span>`;
     const st = $('#pz-status');
-    const msg = pzState === 'solved' ? t('pzSolved') : pzState === 'shown' ? t('pzShown') : pzState === 'showing' ? t('pzShowing') : pzMsg ? t(pzMsg).replace('{n}', pzNum(P0.n)) : t('pzYourMove');
+    const msg = pzState === 'solved' ? t('pzSolved') : pzState === 'shown' ? t('pzShown') : pzState === 'showing' ? t('pzShowing') : pzMsg ? t(pzMsg).replace('{n}', pzNum(P0.n)) : pzT(P0, 'pzYourMove');
     st.textContent = msg;
-    st.className = 'pz-status' + (pzState === 'solved' ? ' ok' : pzMsg === 'pzNotCheck' || pzMsg === 'pzWrong' || pzMsg === 'pzNotPawn' ? ' bad' : '');
+    st.className = 'pz-status' + (pzState === 'solved' ? ' ok' : pzMsg === 'pzNotCheck' || pzMsg === 'pzWrong' || pzMsg === 'pzWrongQ' || pzMsg === 'pzStale' || pzMsg === 'pzNotPawn' ? ' bad' : '');
     $('#pz-hint').disabled = pzState !== 'play';
     $('#pz-solve').disabled = pzState !== 'play';
     $('#pz-prev').textContent = t('pzPrevBtn'); $('#pz-next').textContent = t('pzNextBtn');
@@ -1561,9 +1564,9 @@
     // list
     let html = '', g = null;
     PUZ.forEach((x, i) => {
-      const gg = pzGroup(x.n);
-      if (gg !== g) { g = gg; html += `<li class="ch-head">${gg === 9 ? t('pzLong') : t('pzGroupN').replace('{n}', pzNum(gg))}</li>`; }
-      html += `<li><button type="button" class="${pzDone.has(x.id) ? 'done' : ''}" ${i === pzIdx ? 'aria-current="step"' : ''} data-i="${i}"><span class="ln">${pzDone.has(x.id) ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 18-5.7-5.7 1.4-1.4 4.3 4.3 9.2-9.2 1.4 1.4z"/></svg>' : pzNum(i + 1)}</span><span class="lt">${t('pzListItem').replace('{d}', pzNum(x.diagram)).replace('{n}', pzNum(x.n))}</span></button></li>`;
+      const gg = pzGroup(x);
+      if (gg !== g) { g = gg; html += `<li class="ch-head">${x.src ? t(gg === 'k' ? 'pzGroupK' : 'pzGroupM') : gg === 9 ? t('pzLong') : t('pzGroupN').replace('{n}', pzNum(gg))}</li>`; }
+      html += `<li><button type="button" class="${pzDone.has(x.id) ? 'done' : ''}" ${i === pzIdx ? 'aria-current="step"' : ''} data-i="${i}"><span class="ln">${pzDone.has(x.id) ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 18-5.7-5.7 1.4-1.4 4.3 4.3 9.2-9.2 1.4 1.4z"/></svg>' : pzNum(i + 1)}</span><span class="lt">${pzT(x, 'pzListItem').replace('{d}', x.src ? (lang === 'my' ? toMyNum(x.p) : x.p) : pzNum(x.diagram)).replace('{n}', pzNum(x.n))}</span></button></li>`;
     });
     const list = $('#pz-list'); list.innerHTML = html;
     $$('button', list).forEach(b => b.addEventListener('click', () => openPuzzle(+b.dataset.i)));
@@ -1581,8 +1584,8 @@
     if (!(key in pzNode)) {
       const q = pzPos.clone(); S.make(q, m);
       const isCheck = S.inCheck(q, 1);
-      const mate = isCheck && !S.legalMoves(q).length;
-      pzMsg = !isCheck ? 'pzNotCheck' : mate && P0.pm ? 'pzNotPawn' : 'pzWrong';
+      const stuck = !S.legalMoves(q).length, mate = isCheck && stuck;
+      pzMsg = P0.src ? (stuck && !isCheck ? 'pzStale' : 'pzWrongQ') : !isCheck ? 'pzNotCheck' : mate && P0.pm ? 'pzNotPawn' : 'pzWrong';
       renderPuzzle(); return;
     }
     pzMsg = null; pzUsed++;
@@ -1611,7 +1614,7 @@
   }
   function showPzDone() {
     const P0 = PUZ[pzIdx], d = $('#dlg-pz-done');
-    $('#pz-done-sub').textContent = t('pzDoneSub').replace('{n}', pzNum(pzUsed)).replace('{d}', pzNum(P0.diagram));
+    $('#pz-done-sub').textContent = pzT(P0, 'pzDoneSub').replace('{n}', pzNum(pzUsed)).replace('{d}', P0.src ? (lang === 'my' ? toMyNum(P0.p) : P0.p) : pzNum(P0.diagram));
     $('#pz-done-dots').innerHTML = Array.from({ length: P0.n }, (_, i) => `<i class="${i < pzUsed ? 'used' : ''}"></i>`).join('');
     $('#pz-done-count').textContent = pzDone.size >= PUZ.length ? t('pzAllDone')
       : t('pzDoneCount').replace('{n}', pzNum(pzDone.size)).replace('{total}', pzNum(PUZ.length));
@@ -1647,7 +1650,7 @@
     const m = S.legalMoves(pzPos).find(x => mvKey(x) === key);
     if (m == null) return;
     pzSel = mFrom(m); pzLegal = S.legalMoves(pzPos).filter(x => mFrom(x) === pzSel);
-    pzMsg = 'pzHintMsg'; renderPuzzle();
+    pzMsg = PUZ[pzIdx].src ? 'pzHintMsgQ' : 'pzHintMsg'; renderPuzzle();
   });
   $('#pz-solve').addEventListener('click', () => {
     if (!pzNode) return;
