@@ -280,7 +280,7 @@
           </div>
           <p class="note" data-replays="famous"><span data-t="gamesSourceBook"></span> <button type="button" class="linkish" data-go="book" data-t="bookOpen"></button></p>
           <div class="hs-foot" data-replays="past">
-            <p class="note" data-t="hsKept"></p>
+            <p class="note" id="hs-kept"></p>
             <button class="btn btn-ghost" type="button" id="hs-clear" data-t="hsClear"></button>
           </div>
           <p class="note" data-replays="famous"><span data-t="gamesSource"></span> <a href="https://www.chessvariants.org/oriental.dir/burmesechess.html" target="_blank" rel="noopener">Peter Nicolaus, “Burmese Chess”</a></p>
@@ -473,7 +473,7 @@
   <dialog id="dlg-clear" aria-labelledby="clear-title">
     <form method="dialog" class="dlg">
       <h2 id="clear-title" data-t="hsClearTitle"></h2>
-      <p class="note" data-t="hsClearText"></p>
+      <p class="note" id="clear-text"></p>
       <div class="dlg-actions">
         <button class="btn btn-ghost" value="no" data-t="hsClearNo"></button>
         <button class="btn btn-danger" value="yes" data-t="hsClear"></button>
@@ -548,6 +548,7 @@
   <script src="js/engine.js?v=118"></script>
   <script src="js/online.js?v=118"></script>
   <script src="js/account.js?v=118"></script>
+  <script src="js/sync.js?v=118"></script>
   <script src="js/ai.js?v=118"></script>
   <script src="js/pieces.js?v=118"></script>
   <script src="js/games.js?v=118"></script>

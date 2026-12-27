@@ -11,6 +11,7 @@ const ASSETS = [
   './js/engine.js?v=118',
   './js/online.js?v=118',
   './js/account.js?v=118',
+  './js/sync.js?v=118',
   './privacy.html',
   './js/ai.js?v=118',
   './js/pieces.js?v=118',

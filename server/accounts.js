@@ -1,8 +1,14 @@
-/* Accounts over HTTP: Google Sign-In, nickname, sign-out and deletion.
+/* Accounts over HTTP: Google Sign-In, nickname, saved progress and games, sign-out and deletion.
  *
  *   GET    /info      { google, player }  google is the client id, or null
  *   POST   /signin    { credential } -> { token, player }
  *   PATCH  /account   { name } -> { player }
+ *   POST   /sync      { owner, lessons, puzzles, games, have, removed, clear }
+ *                     -> { owner, lessons, puzzles, ids, games }
+ *                     owner is the account the device last synced with, or null. For another
+ *                     account nothing is saved and the error is "otherplayer". have lists the
+ *                     saved games on the device; games answers with the ones it lacks, and ids
+ *                     with all that the account has.
  *   POST   /signout
  *   DELETE /account   removes the player and every sign-in at once
  *   GET    /stats?days=30   daily totals, for the owner: the bearer token is STATS_KEY
@@ -12,9 +18,10 @@
 'use strict';
 const crypto = require('node:crypto');
 const { dayOf } = require('./totals.js');
+const { cleanSaved } = require('./saved.js');
 const { OAuth2Client } = require('google-auth-library');
 
-const MAX_BODY = 8192;
+const MAX_BODY = 8192, MAX_SYNC = 512 * 1024;
 const PER_MINUTE = 120; // account requests from one address; phone networks share addresses
 
 // Letters of any script with their marks, digits, space and . _ - only.
@@ -54,12 +61,12 @@ function createAccounts({ store, clientId, verify, allowed, onChange, onDelete, 
     hits.set(ip, n);
     if (n > PER_MINUTE) throw new HttpError(429, 'slow');
   }
-  async function body(req) {
+  async function body(req, max = MAX_BODY) {
     let text = '';
     req.setEncoding('utf8');
     for await (const part of req) {
       text += part;
-      if (text.length > MAX_BODY) throw new HttpError(413, 'badmessage');
+      if (text.length > max) throw new HttpError(413, 'badmessage');
     }
     try { const o = JSON.parse(text); if (o && typeof o === 'object') return o; } catch (e) { /* refused below */ }
     throw new HttpError(400, 'badmessage');
@@ -94,6 +101,14 @@ function createAccounts({ store, clientId, verify, allowed, onChange, onDelete, 
       if (!changed) throw new HttpError(401, 'signin');
       onChange(changed);
       return { player: show(changed) };
+    },
+    'POST /sync': async req => {
+      const player = await current(req), sent = cleanSaved(await body(req, MAX_SYNC));
+      if (!sent) throw new HttpError(400, 'badmessage');
+      if (sent.owner && sent.owner !== player.id) throw new HttpError(409, 'otherplayer');
+      const saved = await store.sync(player.id, sent);
+      if (!saved) throw new HttpError(401, 'signin');
+      return { owner: player.id, ...saved };
     },
     'POST /signout': async req => {
       const token = tokenOf(req);

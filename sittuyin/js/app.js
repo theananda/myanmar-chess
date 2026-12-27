@@ -33,6 +33,7 @@
     gamesBoard.refresh(); renderGames(true);
     if (pzPos) renderPuzzle();
     renderOnlineDialog();
+    renderKept();
     if (account) showGoogleButton();
     if (game) { if (game.phase === 'over') showResultBanner(); renderStrips(); renderStatus(); renderTray(); renderMoveList(); renderActions(); }
   }
@@ -431,7 +432,11 @@
     renderLesson();
   }
   function markLessonDone(i) {
-    lessonDone.add(i);
+    if (lessonDone.has(i)) return;
+    lessonDone.add(i); storeLessons();
+    if (sync) sync.changed();
+  }
+  function storeLessons() {
     try { localStorage.setItem('sittuyin-lessons', JSON.stringify([...lessonDone])); } catch (e) { /* ignore */ }
   }
   $('#lesson-prev').addEventListener('click', () => openLesson(lessonIdx - 1));
@@ -748,7 +753,7 @@
     };
     popOne();
     if (game.mode === 'ai') while (game.hist.length && game.pos.side !== game.human) popOne();
-    if (game.phase === 'over') dropHistory(game.id);
+    if (game.phase === 'over') { dropHistory(game.id); game.id = 'd' + Date.now(); } // the game goes on as a new one
     game.result = null; game.phase = 'play'; game.sel = -1; game.legal = []; game.hint = null;
     gameBoard.banner(''); gameBoard.hardRender(game.pos.b);
     renderAll(); maybeAI();
@@ -959,7 +964,21 @@
   // The server holds the true game. Our own moves show at once and are sent;
   // every state message from the server is then matched against the board.
   const net = window.SITTUYIN_SERVER ? createOnline(window.SITTUYIN_SERVER, { state: onNetState, queued: () => renderOnlineDialog(), link: onNetLink, error: onNetError }) : null;
-  const account = net ? createAccount(window.SITTUYIN_SERVER, () => renderAccount()) : null;
+  const account = net ? createAccount(window.SITTUYIN_SERVER, () => { renderAccount(); sync.accountChanged(); }) : null;
+  const sync = account ? createSync(account, {
+    get: () => ({ lessons: [...lessonDone], puzzles: [...pzDone], past }),
+    set: showSaved
+  }) : null;
+  // Lessons, puzzles and past games as they came from the account.
+  function showSaved(d) {
+    lessonDone = new Set(d.lessons); storeLessons();
+    pzDone = new Set(d.puzzles); storePuzzles();
+    past = d.past.sort((a, b) => b.at - a.at).slice(0, PAST_MAX); storePast();
+    renderLesson(); renderPuzzle(); renderHome();
+    if (!showPast) return;
+    // Keep the replay the player is watching, unless its game is gone.
+    if (replay && past.some(h => h.id === replay.h.id)) renderGames(true); else loadPast('');
+  }
   const dlgOnline = $('#dlg-online');
   let searching = false, waitingCode = '', onlineError = '', copied = false;
   const inviteURL = () => location.origin + location.pathname + '?room=' + waitingCode;
@@ -1150,8 +1169,14 @@
   let matchAfterSignIn = false, accountMsg = '', accountBusy = false, buttonLang = '';
   const accountError = code => { const k = 'acErr_' + code; return t(k) === k ? 'acErr_other' : k; };
 
+  function renderKept() {
+    const kept = account && account.signedIn;
+    $('#hs-kept').textContent = t(kept ? 'hsKeptAccount' : account && account.available ? 'hsKeptSignIn' : 'hsKept');
+    $('#clear-text').textContent = t(kept ? 'hsClearTextAccount' : 'hsClearText');
+  }
   function renderAccount() {
     if (!account) return;
+    renderKept();
     const p = account.player, on = account.available;
     $('#btn-account').hidden = !on;
     $('#btn-account-label').textContent = p ? p.name : t('acSignIn');
@@ -1202,13 +1227,13 @@
     e.preventDefault();
     accountTask(() => account.rename(e.target.name.value), 'acSaved');
   });
-  $('#ac-signout').addEventListener('click', async () => { if (await accountTask(() => account.signOut())) { buttonLang = ''; dlgAccount.close(); } });
+  $('#ac-signout').addEventListener('click', async () => { if (await accountTask(async () => { await sync.now(); await account.signOut(); })) { buttonLang = ''; dlgAccount.close(); } });
   $('#ac-delete').addEventListener('click', () => { $('#del-text').textContent = t('acDeleteText', { name: account.player.name }); dlgDelete.showModal(); });
   $('#del-no').addEventListener('click', () => dlgDelete.close());
   $('#del-yes').addEventListener('click', async () => {
     const ok = await accountTask(() => account.remove());
     dlgDelete.close();
-    if (ok) { buttonLang = ''; accountMsg = 'acDeleted'; renderAccount(); showGoogleButton(); }
+    if (ok) { sync.forget(); buttonLang = ''; accountMsg = 'acDeleted'; renderAccount(); showGoogleButton(); }
   });
 
   // ---------- random opponent ----------
@@ -1429,7 +1454,7 @@
 
 
   // ---------- past games ----------
-  // Kept on this device only. Newest first; the oldest go when the list is full.
+  // Kept on this device, and with the account of a signed-in player (sync.js). Newest first; the oldest go when the list is full.
   const PAST_MAX = 100;
   let pastFilter = 'all';
   const inFilter = h => pastFilter === 'all' || (h.mode === 'ai') === (pastFilter === 'ai');
@@ -1449,8 +1474,9 @@
     past.sort((a, b) => b.at - a.at);
     past.length = Math.min(past.length, PAST_MAX);
     storePast();
+    if (sync) sync.changed();
   }
-  function dropHistory(id) { past = past.filter(h => h.id !== id); storePast(); }
+  function dropHistory(id) { past = past.filter(h => h.id !== id); storePast(); if (sync) sync.removed(id); }
   function loadPast(id) {
     const list = past.filter(inFilter), h = list.find(x => x.id === id) || list[0];
     replay = null;
@@ -1504,6 +1530,7 @@
   $('#dlg-clear').addEventListener('close', () => {
     if ($('#dlg-clear').returnValue !== 'yes') return;
     past = []; storePast(); loadPast('');
+    if (sync) sync.cleared();
   });
 
   // ---------- puzzles: non-stop checks (U Bha, chapter 17), then forced mates from the 1965 and 1989 books (src) ----------
@@ -1601,9 +1628,12 @@
       pzPos.side = 0; pzNode = child; renderPuzzle();
     }, 500);
   }
+  function storePuzzles() {
+    try { localStorage.setItem('sittuyin-puzzles', JSON.stringify([...pzDone])); } catch (e) { /* ignore */ }
+  }
   function pzFinish(state) {
     pzState = state; pzMsg = null;
-    if (state === 'solved') { pzDone.add(PUZ[pzIdx].id); try { localStorage.setItem('sittuyin-puzzles', JSON.stringify([...pzDone])); } catch (e) { /* ignore */ } }
+    if (state === 'solved') { pzDone.add(PUZ[pzIdx].id); storePuzzles(); if (sync) sync.changed(); }
     renderPuzzle();
     if (state === 'solved') pzTimer = setTimeout(showPzDone, 650);
   }

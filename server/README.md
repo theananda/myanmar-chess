@@ -6,14 +6,18 @@ A player who loses the connection or reloads returns to the same seat. **Rooms a
 
 ## Accounts, matching and XP
 
-Signing in with Google is needed only to play random opponents. The database holds two small tables about players (`store.js`):
+Signing in with Google is needed only to play random opponents. The database holds four tables about players (`store.js`):
 
 - `players`: a random id, a one-way hash of the Google account id, the chosen nickname, XP
 - `sessions`: a hash of each sign-in token, the player and an expiry date 60 days ahead
+- `progress`: the lessons finished and puzzles solved
+- `saved_games`: the last 100 finished games of each player, with an online opponent's nickname
 
-A third table, `daily_totals`, holds plain counts per day for the stats page (`totals.js`), not linked to any player.
+A fifth table, `daily_totals`, holds plain counts per day for the stats page (`totals.js`), not linked to any player.
 
-Email addresses, real names, photos, IP addresses and games are not stored. **Delete account** in the app removes the player and all their sessions at once. `sittuyin/privacy.html` tells players the same; keep the two in step.
+The app sends progress and games to `POST /sync` (`accounts.js`, `saved.js`; the device's side is `sittuyin/js/sync.js`). Lessons and puzzles from all devices are added together. New tables are made when the server starts.
+
+Email addresses, real names, photos and IP addresses are not stored. **Delete account** in the app removes the player and everything of theirs in these tables at once. `sittuyin/privacy.html` tells players the same; keep the two in step.
 
 Random opponents are matched by level, which comes from XP. The nearest player within one level is chosen at once; the accepted distance grows by one level for every 5 seconds of waiting, and after 30 seconds anyone will do (`MATCH` in `server.js`).
 

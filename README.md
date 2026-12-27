@@ -54,6 +54,7 @@ Plain HTML, CSS and JavaScript, no build step.
 - `sittuyin/js/i18n.js` Burmese and English text
 - `sittuyin/js/app.js` interface
 - `sittuyin/js/account.js` Google Sign-In, nickname and XP; `sittuyin/privacy.html` privacy policy
+- `sittuyin/js/sync.js` keeps lessons, puzzles and past games the same on the account and the device
 - `sittuyin/js/online.js` connection to the online game server; `config.js` holds its address
 - `server/` online game server (Node.js, WebSocket), see [`server/README.md`](server/README.md)
 

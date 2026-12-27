@@ -280,8 +280,57 @@ for (const dbUrl of urls) describe(dbUrl === 'memory' ? 'memory' : 'postgres', (
     assert.deepEqual(noHour(c), { 'start.friend': 1, 'end.friend.draw': 1 }, 'a short game counts only as started and ended');
   });
 
+  const game = (id, at, more) => ({ id, at, mode: 'ai', side: 0, level: 'easy', start: Array(64).fill(0), moves: [100, 200], result: { winner: 0, why: 'byMate' }, ...more });
+  const sync = (token, body) => http('POST', '/sync', { token, body });
+
+  test('progress and games come back on another device', async () => {
+    const a = await signIn('saver'), b = await signIn('saver'), t = Date.now();
+    const first = await sync(a, { lessons: [0, 2], puzzles: ['371-2'], games: [game('d1', t), game('X-1', t + 1, { mode: 'online', name: 'Ko Ko', xp: 30 })] });
+    assert.deepEqual(first.ids, ['X-1', 'd1']);
+    const second = await sync(b, { owner: first.owner, lessons: [1, 2], games: [game('d2', t + 2)], have: ['d2'] });
+    assert.deepEqual([second.owner, second.lessons, second.puzzles, second.ids], [first.owner, [0, 2, 1], ['371-2'], ['d2', 'X-1', 'd1']]);
+    assert.deepEqual(second.games.map(g => g.id), ['X-1', 'd1']);
+    assert.deepEqual(second.games[0], { id: 'X-1', at: t + 1, mode: 'online', side: 0, start: Array(64).fill(0), moves: [100, 200], result: { winner: 0, why: 'byMate' }, name: 'Ko Ko', xp: 30 });
+    assert.deepEqual((await sync(a, { removed: ['d1'] })).ids, ['d2', 'X-1']);
+    assert.deepEqual((await sync(a, { clear: true, games: [game('d3', t + 3)] })).ids, ['d3'], 'games sent with a clearing are newer than it');
+    assert.deepEqual((await sync(b, {})).lessons, [0, 2, 1], 'clearing games leaves the lessons');
+  });
+
+  test('the last 100 games are kept', async () => {
+    const a = await signIn('many'), t = Date.now() - 1000;
+    await sync(a, { games: Array.from({ length: 100 }, (_, i) => game('g' + i, t + i)) });
+    const { ids } = await sync(a, { games: [game('new', t + 500), game('oldest', t - 1)] });
+    assert.equal(ids.length, 100);
+    assert.equal(ids[0], 'new');
+    assert.ok(!ids.includes('oldest') && !ids.includes('g0') && ids.includes('g1'));
+  });
+
+  test('two devices saving at once lose nothing', async () => {
+    const a = await signIn('both');
+    await Promise.all(Array.from({ length: 8 }, (_, i) => sync(a, { lessons: [i], games: [game('p' + i, Date.now())] })));
+    const r = await sync(a, {});
+    assert.equal(r.lessons.length, 8);
+    assert.equal(r.ids.length, 8);
+  });
+
+  test('saved data belongs to one account and is checked', async () => {
+    const a = await signIn('mine'), b = await signIn('other');
+    const { owner } = await sync(a, { lessons: [5], games: [game('m1', 1)] });
+    assert.equal((await sync(b, { owner, lessons: [5] })).error, 'otherplayer');
+    const theirs = await sync(b, {});
+    assert.deepEqual([theirs.lessons, theirs.ids], [[], []]);
+    assert.equal((await sync(null, {})).error, 'signin');
+    for (const bad of [{ lessons: ['x'] }, { puzzles: ['<b>'] }, { games: 5 }, { have: [1] }, { removed: 'm1' }])
+      assert.equal((await sync(a, bad)).error, 'badmessage');
+    const odd = [game('<i>', 1), game('o1', 1, { start: [1] }), game('o2', 1, { result: { winner: 0, why: '<b>' } }), game('o3', 1, { moves: [-1] }), null];
+    assert.deepEqual((await sync(a, { games: [...odd, game('fine', 2, { extra: 'x', name: 'x' })] })).ids, ['fine', 'm1']);
+    assert.ok(!('extra' in (await sync(a, {})).games[0]));
+    assert.equal((await sync(a, { games: [game('big', 1, { note: 'x'.repeat(600000) })] })).error, 'badmessage');
+  });
+
   test('deleting an account removes everything and gives up the game', async () => {
     const a = await signIn('gone'), a2 = await signIn('gone'), b = await signIn('stays');
+    await sync(a, { lessons: [1], games: [game('gone1', 1)] });
     const g = await matched(a, b);
     assert.equal((await http('DELETE', '/account', { token: a })).status, 200);
     const st = await g.two.state(s => s.phase === 'over');
@@ -294,8 +343,13 @@ for (const dbUrl of urls) describe(dbUrl === 'memory' ? 'memory' : 'postgres', (
     if (store.pool) {
       const { rows } = await store.pool.query(`SELECT count(*)::int n FROM sessions s LEFT JOIN players p ON p.id = s.player_id WHERE p.id IS NULL`);
       assert.equal(rows[0].n, 0);
+      for (const table of ['progress', 'saved_games'])
+        assert.equal((await store.pool.query(`SELECT count(*)::int n FROM ${table} x LEFT JOIN players p ON p.id = x.player_id WHERE p.id IS NULL`)).rows[0].n, 0);
     }
-    assert.equal(await xp(await signIn('gone')), 0, 'signing in again starts afresh');
+    const back = await signIn('gone');
+    assert.equal(await xp(back), 0, 'signing in again starts afresh');
+    const { lessons, ids } = await sync(back, {});
+    assert.deepEqual([lessons, ids], [[], []]);
   });
 });
 

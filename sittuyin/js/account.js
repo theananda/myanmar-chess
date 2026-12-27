@@ -67,6 +67,7 @@
         window.google.accounts.id.renderButton(host, { theme: 'filled_black', shape: 'pill', size: 'large', text: 'signin_with', locale: lang, width: 280 });
       },
       async rename(name) { player = (await call('PATCH', '/account', { name })).player; onChange(); },
+      sync(body) { return call('POST', '/sync', body); },
       async signOut() { await call('POST', '/signout'); this.forget(); },
       async remove() { await call('DELETE', '/account'); this.forget(); },
       forget() {
@@ -76,6 +77,7 @@
       },
       get available() { return !!google; },
       get player() { return player; },
+      get signedIn() { return !!token; }, // also while the server cannot be reached
       get token() { return player ? token : null; }
     };
   }

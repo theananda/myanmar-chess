@@ -3,15 +3,19 @@
  *   players   a random id, a one-way hash of the Google account id, the
  *             nickname the player chose, and XP
  *   sessions  a hash of each sign-in token, the player, and when it expires
+ *   progress  the lessons finished and puzzles solved by the player
+ *   saved_games  the player's last 100 finished games: setup, moves, result,
+ *             date, and the nickname of an online opponent
  *
  *   daily_totals  how often something happened on a day, such as games
  *             started (see totals.js). Not linked to players in any way.
  *
- * No email address, real name, photo, IP address or game history is stored.
- * Deleting a player deletes their sessions too.
+ * No email address, real name, photo or IP address is stored.
+ * Deleting a player deletes everything of theirs in the other tables too.
  */
 'use strict';
 const crypto = require('node:crypto');
+const { mergeLessons, mergePuzzles, GAMES_KEPT } = require('./saved.js');
 
 const SESSION_DAYS = 60;
 const hash = s => crypto.createHash('sha256').update('sittuyin:' + s).digest('hex');
@@ -31,6 +35,18 @@ const SCHEMA = `
     expires_at timestamptz NOT NULL
   );
   CREATE INDEX IF NOT EXISTS sessions_player ON sessions (player_id);
+  CREATE TABLE IF NOT EXISTS progress (
+    player_id uuid PRIMARY KEY REFERENCES players(id) ON DELETE CASCADE,
+    lessons jsonb NOT NULL,
+    puzzles jsonb NOT NULL
+  );
+  CREATE TABLE IF NOT EXISTS saved_games (
+    player_id uuid NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+    game_id text NOT NULL,
+    played_at bigint NOT NULL,
+    game jsonb NOT NULL,
+    PRIMARY KEY (player_id, game_id)
+  );
   CREATE TABLE IF NOT EXISTS daily_totals (
     day date NOT NULL,
     name text NOT NULL,
@@ -66,6 +82,38 @@ class PostgresStore {
   rename(id, name) { return this.one('UPDATE players SET name = $2 WHERE id = $1 RETURNING id, name, xp', [id, name]); }
   addXp(id, n) { return this.one('UPDATE players SET xp = xp + $2 WHERE id = $1 RETURNING id, name, xp', [id, n]); }
   async deletePlayer(id) { await this.pool.query('DELETE FROM players WHERE id = $1', [id]); }
+  // Merges what a device has into the account (see cleanSaved in saved.js), and
+  // returns the account's state with the games the device lacks. Null: no such player.
+  async sync(id, d) {
+    const db = await this.pool.connect();
+    try {
+      await db.query('BEGIN');
+      // One device at a time, so that two of them cannot overwrite each other.
+      const { rowCount } = await db.query('SELECT 1 FROM players WHERE id = $1 FOR UPDATE', [id]);
+      if (!rowCount) { await db.query('ROLLBACK'); return null; }
+      const old = (await db.query('SELECT lessons, puzzles FROM progress WHERE player_id = $1', [id])).rows[0] || { lessons: [], puzzles: [] };
+      const lessons = mergeLessons(old.lessons, d.lessons), puzzles = mergePuzzles(old.puzzles, d.puzzles);
+      if (lessons.length > old.lessons.length || puzzles.length > old.puzzles.length) {
+        await db.query(`INSERT INTO progress VALUES ($1, $2, $3)
+          ON CONFLICT (player_id) DO UPDATE SET lessons = EXCLUDED.lessons, puzzles = EXCLUDED.puzzles`, [id, JSON.stringify(lessons), JSON.stringify(puzzles)]);
+      }
+      if (d.clear) await db.query('DELETE FROM saved_games WHERE player_id = $1', [id]);
+      else if (d.removed.length) await db.query('DELETE FROM saved_games WHERE player_id = $1 AND game_id = ANY($2::text[])', [id, d.removed]);
+      if (d.games.length) {
+        await db.query(`INSERT INTO saved_games SELECT $1, g->>'id', (g->>'at')::bigint, g FROM jsonb_array_elements($2::jsonb) g
+          ON CONFLICT (player_id, game_id) DO UPDATE SET played_at = EXCLUDED.played_at, game = EXCLUDED.game`, [id, JSON.stringify(d.games)]);
+        await db.query(`DELETE FROM saved_games WHERE player_id = $1 AND game_id IN
+          (SELECT game_id FROM saved_games WHERE player_id = $1 ORDER BY played_at DESC, game_id OFFSET $2)`, [id, GAMES_KEPT]);
+      }
+      const { rows } = await db.query(`SELECT game_id, CASE WHEN game_id = ANY($2::text[]) THEN NULL ELSE game END AS game
+        FROM saved_games WHERE player_id = $1 ORDER BY played_at DESC, game_id`, [id, d.have]);
+      await db.query('COMMIT');
+      return { lessons, puzzles, ids: rows.map(r => r.game_id), games: rows.filter(r => r.game).map(r => r.game) };
+    } catch (e) {
+      await db.query('ROLLBACK').catch(() => { /* connection lost: the database undoes it */ });
+      throw e;
+    } finally { db.release(); }
+  }
   // counts: { name: how many to add }
   async count(day, counts) {
     const names = Object.keys(counts).sort(); // always in one order, so that writers cannot block each other
@@ -112,6 +160,17 @@ class MemoryStore {
   async endSession(token) { this.sessions.delete(hash(token)); }
   async rename(id, name) { const p = this.players.get(id); if (p) p.name = name; return this.copy(p); }
   async addXp(id, n) { const p = this.players.get(id); if (p) p.xp += n; return this.copy(p); }
+  async sync(id, d) {
+    const p = this.players.get(id);
+    if (!p) return null;
+    const s = p.saved ||= { lessons: [], puzzles: [], games: [] };
+    s.lessons = mergeLessons(s.lessons, d.lessons);
+    s.puzzles = mergePuzzles(s.puzzles, d.puzzles);
+    const gone = new Set([...d.removed, ...d.games.map(g => g.id)]);
+    s.games = [...(d.clear ? [] : s.games.filter(g => !gone.has(g.id))), ...d.games]
+      .sort((a, b) => b.at - a.at || (a.id < b.id ? -1 : 1)).slice(0, GAMES_KEPT);
+    return { lessons: s.lessons, puzzles: s.puzzles, ids: s.games.map(g => g.id), games: s.games.filter(g => !d.have.includes(g.id)) };
+  }
   async deletePlayer(id) {
     this.players.delete(id);
     for (const [k, s] of this.sessions) if (s.playerId === id) this.sessions.delete(k);
