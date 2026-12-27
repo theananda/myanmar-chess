@@ -247,7 +247,7 @@
     $$('[data-king]').forEach(el => { el.innerHTML = pieceSVG(pc(+el.dataset.king, K)); });
     $$('[data-set-host]').forEach(host => {
       const name = 'pset-' + host.dataset.setHost;
-      host.innerHTML = `<p class="label">${t('pieceSet')}</p><div class="seg" role="radiogroup" aria-label="${t('pieceSet')}">` +
+      host.innerHTML = `<p class="label">${t('pieceSet')}</p><div class="seg seg-sets" role="radiogroup" aria-label="${t('pieceSet')}">` +
         PIECE_SETS.map(st => `<label><input type="radio" name="${name}" value="${st}" ${st === getPieceSet() ? 'checked' : ''}>
           <span>${pieceSVG(pc(0, K), '', st)}${t('set_' + st)}</span></label>`).join('') + '</div>' +
         Object.keys(LOOKS).map(kind => `<p class="label">${t('look_' + kind)}</p><div class="seg" role="radiogroup" aria-label="${t('look_' + kind)}">` +
@@ -512,7 +512,7 @@
 
   // ---------- AI worker ----------
   let worker = null;
-  try { worker = new Worker('js/ai-worker.js?v=121'); } catch (e) { worker = null; }
+  try { worker = new Worker('js/ai-worker.js?v=122'); } catch (e) { worker = null; }
   let aiSeq = 0;
   const aiWaiting = {};
   if (worker) {

@@ -18,7 +18,7 @@ Myanmar traditional chess in the browser, in Burmese and English.
 - Android app: [sittuyin.apk](https://www.sittuyin.org/download/sittuyin.apk), linked from the home screen; see [`android/README.md`](android/README.md)
 - Piece set after traditional carved Myanmar pieces: seated king (tiered crown), general (rounded crown) and pawns (cone helmet and shield), elephant and horse with riders, and a tiered-shrine chariot
 - Game-style interface: a lacquer-table look in deep red-black and gold, a carved wooden board, a title screen with big menu buttons, player cards with captured pieces and material score, and round action buttons; three-column screens on desktop and a single column with a bottom action bar on phones
-- Three piece sets, chosen by name and remembered: Carved (ရုပ်ထု; carved red and black pieces with gold details), Konbaung (ကုန်းဘောင်; court and army figures in Konbaung-era dress, with a wheeled chariot) and Modern (ခေတ်ပေါ်; filled red and black icon pieces, with a white-outlined version in dark mode)
+- Four piece sets, chosen by name and remembered: Carved (ရုပ်ထု; carved red and black pieces with gold details), Konbaung (ကုန်းဘောင်; court and army figures in Konbaung-era dress, with a wheeled chariot), Modern (ခေတ်ပေါ်; filled red and black icon pieces, with a white-outlined version in dark mode) and Shwe Kyin U Bha (Modern) (ရွှေကျင် ဦးဘ (ခေတ်ပေါ်); red and black line-drawn figures on plinths)
 - Board color (Wooden / White) and size (Normal with the full frame / Bigger with a slim frame and bigger pieces, for players who want everything easier to see), chosen separately on the home screen and remembered
 
 ## Rules implemented
