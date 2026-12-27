@@ -4,7 +4,7 @@
  *             nickname the player chose, and XP
  *   sessions  a hash of each sign-in token, the player, and when it expires
  *   progress  the lessons finished and puzzles solved by the player
- *   saved_games  the player's last 100 finished games: setup, moves, result,
+ *   saved_games  the player's finished games: setup, moves, result,
  *             date, and the nickname of an online opponent
  *
  *   daily_totals  how often something happened on a day, such as games
@@ -15,7 +15,7 @@
  */
 'use strict';
 const crypto = require('node:crypto');
-const { mergeLessons, mergePuzzles, GAMES_KEPT } = require('./saved.js');
+const { mergeLessons, mergePuzzles, GAMES_KEPT, OLD_APP } = require('./saved.js');
 
 const SESSION_DAYS = 60;
 const hash = s => crypto.createHash('sha256').update('sittuyin:' + s).digest('hex');
@@ -40,6 +40,7 @@ const SCHEMA = `
     lessons jsonb NOT NULL,
     puzzles jsonb NOT NULL
   );
+  ALTER TABLE progress ADD COLUMN IF NOT EXISTS games_rev integer NOT NULL DEFAULT 0;
   CREATE TABLE IF NOT EXISTS saved_games (
     player_id uuid NOT NULL REFERENCES players(id) ON DELETE CASCADE,
     game_id text NOT NULL,
@@ -83,7 +84,8 @@ class PostgresStore {
   addXp(id, n) { return this.one('UPDATE players SET xp = xp + $2 WHERE id = $1 RETURNING id, name, xp', [id, n]); }
   async deletePlayer(id) { await this.pool.query('DELETE FROM players WHERE id = $1', [id]); }
   // Merges what a device has into the account (see cleanSaved in saved.js), and
-  // returns the account's state with the games the device lacks. Null: no such player.
+  // returns the account's state. rev goes up with every change to the games; ids lists
+  // them all, but only when the device does not have the same ones. Null: no such player.
   async sync(id, d) {
     const db = await this.pool.connect();
     try {
@@ -91,11 +93,12 @@ class PostgresStore {
       // One device at a time, so that two of them cannot overwrite each other.
       const { rowCount } = await db.query('SELECT 1 FROM players WHERE id = $1 FOR UPDATE', [id]);
       if (!rowCount) { await db.query('ROLLBACK'); return null; }
-      const old = (await db.query('SELECT lessons, puzzles FROM progress WHERE player_id = $1', [id])).rows[0] || { lessons: [], puzzles: [] };
+      const old = (await db.query('SELECT lessons, puzzles, games_rev AS rev FROM progress WHERE player_id = $1', [id])).rows[0] || { lessons: [], puzzles: [], rev: 0 };
       const lessons = mergeLessons(old.lessons, d.lessons), puzzles = mergePuzzles(old.puzzles, d.puzzles);
-      if (lessons.length > old.lessons.length || puzzles.length > old.puzzles.length) {
-        await db.query(`INSERT INTO progress VALUES ($1, $2, $3)
-          ON CONFLICT (player_id) DO UPDATE SET lessons = EXCLUDED.lessons, puzzles = EXCLUDED.puzzles`, [id, JSON.stringify(lessons), JSON.stringify(puzzles)]);
+      const rev = old.rev + (d.clear || d.removed.length || d.games.length ? 1 : 0);
+      if (rev > old.rev || lessons.length > old.lessons.length || puzzles.length > old.puzzles.length) {
+        await db.query(`INSERT INTO progress (player_id, lessons, puzzles, games_rev) VALUES ($1, $2, $3, $4) ON CONFLICT (player_id)
+          DO UPDATE SET lessons = EXCLUDED.lessons, puzzles = EXCLUDED.puzzles, games_rev = EXCLUDED.games_rev`, [id, JSON.stringify(lessons), JSON.stringify(puzzles), rev]);
       }
       if (d.clear) await db.query('DELETE FROM saved_games WHERE player_id = $1', [id]);
       else if (d.removed.length) await db.query('DELETE FROM saved_games WHERE player_id = $1 AND game_id = ANY($2::text[])', [id, d.removed]);
@@ -105,14 +108,27 @@ class PostgresStore {
         await db.query(`DELETE FROM saved_games WHERE player_id = $1 AND game_id IN
           (SELECT game_id FROM saved_games WHERE player_id = $1 ORDER BY played_at DESC, game_id OFFSET $2)`, [id, GAMES_KEPT]);
       }
-      const { rows } = await db.query(`SELECT game_id, CASE WHEN game_id = ANY($2::text[]) THEN NULL ELSE game END AS game
-        FROM saved_games WHERE player_id = $1 ORDER BY played_at DESC, game_id`, [id, d.have]);
+      const out = { lessons, puzzles, rev };
+      if (d.have) { // the app up to v120
+        const { rows } = await db.query(`SELECT game_id, CASE WHEN game_id = ANY($2::text[]) THEN NULL ELSE game END AS game
+          FROM saved_games WHERE player_id = $1 ORDER BY played_at DESC, game_id LIMIT $3`, [id, d.have, OLD_APP]);
+        out.ids = rows.map(r => r.game_id);
+        out.games = rows.filter(r => r.game).map(r => r.game);
+      } else {
+        const { n } = (await db.query('SELECT count(*)::int AS n FROM saved_games WHERE player_id = $1', [id])).rows[0];
+        if (d.rev !== old.rev || d.count !== n) {
+          out.ids = (await db.query('SELECT game_id FROM saved_games WHERE player_id = $1 ORDER BY played_at DESC, game_id', [id])).rows.map(r => r.game_id);
+        }
+      }
       await db.query('COMMIT');
-      return { lessons, puzzles, ids: rows.map(r => r.game_id), games: rows.filter(r => r.game).map(r => r.game) };
+      return out;
     } catch (e) {
       await db.query('ROLLBACK').catch(() => { /* connection lost: the database undoes it */ });
       throw e;
     } finally { db.release(); }
+  }
+  async games(id, ids) {
+    return (await this.pool.query('SELECT game FROM saved_games WHERE player_id = $1 AND game_id = ANY($2::text[])', [id, ids])).rows.map(r => r.game);
   }
   // counts: { name: how many to add }
   async count(day, counts) {
@@ -163,13 +179,24 @@ class MemoryStore {
   async sync(id, d) {
     const p = this.players.get(id);
     if (!p) return null;
-    const s = p.saved ||= { lessons: [], puzzles: [], games: [] };
+    const s = p.saved ||= { lessons: [], puzzles: [], games: [], rev: 0 }, before = s.rev;
     s.lessons = mergeLessons(s.lessons, d.lessons);
     s.puzzles = mergePuzzles(s.puzzles, d.puzzles);
+    if (d.clear || d.removed.length || d.games.length) s.rev++;
     const gone = new Set([...d.removed, ...d.games.map(g => g.id)]);
     s.games = [...(d.clear ? [] : s.games.filter(g => !gone.has(g.id))), ...d.games]
       .sort((a, b) => b.at - a.at || (a.id < b.id ? -1 : 1)).slice(0, GAMES_KEPT);
-    return { lessons: s.lessons, puzzles: s.puzzles, ids: s.games.map(g => g.id), games: s.games.filter(g => !d.have.includes(g.id)) };
+    const out = { lessons: s.lessons, puzzles: s.puzzles, rev: s.rev };
+    if (d.have) {
+      const newest = s.games.slice(0, OLD_APP);
+      out.ids = newest.map(g => g.id);
+      out.games = newest.filter(g => !d.have.includes(g.id));
+    } else if (d.rev !== before || d.count !== s.games.length) out.ids = s.games.map(g => g.id);
+    return out;
+  }
+  async games(id, ids) {
+    const p = this.players.get(id), want = new Set(ids);
+    return p && p.saved ? p.saved.games.filter(g => want.has(g.id)) : [];
   }
   async deletePlayer(id) {
     this.players.delete(id);

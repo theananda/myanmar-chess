@@ -287,7 +287,7 @@ for (const dbUrl of urls) describe(dbUrl === 'memory' ? 'memory' : 'postgres', (
     const a = await signIn('saver'), b = await signIn('saver'), t = Date.now();
     const first = await sync(a, { lessons: [0, 2], puzzles: ['371-2'], games: [game('d1', t), game('X-1', t + 1, { mode: 'online', name: 'Ko Ko', xp: 30 })] });
     assert.deepEqual(first.ids, ['X-1', 'd1']);
-    const second = await sync(b, { owner: first.owner, lessons: [1, 2], games: [game('d2', t + 2)], have: ['d2'] });
+    const second = await sync(b, { owner: first.owner, lessons: [1, 2], games: [game('d2', t + 2)], have: ['d2'] }); // as the app up to v120 did
     assert.deepEqual([second.owner, second.lessons, second.puzzles, second.ids], [first.owner, [0, 2, 1], ['371-2'], ['d2', 'X-1', 'd1']]);
     assert.deepEqual(second.games.map(g => g.id), ['X-1', 'd1']);
     assert.deepEqual(second.games[0], { id: 'X-1', at: t + 1, mode: 'online', side: 0, start: Array(64).fill(0), moves: [100, 200], result: { winner: 0, why: 'byMate' }, name: 'Ko Ko', xp: 30 });
@@ -296,13 +296,26 @@ for (const dbUrl of urls) describe(dbUrl === 'memory' ? 'memory' : 'postgres', (
     assert.deepEqual((await sync(b, {})).lessons, [0, 2, 1], 'clearing games leaves the lessons');
   });
 
-  test('the last 100 games are kept', async () => {
-    const a = await signIn('many'), t = Date.now() - 1000;
-    await sync(a, { games: Array.from({ length: 100 }, (_, i) => game('g' + i, t + i)) });
-    const { ids } = await sync(a, { games: [game('new', t + 500), game('oldest', t - 1)] });
-    assert.equal(ids.length, 100);
-    assert.equal(ids[0], 'new');
-    assert.ok(!ids.includes('oldest') && !ids.includes('g0') && ids.includes('g1'));
+  test('a long history is kept, listed only when needed and fetched in parts', async () => {
+    const a = await signIn('many'), b = await signIn('many'), t = Date.now() - 1000;
+    let r = { rev: null }, count = 0;
+    for (let k = 0; k < 3; k++) {
+      r = await sync(a, { rev: r.rev, count: count += 100, games: Array.from({ length: 100 }, (_, i) => game(`g${k}-${i}`, t + k * 100 + i)) });
+      assert.equal(r.ids?.length, k ? undefined : 100);
+    }
+    assert.equal((await sync(a, { rev: r.rev, count })).ids, undefined);
+    assert.equal((await sync(a, { rev: r.rev, count: 299 })).ids.length, 300, 'a device that lost a game finds out');
+    const other = await sync(b, {});
+    assert.deepEqual([other.ids.length, other.ids[0], other.games], [300, 'g2-99', undefined]);
+    const { games } = await http('POST', '/games', { token: b, body: { ids: ['g0-0', 'g2-99', 'nope'] } });
+    assert.deepEqual(games.map(g => g.id).sort(), ['g0-0', 'g2-99']);
+    assert.deepEqual((await http('POST', '/games', { token: await signIn('nosy'), body: { ids: ['g0-0'] } })).games, []);
+    assert.equal((await http('POST', '/games', { body: { ids: [] } })).error, 'signin');
+    assert.equal((await http('POST', '/games', { token: b, body: {} })).error, 'badmessage');
+    await sync(b, { removed: ['g0-0'] });
+    assert.equal((await sync(a, { rev: r.rev, count })).ids.length, 299, 'and so does one that missed a change');
+    const old = await sync(a, { have: ['g2-99'] }); // the app up to v120
+    assert.deepEqual([old.ids.length, old.games.length], [100, 99]);
   });
 
   test('two devices saving at once lose nothing', async () => {
@@ -324,7 +337,7 @@ for (const dbUrl of urls) describe(dbUrl === 'memory' ? 'memory' : 'postgres', (
       assert.equal((await sync(a, bad)).error, 'badmessage');
     const odd = [game('<i>', 1), game('o1', 1, { start: [1] }), game('o2', 1, { result: { winner: 0, why: '<b>' } }), game('o3', 1, { moves: [-1] }), null];
     assert.deepEqual((await sync(a, { games: [...odd, game('fine', 2, { extra: 'x', name: 'x' })] })).ids, ['fine', 'm1']);
-    assert.ok(!('extra' in (await sync(a, {})).games[0]));
+    assert.ok(!('extra' in (await http('POST', '/games', { token: a, body: { ids: ['fine'] } })).games[0]));
     assert.equal((await sync(a, { games: [game('big', 1, { note: 'x'.repeat(600000) })] })).error, 'badmessage');
   });
 

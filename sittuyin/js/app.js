@@ -512,7 +512,7 @@
 
   // ---------- AI worker ----------
   let worker = null;
-  try { worker = new Worker('js/ai-worker.js?v=120'); } catch (e) { worker = null; }
+  try { worker = new Worker('js/ai-worker.js?v=121'); } catch (e) { worker = null; }
   let aiSeq = 0;
   const aiWaiting = {};
   if (worker) {
@@ -1036,7 +1036,7 @@
   function showSaved(d) {
     lessonDone = new Set(d.lessons); storeLessons();
     pzDone = new Set(d.puzzles); storePuzzles();
-    past = d.past.sort((a, b) => b.at - a.at).slice(0, PAST_MAX); storePast();
+    past = d.past.sort((a, b) => b.at - a.at); storePast();
     renderLesson(); renderPuzzle(); renderHome();
     if (!showPast) return;
     // Keep the replay the player is watching, unless its game is gone.
@@ -1517,12 +1517,17 @@
 
 
   // ---------- past games ----------
-  // Kept on this device, and with the account of a signed-in player (sync.js). Newest first; the oldest go when the list is full.
-  const PAST_MAX = 100;
+  // Kept on this device, and with the account of a signed-in player (sync.js). Newest first.
+  const PAST_PAGE = 50; // games added to the list at a time
+  let pastShown = PAST_PAGE;
   let pastFilter = 'all';
   const inFilter = h => pastFilter === 'all' || (h.mode === 'ai') === (pastFilter === 'ai');
   function storePast() {
-    try { localStorage.setItem('sittuyin-history', JSON.stringify(past)); } catch (e) { /* storage blocked or full */ }
+    // A browser gives a site about 5 MB, some thousands of games. If that is ever full, the
+    // oldest games are left out of this device's copy, with some room for the other settings.
+    for (let n = past.length; ; n = Math.floor(n * .9)) {
+      try { localStorage.setItem('sittuyin-history', JSON.stringify(past.slice(0, n))); return; } catch (e) { if (!n) return; /* storage blocked */ }
+    }
   }
   function saveHistory() {
     if (!game.moves.length || game.result.why === 'onLost') return;
@@ -1535,7 +1540,6 @@
       start: Array.from(game.setupBoard), moves: game.moves.map(mv => mv.m), result: game.result
     });
     past.sort((a, b) => b.at - a.at);
-    past.length = Math.min(past.length, PAST_MAX);
     storePast();
     if (sync) sync.changed();
   }
@@ -1569,11 +1573,13 @@
     $('#hs-empty').hidden = list.length > 0;
     $('#hs-empty').textContent = t(past.length ? 'hsNone' : 'hsEmpty');
     $('#hs-clear').hidden = !past.length;
+    $('#hs-stats').hidden = !past.some(h => h.mode !== 'pvp');
     // Two players on one device have no "you", so those games are not counted.
     const own = list.filter(h => h.mode !== 'pvp'), count = k => num(own.filter(h => pastResult(h)[0] === k).length);
     $('#hs-score').hidden = !own.length;
     $('#hs-score').textContent = t('hsScore', { w: count('win'), l: count('loss'), d: count('draw') });
-    $('#hs-list').innerHTML = list.map(h => {
+    $('#hs-more').hidden = list.length <= pastShown;
+    $('#hs-list').innerHTML = list.slice(0, pastShown).map(h => {
       const [cls, text] = pastResult(h);
       return `<button type="button" role="radio" aria-checked="${!!replay && h.id === replay.h.id}" data-id="${esc(h.id)}">
         <span class="gp-players">${esc(pastName(h))}</span><span class="hs-res ${cls}">${text}</span>
@@ -1588,7 +1594,42 @@
       row('gameResult', ending + (h.xp ? ` · +${num(h.xp)} XP` : ''));
     return ending;
   }
-  $('#hs-filter').addEventListener('change', e => { pastFilter = e.target.value; loadPast(''); });
+  $('#hs-more').addEventListener('click', () => {
+    const at = pastShown;
+    pastShown += PAST_PAGE; renderPast();
+    const next = $$('#hs-list button')[at];
+    if (next) next.focus();
+  });
+
+  // The player's own results, worked out from the past games on this device. Games
+  // between two people on one device have no "you" and are left out.
+  function renderStats() {
+    const own = past.filter(h => h.mode !== 'pvp'); // newest first
+    const tally = list => {
+      const n = { win: 0, draw: 0, loss: 0 };
+      for (const h of list) n[pastResult(h)[0]]++;
+      return n;
+    };
+    const rate = (n, all) => t('stPercent', { n: num(Math.round(n / all * 100)) });
+    const bar = n => `<span class="st-bar" aria-hidden="true">${['win', 'draw', 'loss'].filter(k => n[k]).map(k => `<i class="${k}" style="flex-grow:${n[k]}"></i>`).join('')}</span>`;
+    const score = n => t('hsScore', { w: num(n.win), l: num(n.loss), d: num(n.draw) });
+    let best = 0, run = 0;
+    for (const h of own.slice().reverse()) { run = pastResult(h)[0] === 'win' ? run + 1 : 0; best = Math.max(best, run); }
+    const all = tally(own), moves = own.reduce((n, h) => n + Math.ceil(h.moves.length / 2), 0);
+    const tile = (k, v) => `<div><dt>${t(k)}</dt><dd>${v}</dd></div>`;
+    const group = (title, rows) => `<h3 class="label">${t(title)}</h3><ul class="st-rows">${rows.map(([name, list]) => {
+      if (!list.length) return '';
+      const n = tally(list);
+      return `<li><b>${name}</b><span>${rate(n.win, list.length)}</span>${bar(n)}<small>${score(n)}</small></li>`;
+    }).join('')}</ul>`;
+    $('#st-body').innerHTML = !own.length ? '' : `<dl class="st-tiles">${tile('stGames', num(own.length))}${tile('stRate', rate(all.win, own.length))}${tile('stStreak', num(run))}${tile('stBest', num(best))}</dl>
+      <div class="st-total">${bar(all)}<p class="st-key">${[['win', 'hsWin'], ['draw', 'draw'], ['loss', 'hsLoss']].map(([k, label]) => `<span><i class="${k}"></i>${t(label)} ${num(all[k])}</span>`).join('')}</p></div>
+      ${group('stAgainst', [...['easy', 'medium', 'hard'].map(l => [`${t('vsComputer')} · ${t(l)}`, own.filter(h => h.mode === 'ai' && h.level === l)]), [t('stOnline'), own.filter(h => h.mode === 'online')]])}
+      ${group('stSide', [0, 1].map(s => [t(s === 0 ? 'green' : 'black'), own.filter(h => h.side === s)]))}
+      <p class="note">${t('stAverage', { n: num(Math.round(moves / own.length)) })} ${t('stNote')}</p>`;
+  }
+  $('#hs-stats').addEventListener('click', () => { renderStats(); $('#dlg-stats').showModal(); });
+  $('#hs-filter').addEventListener('change', e => { pastShown = PAST_PAGE; pastFilter = e.target.value; loadPast(''); });
   $('#hs-clear').addEventListener('click', () => $('#dlg-clear').showModal());
   $('#dlg-clear').addEventListener('close', () => {
     if ($('#dlg-clear').returnValue !== 'yes') return;

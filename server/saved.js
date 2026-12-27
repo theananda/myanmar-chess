@@ -3,7 +3,11 @@
  * record is rebuilt from the fields the app uses, and nothing else is kept. */
 'use strict';
 
-const GAMES_KEPT = 100; // per player, newest first; the app keeps as many
+// Every game is kept. The limit is far above what a person plays, and only stops
+// a broken or hostile client from filling the database.
+const GAMES_KEPT = 20000;
+const OLD_APP = 100; // the app up to v120 kept this many, and sends "have"
+const MAX_SENT = 100, MAX_ASKED = 200; // games in one message
 const MAX_LESSONS = 200, MAX_PUZZLES = 1000, MAX_MOVES = 2000;
 const DAY = 864e5;
 
@@ -34,18 +38,21 @@ function cleanGame(g, now) {
 // Returns null when the message is not one the app sends. A damaged game is only
 // left out, so that it cannot hold up the others.
 function cleanSaved(msg, now = Date.now()) {
-  const { lessons = [], puzzles = [], games = [], have = [], removed = [], clear = false, owner = null } = msg;
+  const { lessons = [], puzzles = [], games = [], have = null, removed = [], clear = false, owner = null, rev = null, count = null } = msg;
   if (!listOf(lessons, MAX_LESSONS, v => whole(v, 0, MAX_LESSONS - 1))) return null;
   if (!listOf(puzzles, MAX_PUZZLES, v => typeof v === 'string' && PUZZLE.test(v))) return null;
-  if (!listOf(have, 2 * GAMES_KEPT, gameId) || !listOf(removed, 1000, gameId)) return null;
-  if (!Array.isArray(games) || games.length > GAMES_KEPT || (owner !== null && typeof owner !== 'string')) return null;
+  if ((have !== null && !listOf(have, 2 * OLD_APP, gameId)) || !listOf(removed, 1000, gameId)) return null;
+  if (!Array.isArray(games) || games.length > MAX_SENT || (owner !== null && typeof owner !== 'string')) return null;
   const good = new Map();
   for (const g of games) { const c = cleanGame(g, now); if (c) good.set(c.id, c); }
-  return { lessons, puzzles, games: [...good.values()], have, removed, clear: clear === true, owner };
+  return { lessons, puzzles, games: [...good.values()], have, removed, clear: clear === true, owner, rev, count };
 }
+
+// The ids of a request for games, or null.
+const cleanIds = msg => (listOf(msg.ids, MAX_ASKED, gameId) ? msg.ids : null);
 
 const union = (a, b, max) => [...new Set([...a, ...b])].slice(0, max);
 const mergeLessons = (a, b) => union(a, b, MAX_LESSONS);
 const mergePuzzles = (a, b) => union(a, b, MAX_PUZZLES);
 
-module.exports = { cleanSaved, mergeLessons, mergePuzzles, GAMES_KEPT };
+module.exports = { cleanSaved, cleanIds, mergeLessons, mergePuzzles, GAMES_KEPT, OLD_APP };

@@ -374,6 +374,28 @@ html[lang="my"] .lesson-card h2 { font-weight: 400; line-height: 1.65; }
 .hs-list .gp-event { grid-column: 1 / -1; }
 .hs-res { font-size: 13px; font-weight: 600; color: var(--ink-2); }
 .hs-res.win { color: var(--gold-hi); }
+.hs-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.st { display: grid; gap: 14px; }
+#st-title { outline: none; }
+.st h3 { margin: 6px 0 -4px; }
+.st-tiles { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.st-tiles div { display: flex; flex-direction: column-reverse; justify-content: flex-end; padding: 10px 14px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-m); }
+.st-tiles dt { font-size: 13px; color: var(--ink-2); }
+.st-tiles dd { margin: 0; font-size: 24px; font-weight: 600; }
+.st-total { display: grid; gap: 8px; }
+.st-bar { display: flex; gap: 2px; height: 8px; border-radius: 4px; overflow: hidden; }
+.st-total .st-bar { height: 14px; }
+.st-bar i { flex: 0 1 0; min-width: 3px; }
+.st .win { background: #c98500; }
+.st .draw { background: #b9aea4; }
+.st .loss { background: #d8483f; }
+.st-key { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 14px; }
+.st-key i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; }
+.st-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.st-rows li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 5px 10px; font-size: 15px; }
+.st-rows b { font-weight: 600; }
+.st-rows .st-bar, .st-rows small { grid-column: 1 / -1; }
+.st-rows small { font-size: 13px; color: var(--ink-2); }
 .hs-foot { margin-top: 12px; justify-items: start; }
 .games-layout .a-board { display: flex; flex-direction: column; gap: 12px; }
 .replay-dock { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; border-radius: var(--r-l); background: linear-gradient(180deg, rgba(60, 25, 20, .9), rgba(30, 12, 11, .95)); border: 1px solid rgba(245, 184, 0, .2); }

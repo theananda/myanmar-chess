@@ -11,7 +11,7 @@ Signing in with Google is needed only to play random opponents. The database hol
 - `players`: a random id, a one-way hash of the Google account id, the chosen nickname, XP
 - `sessions`: a hash of each sign-in token, the player and an expiry date 60 days ahead
 - `progress`: the lessons finished and puzzles solved
-- `saved_games`: the last 100 finished games of each player, with an online opponent's nickname
+- `saved_games`: the finished games of each player (at most 20,000, `GAMES_KEPT` in `saved.js`), with an online opponent's nickname
 
 A fifth table, `daily_totals`, holds plain counts per day for the stats page (`totals.js`), not linked to any player.
 

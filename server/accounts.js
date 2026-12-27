@@ -3,12 +3,14 @@
  *   GET    /info      { google, player }  google is the client id, or null
  *   POST   /signin    { credential } -> { token, player }
  *   PATCH  /account   { name } -> { player }
- *   POST   /sync      { owner, lessons, puzzles, games, have, removed, clear }
- *                     -> { owner, lessons, puzzles, ids, games }
+ *   POST   /sync      { owner, lessons, puzzles, games, removed, clear, rev, count }
+ *                     -> { owner, lessons, puzzles, rev, ids }
  *                     owner is the account the device last synced with, or null. For another
- *                     account nothing is saved and the error is "otherplayer". have lists the
- *                     saved games on the device; games answers with the ones it lacks, and ids
- *                     with all that the account has.
+ *                     account nothing is saved and the error is "otherplayer". rev is the one
+ *                     from the last answer, and count how many games the account should now
+ *                     have. When either is wrong, ids lists all the games in the account.
+ *                     The app up to v120 sends have instead; see store.js.
+ *   POST   /games     { ids } -> { games }
  *   POST   /signout
  *   DELETE /account   removes the player and every sign-in at once
  *   GET    /stats?days=30   daily totals, for the owner: the bearer token is STATS_KEY
@@ -18,7 +20,7 @@
 'use strict';
 const crypto = require('node:crypto');
 const { dayOf } = require('./totals.js');
-const { cleanSaved } = require('./saved.js');
+const { cleanSaved, cleanIds } = require('./saved.js');
 const { OAuth2Client } = require('google-auth-library');
 
 const MAX_BODY = 8192, MAX_SYNC = 512 * 1024;
@@ -109,6 +111,11 @@ function createAccounts({ store, clientId, verify, allowed, onChange, onDelete, 
       const saved = await store.sync(player.id, sent);
       if (!saved) throw new HttpError(401, 'signin');
       return { owner: player.id, ...saved };
+    },
+    'POST /games': async req => {
+      const player = await current(req), ids = cleanIds(await body(req, 5 * MAX_BODY));
+      if (!ids) throw new HttpError(400, 'badmessage');
+      return { games: await store.games(player.id, ids) };
     },
     'POST /signout': async req => {
       const token = tokenOf(req);

@@ -68,6 +68,7 @@
       },
       async rename(name) { player = (await call('PATCH', '/account', { name })).player; onChange(); },
       sync(body) { return call('POST', '/sync', body); },
+      games(ids) { return call('POST', '/games', { ids }); },
       async signOut() { await call('POST', '/signout'); this.forget(); },
       async remove() { await call('DELETE', '/account'); this.forget(); },
       forget() {
