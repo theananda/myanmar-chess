@@ -62,8 +62,8 @@
   document.addEventListener('click', e => {
     const b = e.target.closest('[data-go]');
     if (!b) return;
-    if (b.dataset.lesson != null) { show('learn'); loadLesson(+b.dataset.lesson); return; }
-    if (b.dataset.puzzle != null) { show('puzzles'); loadPuzzle(+b.dataset.puzzle); return; }
+    if (b.dataset.lesson != null) { show('learn'); openLesson(+b.dataset.lesson); return; }
+    if (b.dataset.puzzle != null) { show('puzzles'); openPuzzle(+b.dataset.puzzle); return; }
     if (b.dataset.game != null) { show('games'); loadGame(GAMES.findIndex(x => x.g.id === b.dataset.game)); return; }
     show(b.dataset.go);
     if (b.dataset.anchor) $('#' + b.dataset.anchor).scrollIntoView();
@@ -280,6 +280,18 @@
     lessonBoard.banner('');
     renderLesson();
   }
+  // After picking a lesson or puzzle: back to its heading and board, with the list still showing the pick.
+  function showFromTop(name) {
+    const panel = $('#view-' + name), side = $('.a-side', panel), cur = $('.lesson-list [aria-current]', panel);
+    window.scrollTo({ top: 0, behavior: 'auto' });
+    $('.a-main', panel).scrollTop = 0;
+    if (cur && side.scrollHeight > side.clientHeight) {
+      const a = cur.getBoundingClientRect(), b = side.getBoundingClientRect();
+      if (a.top < b.top || a.bottom > b.bottom) side.scrollTop += a.top - b.top - (b.height - a.height) / 2;
+    }
+    $('h2', panel).focus({ preventScroll: true });
+  }
+  function openLesson(i) { loadLesson(i); showFromTop('learn'); }
   // Lessons with a line: play the book's moves up to number n.
   function lessonStep(n) {
     const L = LESSONS[lessonIdx], fwd = n === lstep + 1;
@@ -331,7 +343,7 @@
       (i === 0 || chOf(i) !== chOf(i - 1) ? `<li class="ch-head">${t('chapter')} ${lang === 'my' ? toMyNum(chOf(i) + 1) : chOf(i) + 1} · ${t('ch' + chOf(i))}</li>` : '') +
       `<li><button type="button" class="${lessonDone.has(i) ? 'done' : ''}" ${i === lessonIdx ? 'aria-current="step"' : ''} data-i="${i}">
         <span class="ln">${lessonDone.has(i) ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 18-5.7-5.7 1.4-1.4 4.3 4.3 9.2-9.2 1.4 1.4z"/></svg>' : i - LESSONS.findIndex(x => (x.ch || 0) === chOf(i)) + 1}</span><span class="lt">${I18N[lang].lessons[i].title}</span></button></li>`).join('');
-    $$('#lesson-progress button').forEach(b => b.addEventListener('click', () => loadLesson(+b.dataset.i)));
+    $$('#lesson-progress button').forEach(b => b.addEventListener('click', () => openLesson(+b.dataset.i)));
     const prev = $('#lesson-prev'), next = $('#lesson-next'), reset = $('#lesson-reset');
     prev.textContent = t('prev'); reset.textContent = t('tryAgain');
     prev.disabled = lessonIdx === 0;
@@ -422,17 +434,17 @@
     lessonDone.add(i);
     try { localStorage.setItem('sittuyin-lessons', JSON.stringify([...lessonDone])); } catch (e) { /* ignore */ }
   }
-  $('#lesson-prev').addEventListener('click', () => loadLesson(lessonIdx - 1));
+  $('#lesson-prev').addEventListener('click', () => openLesson(lessonIdx - 1));
   $('#lesson-reset').addEventListener('click', () => loadLesson(lessonIdx));
   $('#lesson-next').addEventListener('click', () => {
     if (!LESSONS[lessonIdx]) { show('play'); return; }
     if (!LESSONS[lessonIdx].goal) markLessonDone(lessonIdx);
-    loadLesson(lessonIdx + 1);
+    openLesson(lessonIdx + 1);
   });
 
   // ---------- AI worker ----------
   let worker = null;
-  try { worker = new Worker('js/ai-worker.js?v=116'); } catch (e) { worker = null; }
+  try { worker = new Worker('js/ai-worker.js?v=117'); } catch (e) { worker = null; }
   let aiSeq = 0;
   const aiWaiting = {};
   if (worker) {
@@ -1339,11 +1351,23 @@
   }
   const gName = (g, side) => (lang === 'my' && g[side + 'My']) || g[side];
   const gYear = g => g.yearLabel ? g.yearLabel[lang] : g.year;
+  function parkReplayInfo() { $('#view-games .a-main').append($('#replay-info')); }
+  // The details move from one game to another, so keep the tapped game where it was on the screen.
+  function pickGame(i, b) {
+    const top = b.getBoundingClientRect().top, main = $('#view-games .a-main');
+    loadGame(i);
+    const now = $('#game-pick [aria-checked="true"]'), off = () => now.getBoundingClientRect().top - top;
+    main.scrollTop += off();
+    window.scrollBy(0, off());
+    now.focus({ preventScroll: true });
+  }
   function renderFamous() {
     const { g } = GAMES[gIdx];
+    parkReplayInfo();
     $('#game-pick').innerHTML = GAMES.map((x, i) => `<button type="button" role="radio" aria-checked="${i === gIdx}" data-i="${i}">
       <span class="gp-players">${gName(x.g, 'red')} – ${gName(x.g, 'black')}</span><span class="gp-event">${x.g.event[lang]} · ${gYear(x.g)} · ${x.g.result}</span></button>`).join('');
-    $$('#game-pick button').forEach(b => b.addEventListener('click', () => loadGame(+b.dataset.i)));
+    $$('#game-pick button').forEach(b => b.addEventListener('click', () => pickGame(+b.dataset.i, b)));
+    $('#game-pick [aria-checked="true"]').after($('#replay-info')); // the details open under the chosen game
     $('#game-meta').innerHTML =
       `<dt>${t('green')}</dt><dd>${gName(g, 'red')} · ${t('arr_' + g.openRed)}</dd>` +
       `<dt>${t('black')}</dt><dd>${gName(g, 'black')} · ${g.openBlack[lang]}</dd>` +
@@ -1450,6 +1474,7 @@
     return `${day}, ${two(d.getHours())}:${two(d.getMinutes())}`;
   }
   function renderPast() {
+    parkReplayInfo();
     const list = past.filter(inFilter);
     $$('#hs-filter input').forEach(i => { i.checked = i.value === pastFilter; });
     $('#hs-empty').hidden = list.length > 0;
@@ -1491,6 +1516,7 @@
   const mvKey = m => sqName(mFrom(m)) + sqName(mTo(m)) + (mPromo(m) ? '=' : '');
   const pzNum = n => lang === 'my' ? toMyNum(n) : String(n);
   function pzGroup(n) { return n <= 5 ? n : 9; }
+  function openPuzzle(i) { loadPuzzle(i); showFromTop('puzzles'); }
   function loadPuzzle(i) {
     if (!PUZ.length) return;
     clearTimeout(pzTimer);
@@ -1540,7 +1566,7 @@
       html += `<li><button type="button" class="${pzDone.has(x.id) ? 'done' : ''}" ${i === pzIdx ? 'aria-current="step"' : ''} data-i="${i}"><span class="ln">${pzDone.has(x.id) ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 18-5.7-5.7 1.4-1.4 4.3 4.3 9.2-9.2 1.4 1.4z"/></svg>' : pzNum(i + 1)}</span><span class="lt">${t('pzListItem').replace('{d}', pzNum(x.diagram)).replace('{n}', pzNum(x.n))}</span></button></li>`;
     });
     const list = $('#pz-list'); list.innerHTML = html;
-    $$('button', list).forEach(b => b.addEventListener('click', () => loadPuzzle(+b.dataset.i)));
+    $$('button', list).forEach(b => b.addEventListener('click', () => openPuzzle(+b.dataset.i)));
     $('#pz-progress').textContent = t('pzDone').replace('{n}', pzNum(pzDone.size)).replace('{total}', pzNum(PUZ.length));
     pzBoard.mark(pzMarks());
   }
@@ -1592,7 +1618,7 @@
     if (typeof d.showModal === 'function' && !d.open) d.showModal();
   }
   $('#dlg-pz-done').addEventListener('close', () => {
-    if ($('#dlg-pz-done').returnValue === 'next') loadPuzzle(pzNextIdx());
+    if ($('#dlg-pz-done').returnValue === 'next') openPuzzle(pzNextIdx());
   });
   function onPuzzleSquare(s) {
     if (pzState !== 'play' || !pzNode) return;
@@ -1612,8 +1638,8 @@
     } else $('#pz-actions').innerHTML = '';
   }
   $('#pz-reset').addEventListener('click', () => loadPuzzle(pzIdx));
-  $('#pz-prev').addEventListener('click', () => loadPuzzle(pzIdx - 1));
-  $('#pz-next').addEventListener('click', () => loadPuzzle(pzIdx + 1));
+  $('#pz-prev').addEventListener('click', () => openPuzzle(pzIdx - 1));
+  $('#pz-next').addEventListener('click', () => openPuzzle(pzIdx + 1));
   $('#pz-hint').addEventListener('click', () => {
     if (!pzNode) return;
     const key = Object.keys(pzNode)[0];
