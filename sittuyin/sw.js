@@ -14,6 +14,7 @@ const ASSETS = [
   './js/sync.js?v=125',
   './js/counts.js?v=125',
   './privacy.html',
+  './delete-account.html',
   './js/ai.js?v=125',
   './js/pieces.js?v=125',
   './js/games.js?v=125',

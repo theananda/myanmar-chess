@@ -16,4 +16,14 @@ A small Android app (`org.sittuyin.app`, Android 7 and later) that opens https:/
 
 ## Signing key
 
-The key is not in this repository and must never be added. Phones accept an update only when it is signed with the same key as the installed app. `sittuyin/.well-known/assetlinks.json` holds the key's public fingerprint. Without a match, the app shows a browser address bar. If the app is published on Google Play, add Play's signing fingerprint to that file as well.
+The key is not in this repository and must never be added. Phones accept an update only when it is signed with the same key as the installed app. `sittuyin/.well-known/assetlinks.json` holds the key's public fingerprint. Without a match, the app shows a browser address bar. If Google Play signs the app with any other key, add that key's fingerprint to the file as well.
+
+## Google Play
+
+Play takes an app bundle, signed with a separate upload key (not the release key above):
+
+```sh
+SITTUYIN_KEYSTORE_PROPERTIES=/path/to/play-upload.properties ./gradlew bundleRelease
+```
+
+In Play Console, choose the release key above as the app signing key before the first open test or production release. The Play version and the APK from the site then update each other, and `assetlinks.json` stays the same. Every upload needs a new `versionCode`, shared with the APK.

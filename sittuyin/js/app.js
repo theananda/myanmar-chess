@@ -1339,6 +1339,13 @@
     if (!dlgAccount.open) dlgAccount.showModal();
     showGoogleButton();
   }
+  // delete-account.html links here with ?account, for people who no longer have the app.
+  async function bootAccount() {
+    if (!account || !new URLSearchParams(location.search).has('account')) return;
+    history.replaceState(history.state, '', location.pathname + location.hash);
+    await account.refresh().catch(() => { /* the dialog says so if the server is away */ });
+    if (account.available) openAccount();
+  }
   async function accountTask(work, okMsg) {
     accountBusy = true; accountMsg = ''; renderAccount();
     try { await work(); accountMsg = okMsg || ''; } catch (e) { accountMsg = accountError(e.message); }
@@ -1441,6 +1448,8 @@
   window.addEventListener('appinstalled', () => { installEvt = null; installBtn.hidden = true; });
   // The Android app can't be used on an iPhone or iPad (iPads report themselves as Macs).
   if (/iPhone|iPad|iPod/.test(navigator.userAgent) || (/Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1)) $('#m-apk').hidden = true;
+  // Opened by the Android app: never offer the APK there, even when the browser shows it with an address bar.
+  if (new URLSearchParams(location.search).get('app') === 'android') $('#m-apk').hidden = true;
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => { /* offline support unavailable */ }));
   }
@@ -1882,4 +1891,5 @@
   show(VIEWS.includes(start) ? start : 'home');
   renderHome();
   bootOnline(start);
+  bootAccount();
 })();
