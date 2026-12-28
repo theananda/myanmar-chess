@@ -280,6 +280,8 @@
   }
 
   // ---------- tutorial ----------
+  // Progress is saved by a lesson's place in this list (its number), so add new lessons at the end and never move one.
+  // The order in which they are shown is LESSON_CHAPTERS in i18n.js.
   const LESSONS = [
     { icon: 0, pieces: {}, promoStars: 0 },
     { icon: K, pieces: { d4: [0, K] }, goal: { type: 'reach', piece: K, sq: 'f6' } },
@@ -294,62 +296,63 @@
     { icon: 0, pieces: { e1: [0, K], h2: [0, R], e5: [1, K] } },
     { icon: R, pieces: { a1: [0, R], c1: [0, E], e1: [0, N], g1: [0, G], a3: [0, P], b3: [0, P], c3: [0, P] } },
     { icon: 0, template: 4 },
-    // Chapter 2 — Beginner's Guide (U Bha's book, chapters 6 and 14)
-    { ch: 1, bk: 14, icon: P, pieces: { b4: [0, P], c3: [0, P], a5: [1, P], c5: [1, P], d6: [1, P] }, goal: { type: 'reach', piece: P, sq: 'c5' } },
-    { ch: 1, bk: 6, icon: 0, template: [8, 12] },
-    { ch: 1, bk: 14, icon: N, pieces: { d4: [0, N], g2: [0, K], e6: [1, P], d7: [1, P], c7: [1, K] }, zone: ['e6', 'd7'] },
-    { ch: 1, bk: 14, icon: K, pieces: { e4: [0, K], c5: [1, N], g6: [1, E], b8: [1, K] }, zone: ['d4', 'e4', 'd5', 'e5'] },
-    { ch: 1, bk: 14, icon: R, pieces: { d1: [0, R], g2: [0, K], a3: [0, P], b3: [0, P], c3: [0, P], e4: [0, P], f4: [0, P], g4: [0, P], a6: [1, P], b6: [1, P], c6: [1, P], e5: [1, P], f5: [1, P], g5: [1, P], c7: [1, K] }, zone: ['d2', 'd3', 'd4', 'd5', 'd6', 'd7', 'd8'] },
-    { ch: 1, bk: 14, icon: N, pieces: { a1: [0, N], e5: [0, N], d4: [0, P], g2: [0, K], c7: [1, K] }, zone: ['a1', 'b1', 'a2', 'b2', 'g1', 'h1', 'g2', 'h2', 'a7', 'b7', 'a8', 'b8', 'g7', 'h7', 'g8', 'h8'] },
-    { ch: 1, bk: 14, icon: K, pieces: { g2: [0, K], e3: [0, G], f3: [0, E], b7: [1, R], e8: [1, R], c7: [1, K] } },
-    // Chapter 3 — Strategies (chapters 11, 12, 16 and 17)
-    { ch: 2, bk: 11, icon: E, pieces: { c4: [0, E], f4: [0, N] }, zone: ['b5', 'c5', 'd5', 'b3', 'd3', 'e6', 'g6', 'd5', 'h5', 'd3', 'h3', 'e2', 'g2'] },
-    { ch: 2, bk: 12, icon: P, pieces: { d4: [0, P], e4: [0, P], a3: [0, P], a4: [0, P], g2: [0, K], d5: [1, P], c7: [1, K] }, zone: ['a3', 'a4'] },
-    { ch: 2, bk: 12, icon: G, pieces: { e3: [0, G], b1: [0, K], c5: [1, R], e5: [1, N], h8: [1, K] }, goal: { type: 'reach', piece: G, sq: 'd4' } },
-    { ch: 2, bk: 12, icon: P, pieces: { e3: [0, K], d4: [0, P], e5: [0, P], b8: [1, R], g7: [1, K] } },
-    { ch: 2, bk: 11, icon: E, pieces: { a6: [0, K], c7: [0, G], c6: [0, E], a8: [1, K] }, goal: { type: 'mate' } },
-    { ch: 2, bk: 16, icon: N, pieces: { b2: [0, K], e5: [0, N], h8: [1, K], g8: [1, R], g7: [1, P], h7: [1, P] }, goal: { type: 'mate' } },
-    // Chapter 4 — Checks and setups. src: k = U Kyin Maung and U Tun Hla (1965), m = Maung Maung Aye (1989), with page numbers
-    { ch: 3, src: { m: '100–102' }, icon: 0, template: [9, 10], zone: ['d4', 'e4', 'd5', 'e5'] },
-    { ch: 3, src: { m: '48' }, icon: R, pieces: { b1: [0, K], e1: [0, R], e3: [0, N], e7: [1, K], a5: [1, R] }, goal: { type: 'check', by: [R], hits: 'a5' } },
-    { ch: 3, src: { m: '51' }, icon: N, pieces: { g2: [0, K], b1: [0, R], b3: [0, N], b7: [1, K], d6: [1, P] }, goal: { type: 'check', by: [N, R] } },
-    { ch: 3, src: { m: '56' }, icon: N, pieces: { e1: [0, K], c3: [0, N], d3: [0, P], e8: [1, R], c5: [1, K] }, goal: { type: 'check', by: [N] } },
-    { ch: 3, src: { m: '52' }, icon: R, pieces: { b1: [0, K], a1: [0, R], d4: [1, K], g4: [1, R] }, goal: { type: 'reach', piece: R, sq: 'a4' } },
-    { ch: 3, src: { m: '65' }, icon: K, pieces: { d3: [0, K], d4: [1, N], g8: [1, K] }, zone: ['c4', 'e4', 'd5', 'd3'] },
-    { ch: 3, src: { m: '116–117' }, icon: 0, template: [7, 9] },
-    { ch: 3, src: { k: '264–266' }, icon: 0, template: [8, 12], shift: ['c7', 'b6'], line: 'e4-d5 e6-d5 b3-b4 a5-b4 a3-b4 c5-c4 e3-d4 e7-e6 g4-g5 e6-f5' },
-    // Chapter 5 — Catching the king: step through the book's moves, then play the last one
-    { ch: 4, src: { m: '108–109' }, icon: R, pieces: { f5: [0, K], f3: [0, G], c1: [0, R], d5: [1, K] }, goal: { type: 'mate' }, line: 'f3-e4 d5-d4 c1-c6 d4-e3 c6-d6 e3-f2 f5-f4 f2-e2 e4-f3 e2-f2 d6-d8 f2-e1 f4-g3 e1-f1' },
-    { ch: 4, src: { m: '105–106', k: '75–84' }, icon: R, pieces: { e3: [0, K], a1: [0, R], d5: [1, K] }, goal: { type: 'mate' }, line: 'a1-a5 d5-e6 e3-e4 e6-d6 a5-e5 d6-c6 e5-d5 c6-b6 e4-d4 b6-c6 d4-c4 c6-b6 d5-c5 b6-a6 c5-b5 a6-a7 c4-c5 a7-a6 c5-c6 a6-a7 b5-a5 a7-b8 a5-a4 b8-c8' },
-    { ch: 4, src: { m: '109–110' }, icon: E, pieces: { b2: [0, K], c4: [0, E], d4: [0, N], b6: [1, K] }, goal: { type: 'mate' }, line: 'b2-c3 b6-c7 c4-d5 c7-d7 d4-f5 d7-c7 c3-c4 c7-d7 c4-c5 d7-c8 d5-c6 c8-b8 f5-d6 b8-a7 c5-b5 a7-b8 b5-b6 b8-a8' },
-    { ch: 4, src: { m: '106–108' }, icon: E, pieces: { d2: [0, K], d3: [0, G], c2: [0, E], a3: [1, K] }, goal: { type: 'mate' }, line: 'c2-c3 a3-a4 d3-c4 a4-a3 d2-c2 a3-a4 c4-b3 a4-a3 c3-b2 a3-b4 c2-d3 b4-c5 d3-e4 c5-d6 e4-f5 d6-e7 b2-c3 e7-f7 c3-d4 f7-g7 f5-g5 g7-f7 b3-c4 f7-e6 c4-d5 e6-f7 d4-c5 f7-e7 g5-g6 e7-d7 g6-f7 d7-c7 d5-c6 c7-d8 c5-b6 d8-c8 f7-e7 c8-b8 c6-d7 b8-a8 e7-d6 a8-b8 d6-c6 b8-a8 c6-b5 a8-b8 b5-a6 b8-a8' },
-    { ch: 4, src: { m: '103–104' }, icon: N, pieces: { b2: [0, K], e6: [0, G], d5: [0, N], b7: [1, K] }, goal: { type: 'mate' }, line: 'e6-d7 b7-a6 d7-c6 a6-a5 b2-b3 a5-a6 b3-b4 a6-a7 b4-a5 a7-b8 c6-d7 b8-b7 a5-b5 b7-a7 d5-c7 a7-b7 c7-a6 b7-a8 a6-c5 a8-b8 b5-c6 b8-a7 c6-c7 a7-a8 c7-b6 a8-b8 c5-a6 b8-a8 a6-c7 a8-b8 c7-b5 b8-a8 b5-a7 a8-b8 d7-c8 b8-a8 c8-b7 a8-b8' },
-    { ch: 4, src: { m: '134–135' }, icon: N, pieces: { d4: [0, K], c3: [0, N], f3: [0, N], e6: [1, K] } },
-    // Chapter 6 — Starting positions: the eight standard setups, each against its answer, then the swapped general.
-    // New chapters go at the end of the list, as progress is saved by a lesson's place in it.
-    { ch: 5, bk: 6, src: { m: '113–114' }, icon: K, template: [7, 9], goal: { type: 'place', piece: K } },
-    { ch: 5, bk: 6, src: { m: '114' }, icon: N, template: [9, 10], goal: { type: 'place', piece: N } },
-    { ch: 5, bk: 6, src: { m: '114' }, icon: N, template: [10, 11], goal: { type: 'place', piece: N } },
-    { ch: 5, bk: 6, src: { m: '117' }, icon: N, template: [11, 8], goal: { type: 'place', piece: N } },
-    { ch: 5, bk: 6, src: { m: '115', k: '264–265' }, icon: N, template: [8, 12], goal: { type: 'place', piece: N } },
-    { ch: 5, bk: 6, src: { m: '117–120' }, icon: N, template: [12, 13], goal: { type: 'place', piece: N } },
-    { ch: 5, bk: 6, src: { m: '115' }, icon: G, template: [13, 14], goal: { type: 'place', piece: G } },
-    { ch: 5, bk: 6, src: { m: '117' }, icon: E, template: [14, 8], goal: { type: 'place', piece: E } },
-    { ch: 5, src: { m: '118', k: '267' }, icon: G, template: ['f1 f3 e3 f2 e2 g3 c1 d1', 8], goal: { type: 'place', piece: G } },
-    // Chapter 7 — Openings and gambits. Misprints in the 1965 book, read from the position and its diagrams:
+    // From 13: advice for beginners (U Bha's book, chapters 6 and 14)
+    { bk: 14, icon: P, pieces: { b4: [0, P], c3: [0, P], a5: [1, P], c5: [1, P], d6: [1, P] }, goal: { type: 'reach', piece: P, sq: 'c5' } },
+    { bk: 6, icon: 0, template: [8, 12] },
+    { bk: 14, icon: N, pieces: { d4: [0, N], g2: [0, K], e6: [1, P], d7: [1, P], c7: [1, K] }, zone: ['e6', 'd7'] },
+    { bk: 14, icon: K, pieces: { e4: [0, K], c5: [1, N], g6: [1, E], b8: [1, K] }, zone: ['d4', 'e4', 'd5', 'e5'] },
+    { bk: 14, icon: R, pieces: { d1: [0, R], g2: [0, K], a3: [0, P], b3: [0, P], c3: [0, P], e4: [0, P], f4: [0, P], g4: [0, P], a6: [1, P], b6: [1, P], c6: [1, P], e5: [1, P], f5: [1, P], g5: [1, P], c7: [1, K] }, zone: ['d2', 'd3', 'd4', 'd5', 'd6', 'd7', 'd8'] },
+    { bk: 14, icon: N, pieces: { a1: [0, N], e5: [0, N], d4: [0, P], g2: [0, K], c7: [1, K] }, zone: ['a1', 'b1', 'a2', 'b2', 'g1', 'h1', 'g2', 'h2', 'a7', 'b7', 'a8', 'b8', 'g7', 'h7', 'g8', 'h8'] },
+    { bk: 14, icon: K, pieces: { g2: [0, K], e3: [0, G], f3: [0, E], b7: [1, R], e8: [1, R], c7: [1, K] } },
+    // From 20: strategies (chapters 11, 12, 16 and 17)
+    { bk: 11, icon: E, pieces: { c4: [0, E], f4: [0, N] }, zone: ['b5', 'c5', 'd5', 'b3', 'd3', 'e6', 'g6', 'd5', 'h5', 'd3', 'h3', 'e2', 'g2'] },
+    { bk: 12, icon: P, pieces: { d4: [0, P], e4: [0, P], a3: [0, P], a4: [0, P], g2: [0, K], d5: [1, P], c7: [1, K] }, zone: ['a3', 'a4'] },
+    { bk: 12, icon: G, pieces: { e3: [0, G], b1: [0, K], c5: [1, R], e5: [1, N], h8: [1, K] }, goal: { type: 'reach', piece: G, sq: 'd4' } },
+    { bk: 12, icon: P, pieces: { e3: [0, K], d4: [0, P], e5: [0, P], b8: [1, R], g7: [1, K] } },
+    { bk: 11, icon: E, pieces: { a6: [0, K], c7: [0, G], c6: [0, E], a8: [1, K] }, goal: { type: 'mate' } },
+    { bk: 16, icon: N, pieces: { b2: [0, K], e5: [0, N], h8: [1, K], g8: [1, R], g7: [1, P], h7: [1, P] }, goal: { type: 'mate' } },
+    // From 26: checks and setups. src: k = U Kyin Maung and U Tun Hla (1965), m = Maung Maung Aye (1989), with page numbers
+    { src: { m: '100–102' }, icon: 0, template: [9, 10], zone: ['d4', 'e4', 'd5', 'e5'] },
+    { src: { m: '48' }, icon: R, pieces: { b1: [0, K], e1: [0, R], e3: [0, N], e7: [1, K], a5: [1, R] }, goal: { type: 'check', by: [R], hits: 'a5' } },
+    { src: { m: '51' }, icon: N, pieces: { g2: [0, K], b1: [0, R], b3: [0, N], b7: [1, K], d6: [1, P] }, goal: { type: 'check', by: [N, R] } },
+    { src: { m: '56' }, icon: N, pieces: { e1: [0, K], c3: [0, N], d3: [0, P], e8: [1, R], c5: [1, K] }, goal: { type: 'check', by: [N] } },
+    { src: { m: '52' }, icon: R, pieces: { b1: [0, K], a1: [0, R], d4: [1, K], g4: [1, R] }, goal: { type: 'reach', piece: R, sq: 'a4' } },
+    { src: { m: '65' }, icon: K, pieces: { d3: [0, K], d4: [1, N], g8: [1, K] }, zone: ['c4', 'e4', 'd5', 'd3'] },
+    { src: { m: '116–117' }, icon: 0, template: [7, 9] },
+    { src: { k: '264–266' }, icon: 0, template: [8, 12], shift: ['c7', 'b6'], line: 'e4-d5 e6-d5 b3-b4 a5-b4 a3-b4 c5-c4 e3-d4 e7-e6 g4-g5 e6-f5' },
+    // From 34: catching the king: step through the book's moves, then play the last one
+    { src: { m: '108–109' }, icon: R, pieces: { f5: [0, K], f3: [0, G], c1: [0, R], d5: [1, K] }, goal: { type: 'mate' }, line: 'f3-e4 d5-d4 c1-c6 d4-e3 c6-d6 e3-f2 f5-f4 f2-e2 e4-f3 e2-f2 d6-d8 f2-e1 f4-g3 e1-f1' },
+    { src: { m: '105–106', k: '75–84' }, icon: R, pieces: { e3: [0, K], a1: [0, R], d5: [1, K] }, goal: { type: 'mate' }, line: 'a1-a5 d5-e6 e3-e4 e6-d6 a5-e5 d6-c6 e5-d5 c6-b6 e4-d4 b6-c6 d4-c4 c6-b6 d5-c5 b6-a6 c5-b5 a6-a7 c4-c5 a7-a6 c5-c6 a6-a7 b5-a5 a7-b8 a5-a4 b8-c8' },
+    { src: { m: '109–110' }, icon: E, pieces: { b2: [0, K], c4: [0, E], d4: [0, N], b6: [1, K] }, goal: { type: 'mate' }, line: 'b2-c3 b6-c7 c4-d5 c7-d7 d4-f5 d7-c7 c3-c4 c7-d7 c4-c5 d7-c8 d5-c6 c8-b8 f5-d6 b8-a7 c5-b5 a7-b8 b5-b6 b8-a8' },
+    { src: { m: '106–108' }, icon: E, pieces: { d2: [0, K], d3: [0, G], c2: [0, E], a3: [1, K] }, goal: { type: 'mate' }, line: 'c2-c3 a3-a4 d3-c4 a4-a3 d2-c2 a3-a4 c4-b3 a4-a3 c3-b2 a3-b4 c2-d3 b4-c5 d3-e4 c5-d6 e4-f5 d6-e7 b2-c3 e7-f7 c3-d4 f7-g7 f5-g5 g7-f7 b3-c4 f7-e6 c4-d5 e6-f7 d4-c5 f7-e7 g5-g6 e7-d7 g6-f7 d7-c7 d5-c6 c7-d8 c5-b6 d8-c8 f7-e7 c8-b8 c6-d7 b8-a8 e7-d6 a8-b8 d6-c6 b8-a8 c6-b5 a8-b8 b5-a6 b8-a8' },
+    { src: { m: '103–104' }, icon: N, pieces: { b2: [0, K], e6: [0, G], d5: [0, N], b7: [1, K] }, goal: { type: 'mate' }, line: 'e6-d7 b7-a6 d7-c6 a6-a5 b2-b3 a5-a6 b3-b4 a6-a7 b4-a5 a7-b8 c6-d7 b8-b7 a5-b5 b7-a7 d5-c7 a7-b7 c7-a6 b7-a8 a6-c5 a8-b8 b5-c6 b8-a7 c6-c7 a7-a8 c7-b6 a8-b8 c5-a6 b8-a8 a6-c7 a8-b8 c7-b5 b8-a8 b5-a7 a8-b8 d7-c8 b8-a8 c8-b7 a8-b8' },
+    { src: { m: '134–135' }, icon: N, pieces: { d4: [0, K], c3: [0, N], f3: [0, N], e6: [1, K] } },
+    // From 40: starting positions, the eight standard setups, each against its answer, then the swapped general.
+    { bk: 6, src: { m: '113–114' }, icon: K, template: [7, 9], goal: { type: 'place', piece: K } },
+    { bk: 6, src: { m: '114' }, icon: N, template: [9, 10], goal: { type: 'place', piece: N } },
+    { bk: 6, src: { m: '114' }, icon: N, template: [10, 11], goal: { type: 'place', piece: N } },
+    { bk: 6, src: { m: '117' }, icon: N, template: [11, 8], goal: { type: 'place', piece: N } },
+    { bk: 6, src: { m: '115', k: '264–265' }, icon: N, template: [8, 12], goal: { type: 'place', piece: N } },
+    { bk: 6, src: { m: '117–120' }, icon: N, template: [12, 13], goal: { type: 'place', piece: N } },
+    { bk: 6, src: { m: '115' }, icon: G, template: [13, 14], goal: { type: 'place', piece: G } },
+    { bk: 6, src: { m: '117' }, icon: E, template: [14, 8], goal: { type: 'place', piece: E } },
+    { src: { m: '118', k: '267' }, icon: G, template: ['f1 f3 e3 f2 e2 g3 c1 d1', 8], goal: { type: 'place', piece: G } },
+    // From 49: openings and gambits. Misprints in the 1965 book, read from the position and its diagrams:
     // p. 269 move 6 prints h5–h4 for h6–h5; p. 270 prints c5 for d5 at move 3 and d5 for d4 at move 7.
-    { ch: 6, src: { m: '120–122, 136' }, icon: P, template: [8, 12], zone: ['d4', 'e4', 'd5', 'e5'], goal: { type: 'reach', piece: P, sq: 'g5' } },
-    { ch: 6, src: { k: '267' }, icon: 0, template: ['f1 f3 e3 f2 e2 g3 c1 d1', 8], line: 'e4-d5 e6-d5 c3-c4 d5-d4 e3-e4 b5-b4 e4-d5 f6-f5 g4-g5 h6-h5' },
-    { ch: 6, src: { k: '268' }, icon: 0, template: [4, 'c8 c6 b6 c7 d6 d7 e8 f8'], line: 'a3-a4 b5-b4 e4-d5 e6-d5 d3-d4 b4-c3 c2-c3 f6-f5 d4-c5 b6-c5' },
-    { ch: 6, src: { k: '269' }, icon: 0, template: [10, 'b7 c6 b6 e7 d7 f7 d8 f8'], line: 'e4-d5 e6-d5 b3-b4 a5-b4 a3-b4 c5-c4 e3-d4 e7-e6 e2-g3 c4-d3 c2-d3 h6-h5' },
-    { ch: 6, src: { k: '270' }, icon: 0, template: ['f1 f3 e3 f2 e2 g3 b1 d1', 'b7 d6 b6 c6 c7 e7 d8 f8'], line: 'd3-d4 e6-e5 f4-e5 f6-e5 e4-d5 c6-d5 f3-e4 e5-d4 c3-d4 c5-d4 e3-d4 d5-d4 e2-d4 d6-e5' },
-    { ch: 6, bk: 15, src: { m: '136–138' }, icon: 0, template: [8, 12], line: 'g4-g5 e6-e5 g5-f6 e7-e6 e4-d5 c6-d5 f4-e5 d6-e5 d3-d4 c5-c4 d4-e5 e6-e5 f3-e5 d7-e5 e3-d4 e5-d7 a3-a4 b5-a4 b3-c4 d5-c4' },
-    { ch: 6, src: { k: '273–274', m: '131' }, icon: 0, template: [8, 'b6 d6 c6 e7 d7 f7 e8 g8'], line: 'g4-g5 d5-e4 d3-e4 e6-e5 g5-f6 e7-e6 f4-e5 d6-e5 e3-f4 e5-f6 b3-b4 a5-b4 a3-b4 c5-c4 d2-e3 g6-g5 h4-g5 h6-g5 g2-f1 g5-f4 g3-f4 e8-f8' },
-    { ch: 6, src: { m: '122, 124' }, icon: P, pieces: { f2: [0, K], d4: [0, G], e5: [0, P], h4: [0, P], b7: [1, K], b6: [1, E], c5: [1, P], h6: [1, P] }, line: 'd4-c5 b6-c5', goal: { type: 'promote' } }
+    { src: { m: '120–122, 136' }, icon: P, template: [8, 12], zone: ['d4', 'e4', 'd5', 'e5'], goal: { type: 'reach', piece: P, sq: 'g5' } },
+    { src: { k: '267' }, icon: 0, template: ['f1 f3 e3 f2 e2 g3 c1 d1', 8], line: 'e4-d5 e6-d5 c3-c4 d5-d4 e3-e4 b5-b4 e4-d5 f6-f5 g4-g5 h6-h5' },
+    { src: { k: '268' }, icon: 0, template: [4, 'c8 c6 b6 c7 d6 d7 e8 f8'], line: 'a3-a4 b5-b4 e4-d5 e6-d5 d3-d4 b4-c3 c2-c3 f6-f5 d4-c5 b6-c5' },
+    { src: { k: '269' }, icon: 0, template: [10, 'b7 c6 b6 e7 d7 f7 d8 f8'], line: 'e4-d5 e6-d5 b3-b4 a5-b4 a3-b4 c5-c4 e3-d4 e7-e6 e2-g3 c4-d3 c2-d3 h6-h5' },
+    { src: { k: '270' }, icon: 0, template: ['f1 f3 e3 f2 e2 g3 b1 d1', 'b7 d6 b6 c6 c7 e7 d8 f8'], line: 'd3-d4 e6-e5 f4-e5 f6-e5 e4-d5 c6-d5 f3-e4 e5-d4 c3-d4 c5-d4 e3-d4 d5-d4 e2-d4 d6-e5' },
+    { bk: 15, src: { m: '136–138' }, icon: 0, template: [8, 12], line: 'g4-g5 e6-e5 g5-f6 e7-e6 e4-d5 c6-d5 f4-e5 d6-e5 d3-d4 c5-c4 d4-e5 e6-e5 f3-e5 d7-e5 e3-d4 e5-d7 a3-a4 b5-a4 b3-c4 d5-c4' },
+    { src: { k: '273–274', m: '131' }, icon: 0, template: [8, 'b6 d6 c6 e7 d7 f7 e8 g8'], line: 'g4-g5 d5-e4 d3-e4 e6-e5 g5-f6 e7-e6 f4-e5 d6-e5 e3-f4 e5-f6 b3-b4 a5-b4 a3-b4 c5-c4 d2-e3 g6-g5 h4-g5 h6-g5 g2-f1 g5-f4 g3-f4 e8-f8' },
+    { src: { m: '122, 124' }, icon: P, pieces: { f2: [0, K], d4: [0, G], e5: [0, P], h4: [0, P], b7: [1, K], b6: [1, E], c5: [1, P], h6: [1, P] }, line: 'd4-c5 b6-c5', goal: { type: 'promote' } }
   ];
   LESSONS.forEach(L => { if (L.line) L.line = L.line.split(' ').map(x => x.split('-').map(sqFrom)); });
   const toMyNum = n => String(n).replace(/\d/g, d => '၀၁၂၃၄၅၆၇၈၉'[d]);
-  const chOf = i => (LESSONS[i] && LESSONS[i].ch) || 0;
+  const CHAPTERS = window.LESSON_CHAPTERS, ORDER = CHAPTERS.flat(); // lesson numbers, in the order shown
+  const lessonAt = p => p < ORDER.length ? ORDER[p] : LESSONS.length; // past the last one: the closing page
+  const placeOf = i => i < LESSONS.length ? ORDER.indexOf(i) : ORDER.length;
   let lessonIdx = 0, lessonDone = new Set((() => { try { return JSON.parse(localStorage.getItem('sittuyin-lessons') || '[]'); } catch (e) { return []; } })()), lpos = null, lsel = -1, llegal = [], lsolved = false, llast = null, lstep = 0, lwrong = false;
   const lessonBoard = makeBoard($('#lesson-board'), { onSquare: onLessonSquare });
 
@@ -441,15 +444,14 @@
   function renderLesson() {
     if (!lpos) return;
     const L = LESSONS[lessonIdx];
-    const total = LESSONS.length;
-    $('#lesson-progress').innerHTML = LESSONS.map((_, i) =>
-      (i === 0 || chOf(i) !== chOf(i - 1) ? `<li class="ch-head">${t('chapter')} ${lang === 'my' ? toMyNum(chOf(i) + 1) : chOf(i) + 1} · ${t('ch' + chOf(i))}</li>` : '') +
+    const num = x => lang === 'my' ? toMyNum(x) : x;
+    $('#lesson-progress').innerHTML = CHAPTERS.map((ch, c) => `<li class="ch-head">${t('chapter')} ${num(c + 1)} · ${t('ch' + c)}</li>` + ch.map((i, n) =>
       `<li><button type="button" class="${lessonDone.has(i) ? 'done' : ''}" ${i === lessonIdx ? 'aria-current="step"' : ''} data-i="${i}">
-        <span class="ln">${lessonDone.has(i) ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 18-5.7-5.7 1.4-1.4 4.3 4.3 9.2-9.2 1.4 1.4z"/></svg>' : i - LESSONS.findIndex(x => (x.ch || 0) === chOf(i)) + 1}</span><span class="lt">${I18N[lang].lessons[i].title}</span></button></li>`).join('');
+        <span class="ln">${lessonDone.has(i) ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 18-5.7-5.7 1.4-1.4 4.3 4.3 9.2-9.2 1.4 1.4z"/></svg>' : n + 1}</span><span class="lt">${I18N[lang].lessons[i].title}</span></button></li>`).join('')).join('');
     $$('#lesson-progress button').forEach(b => b.addEventListener('click', () => openLesson(+b.dataset.i)));
     const prev = $('#lesson-prev'), next = $('#lesson-next'), reset = $('#lesson-reset');
     prev.textContent = t('prev'); reset.textContent = t('tryAgain');
-    prev.disabled = lessonIdx === 0;
+    prev.disabled = placeOf(lessonIdx) === 0;
     const task = $('#lesson-task'), actions = $('#lesson-actions');
     actions.innerHTML = '';
     if (!L) {
@@ -463,14 +465,13 @@
       return;
     }
     const txt = I18N[lang].lessons[lessonIdx];
-    const c = chOf(lessonIdx), first = LESSONS.findIndex(x => (x.ch || 0) === c), inCh = LESSONS.filter(x => (x.ch || 0) === c).length;
-    $('#lesson-num').textContent = `${t('ch' + c)} · ${t('lesson')} ${lessonIdx - first + 1} ${t('of')} ${inCh}`;
+    const c = CHAPTERS.findIndex(ch => ch.includes(lessonIdx));
+    $('#lesson-num').textContent = `${t('ch' + c)} · ${t('lesson')} ${CHAPTERS[c].indexOf(lessonIdx) + 1} ${t('of')} ${CHAPTERS[c].length}`;
     const src = $('#lesson-src');
     src.hidden = !L.bk && !L.src;
     if (!src.hidden) {
-      const n = x => lang === 'my' ? toMyNum(x) : x;
-      const from = Object.keys(L.src || {}).map(k => t(k === 'k' ? 'srcK' : 'srcM', { p: n(L.src[k]) }));
-      if (L.bk) from.unshift(t('lessonSrc', { n: n(L.bk) }));
+      const from = Object.keys(L.src || {}).map(k => t(k === 'k' ? 'srcK' : 'srcM', { p: num(L.src[k]) }));
+      if (L.bk) from.unshift(t('lessonSrc', { n: num(L.bk) }));
       src.innerHTML = `${from.join(' ')} <button type="button" class="linkish" data-go="book"${L.bk ? '' : ' data-anchor="more-books"'}>${t('bookOpen')}</button>`;
     }
     $('#lesson-title').innerHTML = (L.icon ? pieceSVG(pc(0, L.icon)) : '') + `<span>${txt.title}</span>`;
@@ -482,7 +483,7 @@
       $('#lesson-task-label').textContent = t('taskLabel');
       $('#lesson-task-text').textContent = lsolved ? t('wellDone') : (lwrong ? t('plWrong') + ' ' : '') + txt.task;
     } else task.hidden = true;
-    next.textContent = lessonIdx === total - 1 ? t('finishTitle') : t('next');
+    next.textContent = placeOf(lessonIdx) === ORDER.length - 1 ? t('finishTitle') : t('next');
     if (L.line) renderLine(L, actions);
     // in-place promotion button
     if (lsel >= 0 && llegal.some(m => mPromo(m) && mTo(m) === lsel)) {
@@ -557,17 +558,17 @@
   function storeLessons() {
     try { localStorage.setItem('sittuyin-lessons', JSON.stringify([...lessonDone])); } catch (e) { /* ignore */ }
   }
-  $('#lesson-prev').addEventListener('click', () => openLesson(lessonIdx - 1));
+  $('#lesson-prev').addEventListener('click', () => openLesson(lessonAt(placeOf(lessonIdx) - 1)));
   $('#lesson-reset').addEventListener('click', () => loadLesson(lessonIdx));
   $('#lesson-next').addEventListener('click', () => {
     if (!LESSONS[lessonIdx]) { show('play'); return; }
     if (!LESSONS[lessonIdx].goal) markLessonDone(lessonIdx);
-    openLesson(lessonIdx + 1);
+    openLesson(lessonAt(placeOf(lessonIdx) + 1));
   });
 
   // ---------- AI worker ----------
   let worker = null;
-  try { worker = new Worker('js/ai-worker.js?v=124'); } catch (e) { worker = null; }
+  try { worker = new Worker('js/ai-worker.js?v=125'); } catch (e) { worker = null; }
   let aiSeq = 0;
   const aiWaiting = {};
   if (worker) {
@@ -1874,7 +1875,7 @@
   // ---------- boot ----------
   window.addEventListener('keydown', e => { if (e.key === 'Escape' && game && game.sel >= 0) { game.sel = -1; game.legal = []; renderMarks(); renderActions(); } });
   applyLang();
-  loadLesson(0);
+  loadLesson(ORDER[0]);
   loadPuzzle(0);
   const start = location.hash.slice(1);
   bootHistory();
