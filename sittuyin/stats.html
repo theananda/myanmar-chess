@@ -7,15 +7,16 @@
   <meta name="robots" content="noindex, nofollow">
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#170b0c">
-  <link rel="icon" href="img/favicon.png?v=122" type="image/png">
-  <link rel="stylesheet" href="css/app.css?v=122">
+  <link rel="icon" href="img/favicon.png?v=123" type="image/png">
+  <link rel="stylesheet" href="css/app.css?v=123">
   <style>
     :root { --s1: #338ced; --s2: #e76624; --card: #21100f; --grid: rgba(255, 255, 255, .09); --axis: rgba(255, 255, 255, .24); }
     body { font-family: "Noto Sans", system-ui, -apple-system, "Segoe UI", sans-serif; line-height: 1.5; }
     .st { max-width: 1040px; margin: 0 auto; padding: 24px 16px 56px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
     .st > *, .grid > * { min-width: 0; }
     .st h1 { margin: 0; font-size: 24px; color: var(--gold-hi); }
-    .st h2 { margin: 0; font-size: 16px; }
+    .st h2 { margin: 16px 0 0; font-size: 20px; }
+    .st h3 { margin: 0; font-size: 16px; }
     .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-m); padding: 16px; }
     .sub { margin: 2px 0 0; font-size: 13px; color: var(--ink-2); }
     .bar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: space-between; }
@@ -59,6 +60,9 @@
     th, td { text-align: right; padding: 6px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
     th:first-child, td:first-child { text-align: left; }
     th { color: var(--ink-2); font-weight: 600; }
+    .tall { max-height: 420px; overflow: auto; }
+    .tall th { position: sticky; top: 0; background: var(--card); }
+    .tall td:first-child { white-space: normal; min-width: 150px; }
     summary { cursor: pointer; font-weight: 600; min-height: 28px; }
     #data[aria-busy="true"] { opacity: .5; }
     #data { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
@@ -86,13 +90,15 @@
         <label><input type="radio" name="d" value="365"><span>1 year</span></label>
       </fieldset>
       <div id="data"></div>
-      <p class="sub">Days and hours are in Myanmar time. Online games only: games against the computer, lessons and puzzles stay on the player's device. Visits, countries and devices are in the Analytics tab of the Vercel project.</p>
+      <p class="sub">Days and hours are in Myanmar time. Games against the computer, lessons and puzzles are counted since 28 December 2026, from apps updated to that version, and on the day the device is next online. Games between two people on one device are not counted. Visits, countries and devices are in the Analytics tab of the Vercel project.</p>
     </div>
   </div>
 </main>
 <div id="tip" role="status" hidden></div>
 
-<script src="js/config.js?v=122"></script>
+<script src="js/config.js?v=123"></script>
+<script src="js/i18n.js?v=123"></script>
+<script src="js/puzzles.js?v=123"></script>
 <script>
 (function () {
   'use strict';
@@ -179,7 +185,7 @@
     node.addEventListener('pointerleave', hide); node.addEventListener('blur', hide);
     return node;
   }
-  function card(title, sub, ...kids) { return el('section', 'card', el('h2', '', title), sub && el('p', 'sub', sub), ...kids); }
+  function card(title, sub, ...kids) { return el('section', 'card', el('h3', '', title), sub && el('p', 'sub', sub), ...kids); }
 
   // items: [{ label, title, values }], series: [{ name, color }], first series at the bottom
   function columns(items, series) {
@@ -253,10 +259,11 @@
     });
     const kinds = [{ name: 'Random opponent', color: 'var(--s1)' }, { name: 'Friend', color: 'var(--s2)' }];
     const nameOf = g => (by === 'month' ? fmt(g[0].day, { month: 'long', year: 'numeric' }) : g.length > 1 ? `${short(g[0].day)} – ${short(g.at(-1).day)}` : short(g[0].day));
-    const games = groups.map(g => ({
+    const perPeriod = names => groups.map(g => ({
       label: by === 'month' ? fmt(g[0].day, { month: 'short' }) : short(g[0].day), title: nameOf(g),
-      values: [sum('start.random', g), sum('start.friend', g)]
+      values: names.map(n => sum(n, g))
     }));
+    const games = perPeriod(['start.random', 'start.friend']);
     const hours = Array.from({ length: 24 }, (_, h) => {
       const hh = String(h).padStart(2, '0');
       return { label: hh, title: `${hh}:00 to ${hh}:59`, values: [sum('hour.' + hh)] };
@@ -267,22 +274,68 @@
     const high = level.filter(l => l[0] >= 6).reduce((n, l) => n + l[1], 0);
     if (high) levels.push(['Level 6 and up', high]);
 
+    // Against the computer
+    const AI = [['Easy', 'easy'], ['Medium', 'medium'], ['Hard', 'hard']];
+    const aiStart = (lv, from) => sum('ai.start.' + lv, from), aiEnd = (lv, how, from) => sum(`ai.end.${lv}.${how}`, from);
+    const over = (f, from) => AI.reduce((n, a) => n + f(a[1], from), 0);
+    const result = (how, from) => over(lv => aiEnd(lv, how, from));
+    const aiBegun = over(aiStart), aiDone = result('win') + result('loss') + result('draw');
+    const aiGames = groups.map((g, i) => ({ ...games[i], values: [over(lv => aiStart(lv, g))] }));
+
+    // Lessons and puzzles, by the titles the app shows
+    const item = name => data.items[name] || 0;
+    const learn = [{ name: 'Lessons finished', color: 'var(--s1)' }, { name: 'Puzzles solved', color: 'var(--s2)' }];
+    const lessonRows = window.I18N.en.lessons.map((l, i) => [`${i + 1}. ${l.title}`, item('lesson.open.' + i), item('lesson.done.' + i)]);
+    const puzzleRows = window.SITTUYIN_PUZZLES.map((p, i) => [
+      `${i + 1}. ` + (p.src ? `Mate in ${p.n}, p. ${p.p} (${p.src === 'k' ? 1965 : 1989})` : `Diagram ${p.diagram}, ${p.n} checks`),
+      item('puzzle.tried.' + p.id), item('puzzle.solved.' + p.id), item('puzzle.shown.' + p.id)]);
+
     const head = ['', 'Random', 'Friend', ...HOW.map(h => h[0]), 'Stopped waiting', 'New accounts', 'Deleted'];
     const line = (tag, cells) => el('tr', '', ...cells.map(c => el(tag, '', typeof c === 'number' ? num(c) : c)));
     const table = el('table', '', el('thead', '', line('th', head)), el('tbody', '', ...groups.slice().reverse().map(g => line('td', [
       nameOf(g), sum('start.random', g), sum('start.friend', g), ...HOW.map(h => both(h[1], g)),
       sum('wait.gaveup', g), sum('account.new', g), sum('account.deleted', g)]))));
+    const list2 = (cols, body) => { const s = el('div', 'tall', el('table', '', el('thead', '', line('th', cols)), el('tbody', '', ...body.map(r => line('td', r))))); s.tabIndex = 0; return s; };
+    const playHead = ['', ...AI.map(a => a[0]), 'Won', 'Lost', 'Draw', 'Lessons screen', 'Lessons opened', 'Finished', 'Puzzles screen', 'Tried', 'Solved', 'Solution shown'];
+    const playTable = el('table', '', el('thead', '', line('th', playHead)), el('tbody', '', ...groups.slice().reverse().map(g => line('td', [
+      nameOf(g), ...AI.map(a => aiStart(a[1], g)), result('win', g), result('loss', g), result('draw', g),
+      ...['page.learn', 'lesson.open', 'lesson.done', 'page.puzzles', 'puzzle.tried', 'puzzle.solved', 'puzzle.shown'].map(n => sum(n, g))]))));
     const hourTable = el('table', '', el('thead', '', line('th', ['Hour', 'Games started'])), el('tbody', '', ...hours.map(h => line('td', [h.title, h.values[0]]))));
 
     tip.hidden = true;
-    $('#data').replaceChildren(tiles,
+    $('#data').replaceChildren(el('h2', '', 'Online games and accounts'), tiles,
       card('Games started per ' + by, null, ...(started() ? [legend(kinds), columns(games, kinds)] : [none('No online games in this period yet.')])),
       el('div', 'grid',
         card('How games ended', 'All finished online games', ended() ? rows(HOW.map(h => [h[0], both(h[1])])) : none('No finished games in this period yet.')),
         card('Who won', 'Games of 10 moves or more', full ? rows([['Red', sum('won.red')], ['Black', sum('won.black')], ['Draw', sum('won.draw')]]) : none('No full games in this period yet.')),
         card('Busiest hours', 'Games started, by hour in Myanmar', started() ? columns(hours, [{ name: 'games started', color: 'var(--s1)' }]) : none('No online games in this period yet.')),
         card('Players by level', 'All accounts now, whatever the period', players ? rows(levels) : none('No accounts yet.'))),
-      el('details', 'card', el('summary', '', 'All numbers as a table'), el('div', 'scroll', table), el('div', 'scroll', hourTable)));
+
+      el('h2', '', 'Games against the computer'),
+      el('div', 'tiles',
+        tile('Games started', num(aiBegun), 'Pieces arranged and play begun'),
+        tile('Games finished', num(aiDone), pct(Math.min(aiDone, aiBegun), aiBegun) + ' of those started'),
+        tile('Players won', pct(result('win'), aiDone), 'of finished games')),
+      card('Games against the computer per ' + by, null, aiBegun ? columns(aiGames, [{ name: 'games started', color: 'var(--s1)' }]) : none('No games against the computer in this period yet.')),
+      el('div', 'grid',
+        card('Level chosen', 'Games started', aiBegun ? rows(AI.map(a => [a[0], aiStart(a[1])])) : none('No games against the computer in this period yet.')),
+        card('Results by level', 'Finished games, from the player\'s side', aiDone ? el('div', 'scroll', el('table', '', el('thead', '', line('th', ['', 'Won', 'Lost', 'Draw', 'Won %'])), el('tbody', '', ...AI.map(([name, lv]) => {
+          const n = ['win', 'loss', 'draw'].map(how => aiEnd(lv, how));
+          return line('td', [name, ...n, pct(n[0], n[0] + n[1] + n[2])]);
+        })))) : none('No finished games in this period yet.'))),
+
+      el('h2', '', 'Lessons and puzzles'),
+      el('div', 'tiles',
+        tile('Lessons screen', num(sum('page.learn')), 'times opened'),
+        tile('Lessons finished', num(sum('lesson.done')), `of ${num(sum('lesson.open'))} opened`),
+        tile('Puzzles screen', num(sum('page.puzzles')), 'times opened'),
+        tile('Puzzles solved', num(sum('puzzle.solved')), `of ${num(sum('puzzle.tried'))} tried, ${num(sum('puzzle.shown'))} solutions shown`)),
+      card('Lessons finished and puzzles solved per ' + by, null, ...(sum('lesson.done') + sum('puzzle.solved') ? [legend(learn), columns(perPeriod(['lesson.done', 'puzzle.solved']), learn)] : [none('Nothing finished in this period yet.')])),
+      el('div', 'grid',
+        card('Each lesson', 'Counted once each time the app is opened', list2(['Lesson', 'Opened', 'Finished'], lessonRows)),
+        card('Each puzzle', 'Counted once each time the app is opened', list2(['Puzzle', 'Tried', 'Solved', 'Shown'], puzzleRows))),
+
+      el('details', 'card', el('summary', '', 'All numbers as a table'), el('div', 'scroll', table), el('div', 'scroll', playTable), el('div', 'scroll', hourTable)));
   }
 
   if (!base) say('This copy of the app has no game server address, so there are no stats to show.');

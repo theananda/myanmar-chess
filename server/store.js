@@ -136,12 +136,17 @@ class PostgresStore {
     await this.pool.query(`INSERT INTO daily_totals SELECT $1::date, * FROM unnest($2::text[], $3::bigint[])
       ON CONFLICT (day, name) DO UPDATE SET count = daily_totals.count + EXCLUDED.count`, [day, names, names.map(n => counts[n])]);
   }
-  // { day: { name: count } } from the given day on.
+  // { day: { name: count } } from the given day on, without the single lessons and puzzles.
   async totals(since) {
-    const { rows } = await this.pool.query(`SELECT day::text, name, count::float8 AS count FROM daily_totals WHERE day >= $1::date ORDER BY day`, [since]);
+    const { rows } = await this.pool.query(`SELECT day::text, name, count::float8 AS count FROM daily_totals WHERE day >= $1::date AND name NOT LIKE 'item.%' ORDER BY day`, [since]);
     const days = {};
     for (const r of rows) (days[r.day] ||= {})[r.name] = r.count;
     return days;
+  }
+  // The single lessons and puzzles, added up from the given day on: { name: count }.
+  async items(since) {
+    const { rows } = await this.pool.query(`SELECT substr(name, 6) AS name, sum(count)::float8 AS n FROM daily_totals WHERE day >= $1::date AND name LIKE 'item.%' GROUP BY 1`, [since]);
+    return Object.fromEntries(rows.map(r => [r.name, r.n]));
   }
   // How many players are on each level: { level: players }.
   async levels() {
@@ -206,7 +211,17 @@ class MemoryStore {
     const d = this.days[day] ||= {};
     for (const name in counts) d[name] = (d[name] || 0) + counts[name];
   }
-  async totals(since) { return Object.fromEntries(Object.entries(this.days).filter(([day]) => day >= since).sort()); }
+  async totals(since) {
+    return Object.fromEntries(Object.entries(this.days).filter(([day]) => day >= since).sort()
+      .map(([day, d]) => [day, Object.fromEntries(Object.entries(d).filter(([k]) => !k.startsWith('item.')))]));
+  }
+  async items(since) {
+    const sum = {};
+    for (const day in this.days) if (day >= since) for (const [k, n] of Object.entries(this.days[day])) {
+      if (k.startsWith('item.')) sum[k.slice(5)] = (sum[k.slice(5)] || 0) + n;
+    }
+    return sum;
+  }
   async levels() {
     const n = {};
     for (const p of this.players.values()) { const l = Math.floor(Math.sqrt(p.xp / 50)) + 1; n[l] = (n[l] || 0) + 1; }

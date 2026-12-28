@@ -45,15 +45,17 @@
 
   // ---------- views ----------
   let view = 'home';
+  const counts = window.SITTUYIN_SERVER ? createCounts(window.SITTUYIN_SERVER) : { add() {}, once() {} };
   function show(v) {
     if (here) scrolls[here.i] = window.scrollY;
+    if (v !== view && (v === 'learn' || v === 'puzzles')) counts.add('page.' + v);
     view = v;
     const panel = v === 'history' ? 'games' : v; // past games use the same replay screen
     $$('[data-viewpanel]').forEach(p => { p.hidden = p.dataset.viewpanel !== panel; });
     $$('.nav button').forEach(b => { if (b.dataset.view === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
     if (v === 'play' && !game) openNewGame();
     if (game) renderDrawDialog();
-    if (v === 'learn') renderLesson();
+    if (v === 'learn') { renderLesson(); countLesson(); }
     if (v === 'puzzles' && typeof renderPuzzle === 'function') { pzBoard.refresh(); renderPuzzle(); }
     if (v === 'home') renderHome();
     if (v === 'games' || v === 'history') openReplays(v === 'history'); else if (typeof stopAuto === 'function' && gTimer) stopAuto();
@@ -355,7 +357,9 @@
     }
     $('h2', panel).focus({ preventScroll: true });
   }
-  function openLesson(i) { loadLesson(i); showFromTop('learn'); }
+  function openLesson(i) { loadLesson(i); showFromTop('learn'); countLesson(); }
+  // Later, as a link to a lesson first shows the screen and then picks the lesson.
+  function countLesson() { queueMicrotask(() => { if (view === 'learn' && LESSONS[lessonIdx]) counts.once('lesson.open.' + lessonIdx); }); }
   // Lessons with a line: play the book's moves up to number n.
   function lessonStep(n) {
     const L = LESSONS[lessonIdx], fwd = n === lstep + 1;
@@ -495,6 +499,7 @@
     renderLesson();
   }
   function markLessonDone(i) {
+    counts.once('lesson.done.' + i);
     if (lessonDone.has(i)) return;
     lessonDone.add(i); storeLessons();
     if (sync) sync.changed();
@@ -512,7 +517,7 @@
 
   // ---------- AI worker ----------
   let worker = null;
-  try { worker = new Worker('js/ai-worker.js?v=122'); } catch (e) { worker = null; }
+  try { worker = new Worker('js/ai-worker.js?v=123'); } catch (e) { worker = null; }
   let aiSeq = 0;
   const aiWaiting = {};
   if (worker) {
@@ -723,6 +728,7 @@
   // --- play phase ---
   function beginPlay() {
     game.phase = 'play'; game.turnAt = Date.now();
+    if (game.mode === 'ai') counts.add('ai.start.' + game.level);
     game.pos = new S.Position(game.setupBoard, 0);
     game.keys = [game.pos.key()];
     gameBoard.hardRender(game.pos.b);
@@ -771,6 +777,11 @@
   function endGame(r) {
     if (game.times && game.phase === 'play') game.times[game.pos.side] = timeLeft(game.pos.side);
     game.result = r; game.phase = 'over'; saveHistory(); showResultBanner();
+    // Once, also when the player takes a move back after the end and goes on.
+    if (game.mode === 'ai' && !game.counted) {
+      game.counted = true;
+      counts.add(`ai.end.${game.level}.${r.winner < 0 ? 'draw' : r.winner === game.human ? 'win' : 'loss'}`);
+    }
   }
   function resultText() {
     const r = game.result;
@@ -1711,6 +1722,7 @@
   }
   function pzPlay(m) {
     const key = mvKey(m), P0 = PUZ[pzIdx];
+    counts.once('puzzle.tried.' + P0.id);
     pzSel = -1; pzLegal = [];
     if (!(key in pzNode)) {
       const q = pzPos.clone(); S.make(q, m);
@@ -1737,6 +1749,7 @@
   }
   function pzFinish(state) {
     pzState = state; pzMsg = null;
+    if (state === 'solved') counts.once('puzzle.solved.' + PUZ[pzIdx].id);
     if (state === 'solved') { pzDone.add(PUZ[pzIdx].id); storePuzzles(); if (sync) sync.changed(); }
     renderPuzzle();
     if (state === 'solved') pzTimer = setTimeout(showPzDone, 650);
@@ -1789,6 +1802,7 @@
   $('#pz-solve').addEventListener('click', () => {
     if (!pzNode) return;
     pzState = 'showing'; pzSel = -1; pzLegal = []; pzMsg = null;
+    counts.once('puzzle.shown.' + PUZ[pzIdx].id);
     const step = () => {
       const key = Object.keys(pzNode)[0];
       pzPos.side = 0;

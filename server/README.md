@@ -45,7 +45,7 @@ For accounts, start the server with `DATABASE_URL=memory` and `GOOGLE_CLIENT_ID=
 
 ## Stats page
 
-`/stats.html` in the app shows the daily totals: games started and finished, how they ended, Red and Black wins, busiest hours, waiting times and accounts. Days are in Myanmar time. It opens only with the key in the server variable `STATS_KEY`: 20 to 100 letters, digits, `-` or `_`, for example from `openssl rand -hex 24`. Without the variable the totals are still counted, but the page cannot be opened. To lock out everyone who has the key, change it.
+`/stats.html` in the app shows the daily totals: games started and finished, how they ended, Red and Black wins, busiest hours, waiting times and accounts. It also shows games against the computer, lessons and puzzles, which the app counts on the device and sends to `POST /count` without an account (`sittuyin/js/counts.js`). Days are in Myanmar time. It opens only with the key in the server variable `STATS_KEY`: 20 to 100 letters, digits, `-` or `_`, for example from `openssl rand -hex 24`. Without the variable the totals are still counted, but the page cannot be opened. To lock out everyone who has the key, change it.
 
 Visits, countries and devices come from Vercel Web Analytics. Turn it on in the Vercel project under Analytics, then redeploy. `tools/write-config.js` adds it to the live site only, and leaves out everything after `?` or `#` in the address, as room codes are there.
 

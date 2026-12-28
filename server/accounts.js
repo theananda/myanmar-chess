@@ -13,13 +13,14 @@
  *   POST   /games     { ids } -> { games }
  *   POST   /signout
  *   DELETE /account   removes the player and every sign-in at once
+ *   POST   /count     { counts } -> {}   what was used in the app, without an account; see totals.js
  *   GET    /stats?days=30   daily totals, for the owner: the bearer token is STATS_KEY
  *
  * Signed-in requests carry "Authorization: Bearer <token>". No cookies are used.
  */
 'use strict';
 const crypto = require('node:crypto');
-const { dayOf } = require('./totals.js');
+const { dayOf, cleanCounts } = require('./totals.js');
 const { cleanSaved, cleanIds } = require('./saved.js');
 const { OAuth2Client } = require('google-auth-library');
 
@@ -57,8 +58,9 @@ function createAccounts({ store, clientId, verify, allowed, onChange, onDelete, 
   const forget = setInterval(() => { hits = new Map(); }, 60000);
   forget.unref();
 
-  function limit(req) {
-    const ip = req.headers['x-real-ip'] || req.socket.remoteAddress;
+  // Counts have a limit of their own, so that they never hold up a sign-in.
+  function limit(req, group) {
+    const ip = group + (req.headers['x-real-ip'] || req.socket.remoteAddress);
     const n = (hits.get(ip) || 0) + 1;
     hits.set(ip, n);
     if (n > PER_MINUTE) throw new HttpError(429, 'slow');
@@ -129,14 +131,20 @@ function createAccounts({ store, clientId, verify, allowed, onChange, onDelete, 
       totals.accountDeleted();
       return {};
     },
+    'POST /count': async req => {
+      const counts = cleanCounts((await body(req)).counts);
+      if (!counts) throw new HttpError(400, 'badmessage');
+      totals.fromApp(counts);
+      return {};
+    },
     'GET /stats': async req => {
       if (!statsKey) throw new HttpError(503, 'nostats');
       if (!sameKey(tokenOf(req) || '', statsKey)) throw new HttpError(401, 'key');
       const asked = Number(new URL(req.url, 'http://x').searchParams.get('days'));
       const days = Number.isInteger(asked) && asked > 0 ? Math.min(asked, 366) : 30;
       const now = Date.now(), since = dayOf(now - (days - 1) * 864e5);
-      const [byDay, levels] = await Promise.all([store.totals(since), store.levels()]);
-      return { since, today: dayOf(now), days: byDay, levels, live: live() };
+      const [byDay, items, levels] = await Promise.all([store.totals(since), store.items(since), store.levels()]);
+      return { since, today: dayOf(now), days: byDay, items, levels, live: live() };
     }
   };
 
@@ -158,7 +166,7 @@ function createAccounts({ store, clientId, verify, allowed, onChange, onDelete, 
       if (!Object.hasOwn(routes, route)) throw new HttpError(404, 'notfound');
       if (!allowed(origin)) throw new HttpError(403, 'origin');
       if (!store && route !== 'GET /info') throw new HttpError(503, 'noaccounts');
-      limit(req);
+      limit(req, route === 'POST /count' ? 'count ' : '');
       reply(200, await routes[route](req));
     } catch (e) {
       if (!(e instanceof HttpError)) console.error('Account request failed:', e.message);
