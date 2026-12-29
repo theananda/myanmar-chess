@@ -1,0 +1,19 @@
+{
+  "name": "sittuyin-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Online two-player rooms for Sittuyin",
+  "main": "server.js",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "google-auth-library": "^11.4.1",
+    "pg": "^8.23.1",
+    "ws": "^8.23.4"
+  }
+}
