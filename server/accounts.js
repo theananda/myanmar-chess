@@ -13,7 +13,7 @@
  *   POST   /games     { ids } -> { games }
  *   POST   /signout
  *   DELETE /account   removes the player and every sign-in at once
- *   POST   /count     { counts } -> {}   what was used in the app, without an account; see totals.js
+ *   POST   /count     { id, counts } -> {}   what was used in the app, without an account; see totals.js
  *   GET    /stats?days=30   daily totals, for the owner: the bearer token is STATS_KEY
  *
  * Signed-in requests carry "Authorization: Bearer <token>". No cookies are used.
@@ -25,6 +25,7 @@ const { cleanSaved, cleanIds } = require('./saved.js');
 const { OAuth2Client } = require('google-auth-library');
 
 const MAX_BODY = 8192, MAX_SYNC = 512 * 1024;
+const COUNTED = 20000; // ids of messages with counts to remember
 const PER_MINUTE = 120; // account requests from one address; phone networks share addresses
 
 // Letters of any script with their marks, digits, space and . _ - only.
@@ -55,6 +56,7 @@ class HttpError extends Error {
 function createAccounts({ store, clientId, verify, allowed, onChange, onDelete, totals, statsKey, live }) {
   const checkGoogle = verify || (clientId && googleVerifier(clientId));
   let hits = new Map();
+  const counted = new Set();
   const forget = setInterval(() => { hits = new Map(); }, 60000);
   forget.unref();
 
@@ -132,8 +134,11 @@ function createAccounts({ store, clientId, verify, allowed, onChange, onDelete, 
       return {};
     },
     'POST /count': async req => {
-      const counts = cleanCounts((await body(req)).counts);
-      if (!counts) throw new HttpError(400, 'badmessage');
+      const { id, counts: sent } = await body(req), counts = cleanCounts(sent);
+      if (!counts || (id !== undefined && !/^[\w-]{8,40}$/.test(id))) throw new HttpError(400, 'badmessage');
+      // The app sends a message again, with the same random id, when it got no answer.
+      if (id && counted.has(id)) return {};
+      if (id) { counted.add(id); if (counted.size > COUNTED) counted.delete(counted.values().next().value); }
       totals.fromApp(counts);
       return {};
     },

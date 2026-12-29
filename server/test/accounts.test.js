@@ -252,13 +252,15 @@ for (const dbUrl of urls) describe(dbUrl === 'memory' ? 'memory' : 'postgres', (
   test('the app can count what is used without an account', async () => {
     const send = body => http('POST', '/count', { body });
     const c = await counted(async () => {
-      assert.equal((await send({ counts: { 'page.learn': 2, 'ai.start.easy': 1, 'ai.end.easy.win': 1, 'lesson.done.3': 1, 'lesson.done.4': 2, 'puzzle.solved.k106-107': 1 } })).status, 200);
+      assert.equal((await send({ counts: { 'day.old': 1, 'move.start': 1, 'page.learn': 2, 'ai.start.easy': 1, 'ai.end.easy.win': 1, 'lesson.done.3': 1, 'lesson.done.4': 2, 'puzzle.solved.k106-107': 1 } })).status, 200);
       const many = Object.fromEntries(Array.from({ length: 51 }, (_, i) => ['lesson.open.' + i, 1]));
       for (const counts of [undefined, null, [], {}, many, { 'start.random': 1 }, { 'account.new': 1 }, { 'page.learn': 0 }, { 'page.learn': 1e6 }, { 'page.learn': '1' }, { 'item.lesson.done.3': 1 }, { 'lesson.done.x': 1 }, { 'puzzle.solved.<b>': 1 }, { 'page.learn': 1, bad: 1 }])
         assert.equal((await send({ counts })).status, 400);
+      for (let i = 0; i < 2; i++) assert.equal((await send({ id: 'same-message', counts: { 'move.done': 1 } })).status, 200);
+      assert.equal((await send({ id: '<b>', counts: { 'move.done': 1 } })).status, 400);
       assert.equal((await http('POST', '/count', { body: { counts: { 'page.learn': 1 } }, origin: 'https://evil.example' })).status, 403);
     });
-    assert.deepEqual(c, { 'page.learn': 2, 'ai.start.easy': 1, 'ai.end.easy.win': 1, 'lesson.done': 3, 'puzzle.solved': 1 });
+    assert.deepEqual(c, { 'day.old': 1, 'move.start': 1, 'move.done': 1, 'page.learn': 2, 'ai.start.easy': 1, 'ai.end.easy.win': 1, 'lesson.done': 3, 'puzzle.solved': 1 });
     assert.deepEqual((await http('GET', '/stats', { token: KEY })).items, { 'lesson.done.3': 1, 'lesson.done.4': 2, 'puzzle.solved.k106-107': 1 });
   });
 

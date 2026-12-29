@@ -7,8 +7,8 @@
   <meta name="robots" content="noindex, nofollow">
   <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#170b0c">
-  <link rel="icon" href="img/favicon.png?v=125" type="image/png">
-  <link rel="stylesheet" href="css/app.css?v=125">
+  <link rel="icon" href="img/favicon.png?v=126" type="image/png">
+  <link rel="stylesheet" href="css/app.css?v=126">
   <style>
     :root { --s1: #338ced; --s2: #e76624; --card: #21100f; --grid: rgba(255, 255, 255, .09); --axis: rgba(255, 255, 255, .24); }
     body { font-family: "Noto Sans", system-ui, -apple-system, "Segoe UI", sans-serif; line-height: 1.5; }
@@ -96,9 +96,9 @@
 </main>
 <div id="tip" role="status" hidden></div>
 
-<script src="js/config.js?v=125"></script>
-<script src="js/i18n.js?v=125"></script>
-<script src="js/puzzles.js?v=125"></script>
+<script src="js/config.js?v=126"></script>
+<script src="js/i18n.js?v=126"></script>
+<script src="js/puzzles.js?v=126"></script>
 <script>
 (function () {
   'use strict';
@@ -290,20 +290,32 @@
       `${i + 1}. ` + (p.src ? `Mate in ${p.n}, p. ${p.p} (${p.src === 'k' ? 1965 : 1989})` : `Diagram ${p.diagram}, ${p.n} checks`),
       item('puzzle.tried.' + p.id), item('puzzle.solved.' + p.id), item('puzzle.shown.' + p.id)]);
 
+    // Devices that opened the app. Days before this was counted are left out of the averages.
+    const homes = [{ name: 'www.sittuyin.org', color: 'var(--s1)' }, { name: 'Old GitHub Pages address', color: 'var(--s2)' }];
+    const perDay = (name, from) => { const days = from.filter(d => d.c['day.new'] || d.c['day.old']); return days.length ? Math.round(10 * sum(name, days) / days.length) / 10 : 0; };
+    const devices = groups.map((g, i) => ({ ...games[i], values: [perDay('day.new', g), perDay('day.old', g)] }));
+    const opened = sum('day.new') + sum('day.old');
+
     const head = ['', 'Random', 'Friend', ...HOW.map(h => h[0]), 'Stopped waiting', 'New accounts', 'Deleted'];
     const line = (tag, cells) => el('tr', '', ...cells.map(c => el(tag, '', typeof c === 'number' ? num(c) : c)));
     const table = el('table', '', el('thead', '', line('th', head)), el('tbody', '', ...groups.slice().reverse().map(g => line('td', [
       nameOf(g), sum('start.random', g), sum('start.friend', g), ...HOW.map(h => both(h[1], g)),
       sum('wait.gaveup', g), sum('account.new', g), sum('account.deleted', g)]))));
     const list2 = (cols, body) => { const s = el('div', 'tall', el('table', '', el('thead', '', line('th', cols)), el('tbody', '', ...body.map(r => line('td', r))))); s.tabIndex = 0; return s; };
-    const playHead = ['', ...AI.map(a => a[0]), 'Won', 'Lost', 'Draw', 'Lessons screen', 'Lessons opened', 'Finished', 'Puzzles screen', 'Tried', 'Solved', 'Solution shown'];
+    const playHead = ['', 'Devices a day', 'At the old address', ...AI.map(a => a[0]), 'Won', 'Lost', 'Draw', 'Lessons screen', 'Lessons opened', 'Finished', 'Puzzles screen', 'Tried', 'Solved', 'Solution shown'];
     const playTable = el('table', '', el('thead', '', line('th', playHead)), el('tbody', '', ...groups.slice().reverse().map(g => line('td', [
-      nameOf(g), ...AI.map(a => aiStart(a[1], g)), result('win', g), result('loss', g), result('draw', g),
+      nameOf(g), perDay('day.new', g), perDay('day.old', g), ...AI.map(a => aiStart(a[1], g)), result('win', g), result('loss', g), result('draw', g),
       ...['page.learn', 'lesson.open', 'lesson.done', 'page.puzzles', 'puzzle.tried', 'puzzle.solved', 'puzzle.shown'].map(n => sum(n, g))]))));
     const hourTable = el('table', '', el('thead', '', line('th', ['Hour', 'Games started'])), el('tbody', '', ...hours.map(h => line('td', [h.title, h.values[0]]))));
 
     tip.hidden = true;
-    $('#data').replaceChildren(el('h2', '', 'Online games and accounts'), tiles,
+    $('#data').replaceChildren(el('h2', '', 'Players and addresses'),
+      el('div', 'tiles',
+        tile('www.sittuyin.org', num(perDay('day.new', list)), 'devices a day'),
+        tile('Old GitHub Pages address', num(perDay('day.old', list)), 'devices a day'),
+        tile('Moved to the new address', num(sum('move.start')), `${num(sum('move.done'))} added their progress there`)),
+      card(by === 'day' ? 'Devices per day' : `Devices per day, average of each ${by}`, 'Devices that opened the app', ...(opened ? [legend(homes), columns(devices, homes)] : [none('Nothing counted in this period yet.')])),
+      el('h2', '', 'Online games and accounts'), tiles,
       card('Games started per ' + by, null, ...(started() ? [legend(kinds), columns(games, kinds)] : [none('No online games in this period yet.')])),
       el('div', 'grid',
         card('How games ended', 'All finished online games', ended() ? rows(HOW.map(h => [h[0], both(h[1])])) : none('No finished games in this period yet.')),

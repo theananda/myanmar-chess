@@ -2,7 +2,7 @@
 
 Myanmar traditional chess in the browser, in Burmese and English.
 
-**Play:** the app lives in [`/sittuyin`](sittuyin/) and is published with GitHub Pages.
+**Play:** https://www.sittuyin.org. The app lives in [`/sittuyin`](sittuyin/). The old address on GitHub Pages asks players to move there.
 
 ## Features
 

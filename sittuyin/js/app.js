@@ -45,7 +45,8 @@
 
   // ---------- views ----------
   let view = 'home';
-  const counts = window.SITTUYIN_SERVER ? createCounts(window.SITTUYIN_SERVER) : { add() {}, once() {} };
+  const NEW_HOME = window.SITTUYIN_NEW_HOME || ''; // set only at the old address on GitHub Pages
+  const counts = window.SITTUYIN_SERVER ? createCounts(window.SITTUYIN_SERVER) : { add() {}, once() {}, today() {}, async now() {} };
   function show(v) {
     if (here) scrolls[here.i] = window.scrollY;
     if (v !== view && (v === 'learn' || v === 'puzzles')) counts.add('page.' + v);
@@ -568,7 +569,7 @@
 
   // ---------- AI worker ----------
   let worker = null;
-  try { worker = new Worker('js/ai-worker.js?v=125'); } catch (e) { worker = null; }
+  try { worker = new Worker('js/ai-worker.js?v=126'); } catch (e) { worker = null; }
   let aiSeq = 0;
   const aiWaiting = {};
   if (worker) {
@@ -1106,7 +1107,7 @@
   }
   const dlgOnline = $('#dlg-online');
   let searching = false, waitingCode = '', onlineError = '', copied = false;
-  const inviteURL = () => location.origin + location.pathname + '?room=' + waitingCode;
+  const inviteURL = () => (NEW_HOME || location.origin + location.pathname) + '?room=' + waitingCode;
 
   function onNetState(st) {
     searching = false;
@@ -1431,7 +1432,7 @@
   // ---------- install (PWA) ----------
   let installEvt = null;
   const installBtn = $('#btn-install');
-  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; installBtn.hidden = false; });
+  window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); if (NEW_HOME) return; installEvt = e; installBtn.hidden = false; });
   installBtn.addEventListener('click', async () => {
     if (!installEvt) return;
     installEvt.prompt();
@@ -1872,14 +1873,39 @@
     renderPuzzle(); step();
   });
 
+  // ---------- moving to the new address (move.js) ----------
+  $('#moving').hidden = !NEW_HOME;
+  $('#moving-go').addEventListener('click', async e => {
+    e.preventDefault();
+    counts.once('move.start');
+    const [to] = await Promise.all([SittuyinMove.link(NEW_HOME).catch(() => NEW_HOME), counts.now()]);
+    location.href = to;
+  });
+  async function bootMove(hash) {
+    const got = await SittuyinMove.arrived(hash, { lessons: LESSONS.length, puzzles: PUZ.map(p => p.id) });
+    if (!got) return;
+    if (got.choices.lang && I18N[got.choices.lang]) { lang = got.choices.lang; applyLang(); }
+    if (!got.lessons.length && !got.puzzles.length && !got.past.length) return;
+    $('#move-text').textContent = t('mvFound', { l: num(got.lessons.length), p: num(got.puzzles.length), g: num(got.past.length) }) + (got.left ? ' ' + t('mvLeft', { n: num(got.left) }) : '');
+    $('#move-add').onclick = async () => {
+      if (!SittuyinMove.add(got)) { $('#move-error').textContent = t('mvFail'); $('#move-error').hidden = false; return; }
+      counts.once('move.done');
+      await counts.now();
+      location.reload();
+    };
+    $('#dlg-move').showModal();
+  }
+
   // ---------- boot ----------
   window.addEventListener('keydown', e => { if (e.key === 'Escape' && game && game.sel >= 0) { game.sel = -1; game.legal = []; renderMarks(); renderActions(); } });
   applyLang();
   loadLesson(ORDER[0]);
   loadPuzzle(0);
-  const start = location.hash.slice(1);
+  const landed = location.hash, start = landed.slice(1);
   bootHistory();
   show(VIEWS.includes(start) ? start : 'home');
   renderHome();
   bootOnline(start);
+  counts.today(NEW_HOME ? 'day.old' : 'day.new');
+  bootMove(landed);
 })();

@@ -12,6 +12,9 @@
  *   account.new, account.deleted
  *
  * Sent by the app, as these happen on the player's device (counts.js):
+ *   day.new, day.old             devices that opened the app that day, at www.sittuyin.org and at the
+ *                                old GitHub Pages address
+ *   move.start, move.done        players who left the old address, and who added their progress at the new one
  *   page.learn, page.puzzles     the lessons or puzzles screen opened
  *   ai.start.<level>             games against the computer; easy, medium or hard
  *   ai.end.<level>.<result>      win, loss or draw for the player
@@ -31,7 +34,7 @@ const hourOf = now => local(now).slice(11, 13);
 const HOW = { byMate: 'mate', byResign: 'resign', byTime: 'time', byLeft: 'left' };
 
 // What the app may send. A lesson or puzzle is counted in the day's total and by itself.
-const FROM_APP = /^(?:page\.(?:learn|puzzles)|ai\.start\.(?:easy|medium|hard)|ai\.end\.(?:easy|medium|hard)\.(?:win|loss|draw))$/;
+const FROM_APP = /^(?:day\.(?:new|old)|move\.(?:start|done)|page\.(?:learn|puzzles)|ai\.start\.(?:easy|medium|hard)|ai\.end\.(?:easy|medium|hard)\.(?:win|loss|draw))$/;
 const ITEM = /^(lesson\.(?:open|done))\.(?:0|[1-9]\d{0,2})$|^(puzzle\.(?:tried|solved|shown))\.[\w-]{1,24}$/;
 const MAX_NAMES = 50, MAX_COUNT = 100; // in one message
 const MAX_ITEMS = 2000; // different lesson and puzzle names in a day, against made-up ones

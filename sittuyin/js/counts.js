@@ -4,8 +4,8 @@
  * offline. server/totals.js lists the names. */
 (function () {
   'use strict';
-  const STORE = 'sittuyin-counts';
-  const SEND_EVERY = 60 * 1000, NAMES = 50, MOST = 100; // at most this much in one message, as on the server
+  const STORE = 'sittuyin-counts', SENT = 'sittuyin-counts-sent', DAY = 'sittuyin-counted-day';
+  const SEND_EVERY = 60 * 1000, FIRST = 4000, NAMES = 50, MOST = 100; // at most this much in one message, as on the server
 
   function createCounts(server) {
     const url = server.replace(/^ws/, 'http') + '/count';
@@ -19,31 +19,58 @@
       try { localStorage.setItem(STORE, JSON.stringify(all)); } catch (e) { /* storage blocked: not counted */ }
     }
     const later = () => { if (!timer) timer = setTimeout(send, SEND_EVERY); };
+    const wait = ms => new Promise(done => setTimeout(done, ms));
 
+    // The message being sent: { id, counts }. It stays here until the server has answered, as the
+    // app may close first, and goes again with the same id, so that the server counts it once.
+    // The id is random and new for each message.
+    const readSent = () => { try { return JSON.parse(localStorage.getItem(SENT)); } catch (e) { return null; } };
+    function next() {
+      let sent = readSent();
+      if (sent) return sent;
+      const names = Object.entries(read()).slice(0, NAMES).map(([k, n]) => [k, Math.min(n, MOST)]);
+      if (!names.length) return null;
+      sent = { id: Array.from(crypto.getRandomValues(new Uint8Array(12)), x => x.toString(16).padStart(2, '0')).join(''), counts: Object.fromEntries(names) };
+      try { localStorage.setItem(SENT, JSON.stringify(sent)); } catch (e) { return null; }
+      change(sent.counts, -1);
+      return sent;
+    }
     async function send() {
       clearTimeout(timer); timer = 0;
-      const names = Object.entries(read()).slice(0, NAMES).map(([k, n]) => [k, Math.min(n, MOST)]);
-      if (sending || !names.length) return;
-      const counts = Object.fromEntries(names);
+      const sent = !sending && next();
+      if (!sent) return;
       sending = true;
-      change(counts, -1); // first, so that nothing is counted twice if the app closes now
       try {
         // Without a content type the browser needs no extra request to ask for permission.
-        const res = await fetch(url, { method: 'POST', body: JSON.stringify({ counts }), keepalive: true, credentials: 'omit', referrerPolicy: 'no-referrer' });
-        if (!res.ok && res.status !== 400) throw new Error(res.status);
-        if (Object.keys(read()).length) later();
-      } catch (e) { change(counts, 1); } // goes with the next try
+        const res = await fetch(url, { method: 'POST', body: JSON.stringify(sent), keepalive: true, credentials: 'omit', referrerPolicy: 'no-referrer' });
+        if (res.ok || res.status === 400) {
+          const now = readSent();
+          if (now && now.id === sent.id) localStorage.removeItem(SENT);
+        }
+        if (Object.keys(read()).length || readSent()) later();
+      } catch (e) { /* away: goes with the next try */ }
       sending = false;
     }
     function add(name) { change({ [name]: 1 }, 1); later(); }
     window.addEventListener('online', later);
     document.addEventListener('visibilitychange', () => { if (document.hidden) send(); });
-    later(); // what is left from last time
+    timer = setTimeout(send, FIRST); // early, as many visits are short; also what is left from last time
 
     return {
       add,
+      // Before leaving the page, as a message sent while it closes can get lost.
+      now() { return Promise.race([send(), wait(1500)]); },
       // Counts a name only the first time since the app was opened.
-      once(name) { if (!seen.has(name)) { seen.add(name); add(name); } }
+      once(name) { if (!seen.has(name)) { seen.add(name); add(name); } },
+      // Counts a name once a day on this device. The day is in Myanmar time, as on the server.
+      today(name) {
+        const day = new Date(Date.now() + 6.5 * 36e5).toISOString().slice(0, 10);
+        try {
+          if (localStorage.getItem(DAY) === day) return;
+          localStorage.setItem(DAY, day);
+        } catch (e) { return; }
+        add(name);
+      }
     };
   }
   window.createCounts = createCounts;
