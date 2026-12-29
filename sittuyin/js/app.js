@@ -56,7 +56,7 @@
     $$('.nav button').forEach(b => { if (b.dataset.view === v) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
     if (v === 'play' && !game) openNewGame();
     if (game) renderDrawDialog();
-    if (v === 'learn') { renderLesson(); countLesson(); }
+    if (v === 'learn') { renderLesson(); showPick('learn'); countLesson(); }
     if (v === 'puzzles' && typeof renderPuzzle === 'function') { pzBoard.refresh(); renderPuzzle(); }
     if (v === 'home') renderHome();
     if (v === 'games' || v === 'history') openReplays(v === 'history'); else if (typeof stopAuto === 'function' && gTimer) stopAuto();
@@ -384,18 +384,39 @@
     lessonBoard.banner('');
     renderLesson();
   }
-  // After picking a lesson or puzzle: back to its heading and board, with the list still showing the pick.
-  function showFromTop(name) {
+  // Scroll the list beside the board so that the current lesson or puzzle can be seen.
+  function showPick(name) {
     const panel = $('#view-' + name), side = $('.a-side', panel), cur = $('.lesson-list [aria-current]', panel);
-    window.scrollTo({ top: 0, behavior: 'auto' });
-    $('.a-main', panel).scrollTop = 0;
     if (cur && side.scrollHeight > side.clientHeight) {
       const a = cur.getBoundingClientRect(), b = side.getBoundingClientRect();
       if (a.top < b.top || a.bottom > b.bottom) side.scrollTop += a.top - b.top - (b.height - a.height) / 2;
     }
+  }
+  // After picking a lesson or puzzle: back to its heading and board, with the list still showing the pick.
+  function showFromTop(name) {
+    const panel = $('#view-' + name);
+    window.scrollTo({ top: 0, behavior: 'auto' });
+    $('.a-main', panel).scrollTop = 0;
+    showPick(name);
     $('h2', panel).focus({ preventScroll: true });
   }
-  function openLesson(i) { loadLesson(i); showFromTop('learn'); countLesson(); }
+  function openLesson(i) { loadLesson(i); keepPlace(); showFromTop('learn'); countLesson(); }
+  // The lesson opened last, by its number, so that the lessons open there next time.
+  function keepPlace() {
+    try { localStorage.setItem('sittuyin-lesson-last', String(lessonIdx)); } catch (e) { /* ignore */ }
+  }
+  function keptPlace() {
+    let n = null;
+    try { n = localStorage.getItem('sittuyin-lesson-last'); } catch (e) { /* ignore */ }
+    return n !== null && /^\d+$/.test(n) && +n <= LESSONS.length ? +n : -1;
+  }
+  // Where the lessons open: the one opened last; if none is kept on this device, the one after the
+  // furthest finished. From the closing page they start again at the first.
+  function startLesson() {
+    const kept = keptPlace();
+    const i = kept >= 0 ? kept : lessonAt(Math.max(-1, ...[...lessonDone].map(d => ORDER.indexOf(d))) + 1);
+    return i < LESSONS.length ? i : ORDER[0];
+  }
   // Later, as a link to a lesson first shows the screen and then picks the lesson.
   function countLesson() { queueMicrotask(() => { if (view === 'learn' && LESSONS[lessonIdx]) counts.once('lesson.open.' + lessonIdx); }); }
   // Lessons with a line: play the book's moves up to number n.
@@ -569,7 +590,7 @@
 
   // ---------- AI worker ----------
   let worker = null;
-  try { worker = new Worker('js/ai-worker.js?v=127'); } catch (e) { worker = null; }
+  try { worker = new Worker('js/ai-worker.js?v=128'); } catch (e) { worker = null; }
   let aiSeq = 0;
   const aiWaiting = {};
   if (worker) {
@@ -1100,7 +1121,9 @@
     lessonDone = new Set(d.lessons); storeLessons();
     pzDone = new Set(d.puzzles); storePuzzles();
     past = d.past.sort((a, b) => b.at - a.at); storePast();
-    renderLesson(); renderPuzzle(); renderHome();
+    // Progress from another device: open where it leads, unless the player is already in the lessons here.
+    if (view !== 'learn' && keptPlace() < 0) loadLesson(startLesson()); else renderLesson();
+    renderPuzzle(); renderHome();
     if (!showPast) return;
     // Keep the replay the player is watching, unless its game is gone.
     if (replay && past.some(h => h.id === replay.h.id)) renderGames(true); else loadPast('');
@@ -1899,7 +1922,7 @@
   // ---------- boot ----------
   window.addEventListener('keydown', e => { if (e.key === 'Escape' && game && game.sel >= 0) { game.sel = -1; game.legal = []; renderMarks(); renderActions(); } });
   applyLang();
-  loadLesson(ORDER[0]);
+  loadLesson(startLesson());
   loadPuzzle(0);
   const landed = location.hash, start = landed.slice(1);
   bootHistory();
