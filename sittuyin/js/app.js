@@ -588,9 +588,15 @@
     openLesson(lessonAt(placeOf(lessonIdx) + 1));
   });
 
+  // A tap on a dimmed button does nothing. Without this, Chrome on Android takes it as a tap on
+  // plain text and offers a Google search for the word.
+  document.addEventListener('touchend', e => {
+    if (e.cancelable && e.target.closest && e.target.closest('button:disabled')) e.preventDefault();
+  }, { passive: false });
+
   // ---------- AI worker ----------
   let worker = null;
-  try { worker = new Worker('js/ai-worker.js?v=128'); } catch (e) { worker = null; }
+  try { worker = new Worker('js/ai-worker.js?v=129'); } catch (e) { worker = null; }
   let aiSeq = 0;
   const aiWaiting = {};
   if (worker) {

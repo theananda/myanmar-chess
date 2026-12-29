@@ -49,6 +49,8 @@ body {
 }
 html[lang="my"] body { line-height: 1.85; }
 button, select, input { font: inherit; color: inherit; }
+/* A tap on a dimmed button must do nothing: Chrome on Android would search for its text. */
+button { user-select: none; -webkit-user-select: none; }
 img, svg { max-width: 100%; }
 a { color: var(--gold-hi); text-underline-offset: 3px; }
 :focus-visible { outline: 3px solid var(--gold-hi); outline-offset: 2px; }
@@ -574,7 +576,8 @@ html[lang="my"] .book-about { line-height: 2; }
 .book-card h3 { margin: 0; font: 400 21px/1.7 var(--font-title); color: var(--gold-hi); overflow-wrap: anywhere; }
 .book-card .book-sub:empty { display: none; }
 .book-card .book-links, .book-card .book-actions { margin-top: auto; }
-.line-nav { display: flex; flex-wrap: wrap; gap: 10px; }
+.line-nav { display: flex; gap: 10px; flex: 1 1 100%; min-width: 0; }
+.line-nav .btn { flex: 1 1 0; min-width: 0; }
 .book-pieces { margin: 0; display: flex; flex-direction: column; gap: 10px; align-items: center; }
 .book-pieces img { width: min(100%, 320px); height: auto; border-radius: 6px; }
 @media (min-width: 760px) {
