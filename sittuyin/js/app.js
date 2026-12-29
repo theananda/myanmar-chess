@@ -569,7 +569,7 @@
 
   // ---------- AI worker ----------
   let worker = null;
-  try { worker = new Worker('js/ai-worker.js?v=126'); } catch (e) { worker = null; }
+  try { worker = new Worker('js/ai-worker.js?v=127'); } catch (e) { worker = null; }
   let aiSeq = 0;
   const aiWaiting = {};
   if (worker) {
@@ -1875,7 +1875,7 @@
 
   // ---------- moving to the new address (move.js) ----------
   $('#moving').hidden = !NEW_HOME;
-  $('#moving-go').addEventListener('click', async e => {
+  $('#moving').addEventListener('click', async e => {
     e.preventDefault();
     counts.once('move.start');
     const [to] = await Promise.all([SittuyinMove.link(NEW_HOME).catch(() => NEW_HOME), counts.now()]);
