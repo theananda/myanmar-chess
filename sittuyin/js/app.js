@@ -354,7 +354,7 @@
   const CHAPTERS = window.LESSON_CHAPTERS, ORDER = CHAPTERS.flat(); // lesson numbers, in the order shown
   const lessonAt = p => p < ORDER.length ? ORDER[p] : LESSONS.length; // past the last one: the closing page
   const placeOf = i => i < LESSONS.length ? ORDER.indexOf(i) : ORDER.length;
-  let lessonIdx = 0, lessonDone = new Set((() => { try { return JSON.parse(localStorage.getItem('sittuyin-lessons') || '[]'); } catch (e) { return []; } })()), lpos = null, lsel = -1, llegal = [], lsolved = false, llast = null, lstep = 0, lwrong = false;
+  let lessonIdx = 0, lessonDone = new Set((() => { try { return JSON.parse(localStorage.getItem('sittuyin-lessons') || '[]'); } catch (e) { return []; } })()), lpos = null, lsel = -1, llegal = [], lsolved = false, llast = null, lstep = 0, lwrong = ''; // lwrong: the text to show after a wrong answer
   const lessonBoard = makeBoard($('#lesson-board'), { onSquare: onLessonSquare });
 
   // A setup by its number in S.TEMPLATES, or as squares in the order king, general, elephants, horses, chariots.
@@ -372,7 +372,7 @@
   function loadLesson(i) {
     lessonIdx = Math.max(0, Math.min(LESSONS.length, i));
     const L = LESSONS[lessonIdx];
-    lsel = -1; llegal = []; lsolved = false; llast = null; lstep = 0; lwrong = false;
+    lsel = -1; llegal = []; lsolved = false; llast = null; lstep = 0; lwrong = '';
     let b;
     if (!L) b = new Int8Array(64);
     else if (L.setup) b = S.emptyBoardWithPawns();
@@ -503,7 +503,7 @@
       task.hidden = false;
       task.classList.toggle('ok', lsolved);
       $('#lesson-task-label').textContent = t('taskLabel');
-      $('#lesson-task-text').textContent = lsolved ? t('wellDone') : (lwrong ? t('plWrong') + ' ' : '') + txt.task;
+      $('#lesson-task-text').textContent = lsolved ? t('wellDone') : (lwrong && !L.line ? t(lwrong, { n: num(1) }) + ' ' : '') + txt.task;
     } else task.hidden = true;
     next.textContent = placeOf(lessonIdx) === ORDER.length - 1 ? t('finishTitle') : t('next');
     if (L.line) renderLine(L, actions);
@@ -518,9 +518,9 @@
   }
   function renderLine(L, box) {
     const n = L.line.length, num = x => lang === 'my' ? toMyNum(x) : x, last = lstep && L.line[lstep - 1];
-    const msg = lsolved ? '' : !lstep ? t('lnStart', { n: num(Math.ceil(n / 2)) })
+    const msg = lsolved ? t('wellDone') : lwrong ? t(lwrong, { n: num(1) }) : !lstep ? t('lnStart', { n: num(Math.ceil(n / 2)) })
       : `${t('rpMove')} ${num(Math.ceil(lstep / 2))} · ${sideName((lstep - 1) % 2)} ${sqName(last[0])}–${sqName(last[1])}` + (lstep === n && L.goal ? ` · ${t(L.goal.type === 'mate' ? 'lnYour' : 'lnTurn')}` : '');
-    box.innerHTML = `<div class="line-nav"><button class="btn btn-secondary" type="button" data-d="-1"${lstep ? '' : ' disabled'}>${t('lnPrev')}</button><button class="btn btn-primary" type="button" data-d="1"${lstep < n ? '' : ' disabled'}>${t('lnNext')}</button></div><p class="note" role="status">${msg}</p>`;
+    box.innerHTML = `<div class="line-nav"><button class="btn btn-secondary" type="button" data-d="-1"${lstep ? '' : ' disabled'}>${t('lnPrev')}</button><button class="btn btn-primary" type="button" data-d="1"${lstep < n ? '' : ' disabled'}>${t('lnNext')}</button></div><p class="${lsolved ? 'pz-status ok' : lwrong ? 'pz-status bad' : 'note'}" role="status">${msg}</p>`;
     $$('button', box).forEach(b => b.addEventListener('click', () => {
       const d = +b.dataset.d; lessonStep(lstep + d);
       const again = $(`#lesson-actions [data-d="${d}"]`); if (again && !again.disabled) again.focus();
@@ -531,7 +531,7 @@
     if (!L || !L.goal || lsolved || (L.line && lstep < L.line.length)) return;
     if (L.goal.type === 'place') {
       if (lpos.b[s]) return;
-      lwrong = !lplace.includes(s);
+      lwrong = lplace.includes(s) ? '' : 'plWrong';
       if (!lwrong) {
         lpos.b[s] = pc(0, L.goal.piece); lpos.recompute();
         lessonBoard.render(lpos.b, null);
@@ -553,6 +553,13 @@
   }
   function lessonMove(m) {
     const L = LESSONS[lessonIdx];
+    // Not checkmate: say why and leave the piece where it was, as the puzzles do.
+    if (L.goal.type === 'mate') {
+      const q = lpos.clone(); S.make(q, m);
+      const stuck = !S.legalMoves(q).length;
+      lwrong = stuck && S.inCheck(q, 1) ? '' : stuck ? 'pzStale' : 'pzWrongQ';
+      if (lwrong) { lsel = -1; llegal = []; renderLesson(); return; }
+    }
     S.make(lpos, m);
     llast = { from: mFrom(m), to: mTo(m) };
     lessonBoard.render(lpos.b, llast);
@@ -596,7 +603,7 @@
 
   // ---------- AI worker ----------
   let worker = null;
-  try { worker = new Worker('js/ai-worker.js?v=129'); } catch (e) { worker = null; }
+  try { worker = new Worker('js/ai-worker.js?v=130'); } catch (e) { worker = null; }
   let aiSeq = 0;
   const aiWaiting = {};
   if (worker) {
