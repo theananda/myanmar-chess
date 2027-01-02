@@ -1,5 +1,5 @@
 /* Runs the computer opponent off the main thread. */
-importScripts('engine.js?v=132', 'ai.js?v=132');
+importScripts('engine.js?v=133', 'ai.js?v=133');
 self.onmessage = function (e) {
   const { id, board, side, level, history } = e.data;
   const pos = new Sittuyin.Position(board, side);

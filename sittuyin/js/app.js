@@ -606,7 +606,7 @@
 
   // ---------- AI worker ----------
   let worker = null;
-  try { worker = new Worker('js/ai-worker.js?v=132'); } catch (e) { worker = null; }
+  try { worker = new Worker('js/ai-worker.js?v=133'); } catch (e) { worker = null; }
   let aiSeq = 0;
   const aiWaiting = {};
   if (worker) {
@@ -643,7 +643,20 @@
   function syncNewForm() {
     const ai = formNew.mode.value === 'ai';
     $('#fs-side').hidden = !ai; $('#fs-level').hidden = !ai; $('#fs-clock').hidden = ai;
+    const up = ai && nextLevel(formNew.level.value), note = $('#nl-note');
+    note.hidden = !up; note.textContent = up ? nextLevelText(up) : '';
   }
+  // The next level, for a player who has won the last games at this one and has not yet won at the
+  // next. Worked out from the past games on this device. Very short games are left out.
+  const NL_WINS = 3, NL_LEVELS = ['easy', 'medium', 'hard'];
+  function nextLevel(level) {
+    const to = NL_LEVELS[NL_LEVELS.indexOf(level) + 1];
+    const at = l => past.filter(h => h.mode === 'ai' && h.level === l && h.moves.length >= 10), won = h => h.result.winner === h.side;
+    if (!to || at(to).some(won)) return null;
+    const games = at(level), lost = games.findIndex(h => !won(h)), n = lost < 0 ? games.length : lost; // newest first
+    return n >= NL_WINS ? { from: level, to, n } : null;
+  }
+  const nextLevelText = up => t('nlWon', { n: num(up.n), l: t(up.from), m: t(up.to) });
   formNew.addEventListener('change', syncNewForm);
   dlgNew.addEventListener('close', () => {
     if (dlgNew.returnValue === 'start') {
@@ -885,8 +898,17 @@
   function showResultBanner() {
     if (game.mode === 'online') { showOnlineBanner(); return; }
     const { title, sub } = resultText();
-    const el = gameBoard.banner(`<h2>${title}</h2><p>${sub}</p><button class="btn btn-primary" type="button">${t('playAgain')}</button>${reviewButton()}`);
-    $('button', el).addEventListener('click', openNewGame);
+    // After every third win in a row, so that it is not said after each game.
+    const won = game.mode === 'ai' && game.result.winner === game.human && nextLevel(game.level), up = won && won.n % NL_WINS === 0 ? won : null;
+    const again = `<button class="btn ${up ? 'btn-secondary' : 'btn-primary'}" type="button" data-again>${t('playAgain')}</button>${reviewButton()}`;
+    // With a suggestion, how the game ended is left to the text beside the board, as a phone's board is small.
+    const el = gameBoard.banner(`<h2>${title}</h2>` + (up ? `<p class="nl">${nextLevelText(up)}</p><div class="nl-btns"><button class="btn btn-primary" type="button" data-nl>${t('nlPlay', { m: t(up.to) })}</button>${again}</div>` : `<p>${sub}</p>${again}`));
+    el.classList.toggle('has-nl', !!up);
+    $('[data-again]', el).addEventListener('click', openNewGame);
+    if (up) $('[data-nl]', el).addEventListener('click', () => {
+      formNew.querySelector(`input[name=level][value=${up.to}]`).checked = true; // also what the next new game offers
+      startGame({ mode: 'ai', human: game.human, level: up.to });
+    });
   }
 
   function maybeAI() {
@@ -1758,7 +1780,7 @@
 
   function rvInWorker(msg, tell) {
     if (!rvWorker) {
-      rvWorker = new Worker('js/review-worker.js?v=132');
+      rvWorker = new Worker('js/review-worker.js?v=133');
       rvWorker.onmessage = e => {
         const a = rvAsks[e.data.id]; if (!a) return;
         if ('p' in e.data) { if (a.tell) a.tell(e.data.p); } else { delete rvAsks[e.data.id]; a.done(e.data.out); }
