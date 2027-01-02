@@ -31,6 +31,7 @@
     const used = [6, 11, 12, 14, 15, 16, 17];
     $('#book-toc').innerHTML = I18N[lang].toc.map((x, i) => `<li${used.includes(i + 1) ? ' class="in-app"' : ''}><span class="tn">${lang === 'my' ? toMyNum(i + 1) : i + 1}</span>${x}</li>`).join('');
     gamesBoard.refresh(); renderGames(true);
+    renderReview();
     if (pzPos) renderPuzzle();
     renderOnlineDialog();
     renderKept();
@@ -59,6 +60,7 @@
     if (v === 'learn') { renderLesson(); showPick('learn'); countLesson(); }
     if (v === 'puzzles' && typeof renderPuzzle === 'function') { pzBoard.refresh(); renderPuzzle(); }
     if (v === 'home') renderHome();
+    if (v === 'review') showReview(); else stopReview();
     if (v === 'games' || v === 'history') openReplays(v === 'history'); else if (typeof stopAuto === 'function' && gTimer) stopAuto();
     queueSync();
     window.scrollTo({ top: 0, behavior: 'auto' });
@@ -69,7 +71,7 @@
   // so the phone's back gesture closes the dialog or returns to the screen before.
   // Home is always the first step: back from there leaves the app.
   // A step is { i: screens below this one, v: view, d: dialogs open }, at position i + d.
-  const VIEWS = ['home', 'learn', 'games', 'history', 'play', 'book', 'puzzles'];
+  const VIEWS = ['home', 'learn', 'games', 'history', 'play', 'book', 'puzzles', 'review'];
   const scrolls = []; // where each earlier screen was scrolled to
   const dialogs = []; // open dialogs, the top one last
   let here = null, moving = false, syncQueued = false;
@@ -603,7 +605,7 @@
 
   // ---------- AI worker ----------
   let worker = null;
-  try { worker = new Worker('js/ai-worker.js?v=130'); } catch (e) { worker = null; }
+  try { worker = new Worker('js/ai-worker.js?v=131'); } catch (e) { worker = null; }
   let aiSeq = 0;
   const aiWaiting = {};
   if (worker) {
@@ -882,7 +884,7 @@
   function showResultBanner() {
     if (game.mode === 'online') { showOnlineBanner(); return; }
     const { title, sub } = resultText();
-    const el = gameBoard.banner(`<h2>${title}</h2><p>${sub}</p><button class="btn btn-primary" type="button">${t('playAgain')}</button>`);
+    const el = gameBoard.banner(`<h2>${title}</h2><p>${sub}</p><button class="btn btn-primary" type="button">${t('playAgain')}</button>${reviewButton()}`);
     $('button', el).addEventListener('click', openNewGame);
   }
 
@@ -1242,7 +1244,7 @@
     const { title, sub } = resultText(), again = game.net.again, open = net.active;
     const note = !open ? '' : again[game.human] ? t('onAgainWait') : again[1 - game.human] ? t('onAgainAsked') : '';
     const el = gameBoard.banner(`<h2>${title}</h2>${game.net.gained ? `<p class="gained">+${num(game.net.gained)} XP</p>` : ''}<p>${sub}${note ? '<br>' + note : ''}</p>
-      <button class="btn btn-primary" type="button" ${open && again[game.human] ? 'disabled' : ''}>${t(open ? 'playAgain' : 'onNewOnline')}</button>`);
+      <button class="btn btn-primary" type="button" ${open && again[game.human] ? 'disabled' : ''}>${t(open ? 'playAgain' : 'onNewOnline')}</button>${reviewButton()}`);
     $('button', el).addEventListener('click', () => { if (net.active) net.send({ t: 'again' }); else startOnline(); });
   }
 
@@ -1565,6 +1567,8 @@
   function renderGames(keepScroll) {
     $('#games-title').textContent = t(showPast ? 'hsTitle' : 'gamesTitle');
     $$('[data-replays]').forEach(el => { el.hidden = (el.dataset.replays === 'past') !== showPast; });
+    $('#view-games .games-layout').classList.toggle('own', showPast);
+    if (!showPast) $('#hs-review').hidden = true;
     const ending = showPast ? renderPast() : renderFamous();
     $('#replay-info').hidden = !replay;
     const recs = replay ? replay.recs : [];
@@ -1672,6 +1676,7 @@
     $('#hs-empty').hidden = list.length > 0;
     $('#hs-empty').textContent = t(past.length ? 'hsNone' : 'hsEmpty');
     $('#hs-clear').hidden = !past.length;
+    $('#hs-review').hidden = !replay || !canReview(replay.h);
     $('#hs-stats').hidden = !past.some(h => h.mode !== 'pvp');
     // Two players on one device have no "you", so those games are not counted.
     const own = list.filter(h => h.mode !== 'pvp'), count = k => num(own.filter(h => pastResult(h)[0] === k).length);
@@ -1735,6 +1740,189 @@
     past = []; storePast(); loadPast('');
     if (sync) sync.cleared();
   });
+
+  // ---------- review of a past game ----------
+  // Finds the player's move that cost the most (review.js), shows it, and lets the player look
+  // for a better one. It all runs on this device, and nothing of it is saved.
+  const RV_LEAST = 10; // a game with fewer half-moves has nothing to review
+  const RV_LAST = 'sittuyin-review'; // the game on this screen, in case the page is loaded again
+  const canReview = h => !!h && h.mode !== 'pvp' && h.moves.length >= RV_LEAST;
+  const rvBoard = makeBoard($('#rv-board'), { onSquare: onReviewSquare });
+  const rvFound = new Map(); // finished reviews, by game
+  let rvWorker = null, rvAsks = {}, rvSeq = 0;
+  // rvRun changes whenever what was going on no longer matters.
+  let rvH = null, rvR = null, rvStage = '', rvSay = null, rvSel = -1, rvLegal = [], rvPick = [], rvPos = null, rvLine = null, rvTimer = 0, rvRun = 0, rvProg = 0;
+
+  function rvInWorker(msg, tell) {
+    if (!rvWorker) {
+      rvWorker = new Worker('js/review-worker.js?v=131');
+      rvWorker.onmessage = e => {
+        const a = rvAsks[e.data.id]; if (!a) return;
+        if ('p' in e.data) { if (a.tell) a.tell(e.data.p); } else { delete rvAsks[e.data.id]; a.done(e.data.out); }
+      };
+      rvWorker.onerror = () => { const all = Object.values(rvAsks); rvAsks = {}; rvWorker = null; all.forEach(a => a.fail()); };
+    }
+    return new Promise((done, fail) => { const id = ++rvSeq; rvAsks[id] = { done, fail, tell }; rvWorker.postMessage(Object.assign({ id }, msg)); });
+  }
+  async function rvAsk(msg, tell) {
+    try { return await rvInWorker(msg, tell); } catch (e) { rvWorker = null; }
+    await new Promise(go => setTimeout(go, 300)); // no worker here: show the screen first, then do it on the page
+    return msg.game ? SittuyinReview.review(msg.game, {}) : SittuyinReview.judge(msg.turn, msg.move);
+  }
+  function stopReview() {
+    if (rvWorker && Object.keys(rvAsks).length) { rvWorker.terminate(); rvWorker = null; }
+    rvAsks = {}; clearTimeout(rvTimer); rvRun++;
+  }
+  function openReview(id) {
+    try { sessionStorage.setItem(RV_LAST, id); } catch (e) { /* storage blocked */ }
+    rvH = past.find(h => h.id === id) || null;
+    show('review');
+  }
+  async function showReview() {
+    stopReview();
+    if (!rvH) { let id = ''; try { id = sessionStorage.getItem(RV_LAST); } catch (e) { /* storage blocked */ } rvH = past.find(h => h.id === id) || null; }
+    rvSay = null; rvR = null;
+    if (!canReview(rvH)) { rvStage = 'failed'; rvPos = null; rvBoard.hardRender(new Int8Array(64)); rvBoard.mark({}); renderReview(); return; }
+    const h = rvH;
+    rvBoard.setFlipped(h.side === 1);
+    rvPos = new S.Position(Int8Array.from(h.start), 0);
+    for (const m of h.moves) rvPos = SittuyinReview.after(rvPos, m);
+    rvBoard.hardRender(rvPos.b); rvMarks(h.moves[h.moves.length - 1]);
+    rvR = rvFound.get(h.id) || null;
+    if (!rvR) {
+      rvStage = 'look'; rvProg = 0; renderReview();
+      const run = rvRun;
+      let r = null;
+      try { r = await rvAsk({ game: { start: h.start, moves: h.moves, side: h.side } }, p => { rvProg = p; const b = $('#rv-prog'); if (b) b.style.width = p * 100 + '%'; }); } catch (e) { /* shown below */ }
+      if (run !== rvRun) return;
+      if (!r) { rvStage = 'failed'; renderReview(); return; }
+      rvR = r; rvFound.set(h.id, r);
+    }
+    if (rvR.none) { rvStage = 'none'; renderReview(); } else rvTurn();
+  }
+  const rvTurnPos = () => new S.Position(Int8Array.from(rvR.board), rvR.side);
+  const rvMoves = line => line.map(x => x.m);
+  function rvTurn() { rvStage = 'turn'; rvSay = null; renderReview(); rvShow([rvR.played], rvTurnPos()); }
+  function rvPlay(m) { rvPos = SittuyinReview.after(rvPos, m); rvBoard.render(rvPos.b, { from: mFrom(m), to: mTo(m) }); rvMarks(m); }
+  // Plays moves one by one on the board, from a position or from the one shown.
+  function rvShow(list, from) {
+    clearTimeout(rvTimer);
+    const run = ++rvRun; let i = 0;
+    const next = () => {
+      if (run !== rvRun || i >= list.length) return;
+      rvPlay(list[i++]); rvTimer = setTimeout(next, 1100);
+    };
+    if (from) { rvPos = from; rvBoard.hardRender(rvPos.b); rvMarks(0); }
+    rvTimer = setTimeout(next, from ? 700 : 500);
+  }
+  function rvMarks(last) {
+    const m = { last: last ? new Set([mFrom(last), mTo(last)]) : null };
+    if (rvStage === 'try') {
+      m.sel = rvSel; m.target = new Set(); m.capture = new Set();
+      for (const x of rvLegal) if (mFrom(x) === rvSel && mTo(x) !== rvSel) (rvPos.b[mTo(x)] ? m.capture : m.target).add(mTo(x));
+      if (rvSay && rvSay.hint) m.hint = mFrom(rvR.best);
+    }
+    if (S.inCheck(rvPos, rvPos.side)) m.check = rvPos.king[rvPos.side];
+    rvBoard.mark(m);
+  }
+  function rvTry() {
+    clearTimeout(rvTimer); rvRun++;
+    rvStage = 'try'; rvSay = null; rvSel = -1; rvPick = [];
+    rvPos = rvTurnPos(); rvLegal = S.legalMoves(rvPos);
+    rvBoard.hardRender(rvPos.b); rvMarks(0); renderReview();
+  }
+  function onReviewSquare(s) {
+    if (rvStage !== 'try') return;
+    const go = rvLegal.filter(m => mFrom(m) === rvSel && mTo(m) === s && s !== rvSel);
+    if (go.length === 1) { rvJudge(go[0]); return; }
+    if (go.length) { rvPick = go; renderReview(); return; } // to the same square with or without promoting
+    const p = rvPos.b[s];
+    rvSel = p && sideOf(p) === rvR.side && s !== rvSel ? s : -1;
+    rvPick = rvLegal.filter(m => mFrom(m) === rvSel && mTo(m) === rvSel);
+    rvMarks(0); renderReview();
+  }
+  // The player's try, or the answer when shown is true.
+  async function rvJudge(m, shown) {
+    rvSel = -1; rvPick = [];
+    if (m === rvR.played && !shown) { rvSay = { cls: 'bad', key: 'rvSame' }; rvMarks(0); renderReview(); return; }
+    clearTimeout(rvTimer);
+    const run = ++rvRun;
+    rvStage = 'judge'; rvSay = { key: 'rvThinking' };
+    if (shown) { rvPos = rvTurnPos(); rvBoard.hardRender(rvPos.b); }
+    rvPlay(m); renderReview();
+    let j = null;
+    try { j = await rvAsk({ turn: rvR, move: m }); } catch (e) { /* shown below */ }
+    if (run !== rvRun) return;
+    if (!j) { rvStage = 'failed'; renderReview(); return; }
+    rvLine = rvMoves(j.why.line);
+    if (j.ok) { rvStage = 'done'; rvSay = shown ? { shown: true } : { cls: 'ok', key: j.best ? 'rvBest' : 'rvGood' }; }
+    else {
+      rvStage = 'wrong';
+      rvSay = { cls: 'bad', key: j.why.mate ? 'rvBadMate' : j.why.lost ? 'rvBadLost' : 'rvBad', piece: j.why.lost };
+      rvShow(rvLine.slice(1, 2));
+    }
+    renderReview();
+  }
+  const rvPiece = ty => lang === 'my' ? t('piece' + TYPE_KEY[ty]) : t('piece' + TYPE_KEY[ty] + 'en').toLowerCase();
+  const rvMoveText = (m, moved, promoted) => mFrom(m) === mTo(m) ? t(promoted, { b: sqName(mTo(m)) })
+    : t(moved, { p: rvPiece(typeOf(rvR.board[mFrom(m)])), a: sqName(mFrom(m)), b: sqName(mTo(m)) });
+  function rvLevel(score) { const c = SittuyinReview.chance(score); return c > .85 ? 4 : c > .62 ? 3 : c > .38 ? 2 : c > .15 ? 1 : 0; }
+  function renderReview() {
+    if (!rvStage) return;
+    const h = rvH, r = rvR, out = [];
+    $('#rv-sub').textContent = h ? `${h.mode === 'online' && h.name ? h.name : pastName(h)} · ${pastResult(h)[1]} · ${pastDate(h)}` : '';
+    const btn = (act, label, cls) => `<button class="btn ${cls || 'btn-secondary'}" type="button" data-rv="${act}"${rvStage === 'judge' ? ' disabled' : ''}>${label}</button>`;
+    const bar = (...list) => out.push(`<div class="rv-acts">${list.join('')}</div>`);
+    const text = s => out.push(`<p class="lesson-text">${s}</p>`);
+    const title = s => out.push(`<h2>${s}</h2>`);
+    if (rvStage === 'look') { title(t('rvLooking')); text(t('rvLookingSub')); out.push(`<span class="prog"><i id="rv-prog" style="width:${rvProg * 100}%"></i></span>`); }
+    else if (rvStage === 'failed') { text(t('rvFailed')); bar(btn('back', t('rvBack'))); }
+    else if (rvStage === 'none') {
+      title(t('rvNone'));
+      const res = pastResult(h)[0];
+      text(t(res === 'win' ? 'rvNoneWin' : res === 'loss' && h.result.why === 'byMate' ? 'rvNoneLoss' : 'rvNoneText'));
+      bar(btn('back', t('rvBack')));
+    } else {
+      title(t('rvTurn', { n: num(r.n) }));
+      if (rvSay) {
+        const from = mFrom(r.best), msg = rvSay.shown ? rvMoveText(r.best, 'rvShown', 'rvShownPromo')
+          : t(rvSay.key, { p: rvPiece(rvSay.piece || typeOf(r.board[from])), a: sqName(from) });
+        out.push(`<p class="pz-status ${rvSay.cls || ''}" role="status">${msg}</p>`);
+      }
+      if (rvStage === 'turn') {
+        const w = r.why, row = (k, n) => `<dt>${t(k)}</dt><dd><span class="rv-pips" aria-hidden="true">${[0, 1, 2, 3, 4].map(i => `<i${i === n ? ' class="on"' : ''}></i>`).join('')}</span>${t('rvS' + n)}</dd>`;
+        text(rvMoveText(r.played, 'rvMoved', 'rvPromoted') + ' ' + (w.mate ? t('rvMate') : r.canMate ? t('rvCanMate') : w.lost ? t('rvLost', { p: rvPiece(w.lost) })
+          : r.missed ? t('rvTake', { p: rvPiece(r.missed), a: sqName(mTo(r.best)) }) : t('rvPos')));
+        out.push(`<dl class="rv-scale">${row('rvBefore', rvLevel(r.before))}${row('rvAfter', rvLevel(r.then))}</dl>`);
+        bar(btn('try', t('rvFind'), 'btn-primary'), btn('what', t('rvWhat')));
+      } else if (rvStage === 'done') {
+        text(r.canMate ? t('rvBestMate') : t('rvKept', { s: t('rvK' + rvLevel(r.before)) }));
+        bar(btn('follow', t('rvFollow')), btn('back', t('rvBack'), 'btn-primary'));
+      } else if (rvStage === 'wrong') bar(btn('try', t('rvAgain'), 'btn-primary'), btn('answer', t('rvAnswer')));
+      else {
+        if (!rvSay) out.push(`<p class="pz-status">${t('rvAsk')}</p>`);
+        if (rvPick.length) bar(...rvPick.map((m, i) => btn('pick' + i, t(!mPromo(m) ? 'rvStay' : mFrom(m) === mTo(m) ? 'promoteHere' : 'rvPromo'))));
+        bar(btn('hint', t('rvHint')), btn('answer', t('rvAnswer'), 'btn-ghost'));
+      }
+    }
+    $('#rv-card').innerHTML = out.join('');
+  }
+  const RV_DO = {
+    back: () => { if (here && here.i > 0) history.back(); else show('history'); },
+    try: rvTry, answer: () => rvJudge(rvR.best, true),
+    what: () => rvShow(rvMoves(rvR.why.line), rvTurnPos()),
+    follow: () => rvShow(rvLine, rvTurnPos()),
+    hint: () => { rvSel = -1; rvPick = []; rvSay = { key: 'rvHintMsg', hint: true }; rvMarks(0); renderReview(); }
+  };
+  $('#view-review').addEventListener('click', e => {
+    const b = e.target.closest('[data-rv]'); if (!b) return;
+    const act = b.dataset.rv;
+    if (act.startsWith('pick')) rvJudge(rvPick[+act.slice(4)]); else RV_DO[act]();
+  });
+  $('#hs-review').addEventListener('click', () => { if (replay && replay.h) openReview(replay.h.id); });
+  // Offered on the board when a game ends.
+  function reviewButton() { return canReview(past.find(h => h.id === game.id)) ? `<button class="btn btn-secondary" type="button" data-review="${esc(game.id)}">${t('rvOpen')}</button>` : ''; }
+  $('#game-board').addEventListener('click', e => { const b = e.target.closest('[data-review]'); if (b) openReview(b.dataset.review); });
 
   // ---------- puzzles: non-stop checks (U Bha, chapter 17), then forced mates from the 1965 and 1989 books (src) ----------
   const PUZ = window.SITTUYIN_PUZZLES || [];

@@ -413,6 +413,20 @@ html[lang="my"] .lesson-card h2 { font-weight: 400; line-height: 1.65; }
 #rp-moves .m { cursor: pointer; }
 #rp-moves .m:hover { background: var(--panel-2); }
 
+/* ---------- review of a past game ---------- */
+.rv-card h2 { margin: 0; font: 800 21px/1.35 var(--font-heading); }
+html[lang="my"] .rv-card h2 { font-weight: 400; line-height: 1.75; font-size: 19px; }
+.rv-card.panel > * + * { margin-top: 12px; }
+.rv-acts { display: flex; flex-wrap: wrap; gap: 10px; }
+.rv-acts .btn { flex: 1 1 auto; }
+.rv-scale { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; margin: 0; font-size: 15px; }
+.rv-scale dt { color: var(--ink-2); }
+.rv-scale dd { margin: 0; display: flex; align-items: center; gap: 12px; font-weight: 600; }
+.rv-pips { display: flex; gap: 4px; flex: none; }
+.rv-pips i { width: 18px; height: 8px; border-radius: 4px; background: rgba(255, 255, 255, .14); }
+.rv-pips .on { background: var(--gold); }
+.board-banner .btn + .btn { margin-top: 10px; }
+
 /* ---------- dialogs ---------- */
 dialog { border: 1px solid rgba(245, 184, 0, .3); padding: 0; color: var(--ink); background: linear-gradient(180deg, #2c1411, #1a0b0b); box-shadow: 0 -20px 60px rgba(0, 0, 0, .6); border-radius: 26px; width: min(460px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto; }
 dialog::backdrop { background: rgba(0, 0, 0, .6); }
@@ -610,6 +624,9 @@ html[lang="my"] .book-about { line-height: 2; }
   .learn-layout, .games-layout { grid-template-rows: auto minmax(0, 1fr); grid-template-areas: "bar board side" "main board side"; }
   .a-board { align-self: center; justify-self: center; width: min(100%, calc(100dvh - 48px)); }
   .games-layout .a-board { width: min(100%, calc(100dvh - 190px)); }
+  .games-layout.own .a-board { width: min(100%, calc(100dvh - 250px)); }
+  .v-review .learn-layout { grid-template-columns: 340px minmax(0, 1fr); grid-template-areas: "bar board" "main board"; }
+  .v-review .a-main { align-self: start; }
   .a-side { align-self: stretch; overflow: auto; min-height: 0; }
   .a-main { align-self: stretch; overflow: auto; min-height: 0; }
   .play-layout {
@@ -695,6 +712,7 @@ html[lang="my"] .book-about { line-height: 2; }
   [data-size="big"] .tri-layout { max-width: 1800px; padding: 20px 24px; gap: 14px 24px; grid-template-columns: 250px minmax(0, 1fr) 260px; }
   [data-size="big"] .a-board { width: min(100%, calc(100dvh - 56px)); }
   [data-size="big"] .games-layout .a-board { width: min(100%, calc(100dvh - 190px)); }
+  [data-size="big"] .games-layout.own .a-board { width: min(100%, calc(100dvh - 250px)); }
 }
 
 @media (prefers-reduced-motion: reduce) {
