@@ -31,7 +31,7 @@
     const used = [6, 11, 12, 14, 15, 16, 17];
     $('#book-toc').innerHTML = I18N[lang].toc.map((x, i) => `<li${used.includes(i + 1) ? ' class="in-app"' : ''}><span class="tn">${lang === 'my' ? toMyNum(i + 1) : i + 1}</span>${x}</li>`).join('');
     gamesBoard.refresh(); renderGames(true);
-    renderReview();
+    renderReview(); renderMine();
     if (pzPos) renderPuzzle();
     renderOnlineDialog();
     renderKept();
@@ -61,6 +61,7 @@
     if (v === 'puzzles' && typeof renderPuzzle === 'function') { pzBoard.refresh(); renderPuzzle(); }
     if (v === 'home') renderHome();
     if (v === 'review') showReview(); else stopReview();
+    if (v === 'mine' || v === 'puzzles') renderMine();
     if (v === 'games' || v === 'history') openReplays(v === 'history'); else if (typeof stopAuto === 'function' && gTimer) stopAuto();
     queueSync();
     window.scrollTo({ top: 0, behavior: 'auto' });
@@ -71,7 +72,7 @@
   // so the phone's back gesture closes the dialog or returns to the screen before.
   // Home is always the first step: back from there leaves the app.
   // A step is { i: screens below this one, v: view, d: dialogs open }, at position i + d.
-  const VIEWS = ['home', 'learn', 'games', 'history', 'play', 'book', 'puzzles', 'review'];
+  const VIEWS = ['home', 'learn', 'games', 'history', 'play', 'book', 'puzzles', 'mine', 'review'];
   const scrolls = []; // where each earlier screen was scrolled to
   const dialogs = []; // open dialogs, the top one last
   let here = null, moving = false, syncQueued = false;
@@ -605,7 +606,7 @@
 
   // ---------- AI worker ----------
   let worker = null;
-  try { worker = new Worker('js/ai-worker.js?v=131'); } catch (e) { worker = null; }
+  try { worker = new Worker('js/ai-worker.js?v=132'); } catch (e) { worker = null; }
   let aiSeq = 0;
   const aiWaiting = {};
   if (worker) {
@@ -1752,10 +1753,12 @@
   let rvWorker = null, rvAsks = {}, rvSeq = 0;
   // rvRun changes whenever what was going on no longer matters.
   let rvH = null, rvR = null, rvStage = '', rvSay = null, rvSel = -1, rvLegal = [], rvPick = [], rvPos = null, rvLine = null, rvTimer = 0, rvRun = 0, rvProg = 0;
+  let rvPz = null; // the puzzle on this screen, when it is one from the player's own games and not a review
+  let mpScan = null; // the search for such puzzles, while it runs: { at, of, p }
 
   function rvInWorker(msg, tell) {
     if (!rvWorker) {
-      rvWorker = new Worker('js/review-worker.js?v=131');
+      rvWorker = new Worker('js/review-worker.js?v=132');
       rvWorker.onmessage = e => {
         const a = rvAsks[e.data.id]; if (!a) return;
         if ('p' in e.data) { if (a.tell) a.tell(e.data.p); } else { delete rvAsks[e.data.id]; a.done(e.data.out); }
@@ -1767,24 +1770,31 @@
   async function rvAsk(msg, tell) {
     try { return await rvInWorker(msg, tell); } catch (e) { rvWorker = null; }
     await new Promise(go => setTimeout(go, 300)); // no worker here: show the screen first, then do it on the page
-    return msg.game ? SittuyinReview.review(msg.game, {}) : SittuyinReview.judge(msg.turn, msg.move);
+    return msg.game ? SittuyinReview.review(msg.game, { only: msg.only }) : SittuyinReview.judge(msg.turn, msg.move);
   }
   function stopReview() {
     if (rvWorker && Object.keys(rvAsks).length) { rvWorker.terminate(); rvWorker = null; }
-    rvAsks = {}; clearTimeout(rvTimer); rvRun++;
+    rvAsks = {}; clearTimeout(rvTimer); rvRun++; mpScan = null;
   }
-  function openReview(id) {
-    try { sessionStorage.setItem(RV_LAST, id); } catch (e) { /* storage blocked */ }
-    rvH = past.find(h => h.id === id) || null;
-    show('review');
+  const rvGameOf = h => ({ start: h.start, moves: h.moves, side: h.side });
+  function openReview(id, z) {
+    try { sessionStorage.setItem(RV_LAST, JSON.stringify([id, z ? z.i : -1])); } catch (e) { /* storage blocked */ }
+    rvH = past.find(h => h.id === id) || null; rvPz = z || null;
+    if (view === 'review') { showReview(); window.scrollTo(0, 0); } else show('review');
   }
   async function showReview() {
     stopReview();
-    if (!rvH) { let id = ''; try { id = sessionStorage.getItem(RV_LAST); } catch (e) { /* storage blocked */ } rvH = past.find(h => h.id === id) || null; }
+    if (!rvH) {
+      let last = ['', -1];
+      try { last = JSON.parse(sessionStorage.getItem(RV_LAST)) || last; } catch (e) { /* storage blocked */ }
+      rvH = past.find(h => h.id === last[0]) || null;
+      rvPz = (rvH && myPuzzles().find(z => z.g === last[0] && z.i === last[1])) || null;
+    }
     rvSay = null; rvR = null;
     if (!canReview(rvH)) { rvStage = 'failed'; rvPos = null; rvBoard.hardRender(new Int8Array(64)); rvBoard.mark({}); renderReview(); return; }
     const h = rvH;
     rvBoard.setFlipped(h.side === 1);
+    if (rvPz) { rvR = Object.assign({}, rvPz, SittuyinReview.turn(rvGameOf(h), rvPz.i)); rvTry(); return; }
     rvPos = new S.Position(Int8Array.from(h.start), 0);
     for (const m of h.moves) rvPos = SittuyinReview.after(rvPos, m);
     rvBoard.hardRender(rvPos.b); rvMarks(h.moves[h.moves.length - 1]);
@@ -1793,10 +1803,10 @@
       rvStage = 'look'; rvProg = 0; renderReview();
       const run = rvRun;
       let r = null;
-      try { r = await rvAsk({ game: { start: h.start, moves: h.moves, side: h.side } }, p => { rvProg = p; const b = $('#rv-prog'); if (b) b.style.width = p * 100 + '%'; }); } catch (e) { /* shown below */ }
+      try { r = await rvAsk({ game: rvGameOf(h) }, p => { rvProg = p; const b = $('#rv-prog'); if (b) b.style.width = p * 100 + '%'; }); } catch (e) { /* shown below */ }
       if (run !== rvRun) return;
       if (!r) { rvStage = 'failed'; renderReview(); return; }
-      rvR = r; rvFound.set(h.id, r);
+      rvR = r; rvFound.set(h.id, r); keepPuzzles(h.id, r.puzzles);
     }
     if (rvR.none) { rvStage = 'none'; renderReview(); } else rvTurn();
   }
@@ -1855,10 +1865,10 @@
     if (run !== rvRun) return;
     if (!j) { rvStage = 'failed'; renderReview(); return; }
     rvLine = rvMoves(j.why.line);
-    if (j.ok) { rvStage = 'done'; rvSay = shown ? { shown: true } : { cls: 'ok', key: j.best ? 'rvBest' : 'rvGood' }; }
+    if (j.ok) { rvStage = 'done'; rvSay = shown ? { shown: true } : { cls: 'ok', key: j.best ? 'rvBest' : rvR.mate ? 'mpGoodMate' : 'rvGood' }; if (rvPz && !shown) solvedPuzzle(rvPz); }
     else {
       rvStage = 'wrong';
-      rvSay = { cls: 'bad', key: j.why.mate ? 'rvBadMate' : j.why.lost ? 'rvBadLost' : 'rvBad', piece: j.why.lost };
+      rvSay = { cls: 'bad', key: rvR.mate ? 'mpNoMate' : j.why.mate ? 'rvBadMate' : j.why.lost ? 'rvBadLost' : 'rvBad', piece: j.why.lost };
       rvShow(rvLine.slice(1, 2));
     }
     renderReview();
@@ -1870,6 +1880,7 @@
   function renderReview() {
     if (!rvStage) return;
     const h = rvH, r = rvR, out = [];
+    $('#rv-title').textContent = t(rvPz ? rvPz.mate ? 'mpMate' : 'mpBetter' : 'rvTitle');
     $('#rv-sub').textContent = h ? `${h.mode === 'online' && h.name ? h.name : pastName(h)} · ${pastResult(h)[1]} · ${pastDate(h)}` : '';
     const btn = (act, label, cls) => `<button class="btn ${cls || 'btn-secondary'}" type="button" data-rv="${act}"${rvStage === 'judge' ? ' disabled' : ''}>${label}</button>`;
     const bar = (...list) => out.push(`<div class="rv-acts">${list.join('')}</div>`);
@@ -1883,7 +1894,7 @@
       text(t(res === 'win' ? 'rvNoneWin' : res === 'loss' && h.result.why === 'byMate' ? 'rvNoneLoss' : 'rvNoneText'));
       bar(btn('back', t('rvBack')));
     } else {
-      title(t('rvTurn', { n: num(r.n) }));
+      title(t(rvPz ? 'mpMove' : 'rvTurn', { n: num(r.n) }));
       if (rvSay) {
         const from = mFrom(r.best), msg = rvSay.shown ? rvMoveText(r.best, 'rvShown', 'rvShownPromo')
           : t(rvSay.key, { p: rvPiece(rvSay.piece || typeOf(r.board[from])), a: sqName(from) });
@@ -1895,12 +1906,14 @@
           : r.missed ? t('rvTake', { p: rvPiece(r.missed), a: sqName(mTo(r.best)) }) : t('rvPos')));
         out.push(`<dl class="rv-scale">${row('rvBefore', rvLevel(r.before))}${row('rvAfter', rvLevel(r.then))}</dl>`);
         bar(btn('try', t('rvFind'), 'btn-primary'), btn('what', t('rvWhat')));
+        if (r.puzzles.length) out.push(`<p class="note">${t('mpSaved', { n: num(r.puzzles.length) })}</p>`);
       } else if (rvStage === 'done') {
-        text(r.canMate ? t('rvBestMate') : t('rvKept', { s: t('rvK' + rvLevel(r.before)) }));
-        bar(btn('follow', t('rvFollow')), btn('back', t('rvBack'), 'btn-primary'));
+        text(r.canMate || r.mate ? t('rvBestMate') : t('rvKept', { s: t('rvK' + rvLevel(r.before)) }));
+        if (rvPz) text(rvMoveText(r.played, 'mpPlayed', 'rvPromoted'));
+        bar(btn('follow', t('rvFollow')), rvPz && nextPuzzle() ? btn('next', t('mpNext'), 'btn-primary') : btn('back', t('rvBack'), 'btn-primary'));
       } else if (rvStage === 'wrong') bar(btn('try', t('rvAgain'), 'btn-primary'), btn('answer', t('rvAnswer')));
       else {
-        if (!rvSay) out.push(`<p class="pz-status">${t('rvAsk')}</p>`);
+        if (!rvSay) out.push(`<p class="pz-status">${t(!rvPz ? 'rvAsk' : rvPz.mate ? 'mpAskMate' : 'mpAsk')}</p>`);
         if (rvPick.length) bar(...rvPick.map((m, i) => btn('pick' + i, t(!mPromo(m) ? 'rvStay' : mFrom(m) === mTo(m) ? 'promoteHere' : 'rvPromo'))));
         bar(btn('hint', t('rvHint')), btn('answer', t('rvAnswer'), 'btn-ghost'));
       }
@@ -1909,6 +1922,7 @@
   }
   const RV_DO = {
     back: () => { if (here && here.i > 0) history.back(); else show('history'); },
+    next: () => { const z = nextPuzzle(); if (z) openReview(z.g, z); },
     try: rvTry, answer: () => rvJudge(rvR.best, true),
     what: () => rvShow(rvMoves(rvR.why.line), rvTurnPos()),
     follow: () => rvShow(rvLine, rvTurnPos()),
@@ -1923,6 +1937,89 @@
   // Offered on the board when a game ends.
   function reviewButton() { return canReview(past.find(h => h.id === game.id)) ? `<button class="btn btn-secondary" type="button" data-review="${esc(game.id)}">${t('rvOpen')}</button>` : ''; }
   $('#game-board').addEventListener('click', e => { const b = e.target.closest('[data-review]'); if (b) openReview(b.dataset.review); });
+
+  // ---------- puzzles from the player's own games ----------
+  // Moments found by the review: mistakes, and checkmates the player let go. Kept on this device
+  // only, as the game's id and the move's number, so a puzzle goes when its game goes.
+  const MP_PAGE = 24;
+  let mpShown = MP_PAGE, mpFailed = false;
+  let mine = { seen: [], list: [] }; // games checked, and { g: game, i: half-move, best, before, then, mate, done }
+  try { const v = JSON.parse(localStorage.getItem('sittuyin-mine')); if (v && Array.isArray(v.seen) && Array.isArray(v.list)) mine = v; } catch (e) { /* storage blocked */ }
+  function storeMine() {
+    const here = new Set(past.map(h => h.id));
+    mine.seen = mine.seen.filter(id => here.has(id)); mine.list = mine.list.filter(z => here.has(z.g));
+    try { localStorage.setItem('sittuyin-mine', JSON.stringify(mine)); } catch (e) { /* storage blocked */ }
+  }
+  // Newest game first, and the ones still to solve before the solved ones.
+  function myPuzzles() {
+    const at = new Map(past.map((h, i) => [h.id, i]));
+    return mine.list.filter(z => at.has(z.g)).sort((a, b) => !!a.done - !!b.done || at.get(a.g) - at.get(b.g) || a.i - b.i);
+  }
+  const notChecked = () => { const seen = new Set(mine.seen); return past.filter(h => canReview(h) && !seen.has(h.id)); };
+  function keepPuzzles(id, list) {
+    if (mine.seen.includes(id)) return;
+    mine.seen.push(id);
+    mine.list.push(...list.map(z => Object.assign({ g: id }, z)));
+    storeMine();
+  }
+  function solvedPuzzle(z) { z.done = 1; storeMine(); }
+  // The one after this in the list, then from the top again.
+  function nextPuzzle() {
+    const all = myPuzzles().filter(z => !z.done || z === rvPz), at = all.indexOf(rvPz);
+    return all.slice(at + 1).concat(all.slice(0, Math.max(at, 0))).find(z => z !== rvPz) || null;
+  }
+  async function findPuzzles() {
+    const todo = notChecked();
+    if (!todo.length || mpScan) return;
+    const scan = mpScan = { at: 0, of: todo.length, p: 0 };
+    mpFailed = false; renderMine();
+    for (const h of todo) {
+      scan.at++; scan.p = 0; renderMine();
+      let r = null;
+      try { r = await rvAsk({ game: rvGameOf(h), only: true }, p => { scan.p = p; const b = $('#mp-prog'); if (b) b.style.width = p * 100 + '%'; }); } catch (e) { /* shown below */ }
+      if (mpScan !== scan) return; // stopped, or the screen was left
+      if (!r) { mpFailed = true; break; }
+      keepPuzzles(h.id, r.puzzles);
+    }
+    mpScan = null; renderMine();
+  }
+  function miniBoard(z, h) {
+    const { board } = SittuyinReview.turn(rvGameOf(h), z.i);
+    return Array.from({ length: 64 }, (_, k) => {
+      const s = h.side ? (k >> 3) * 8 + 7 - (k & 7) : (7 - (k >> 3)) * 8 + (k & 7), p = board[s];
+      return `<i${((s >> 3) + s) & 1 ? ' class="lt"' : ''}>${p ? pieceSVG(p) : ''}</i>`;
+    }).join('');
+  }
+  function renderMine() {
+    const all = myPuzzles(), open = all.filter(z => !z.done).length, left = notChecked().length;
+    $('#mp-n').hidden = !open; $('#mp-n').textContent = num(open);
+    if (view !== 'mine') return;
+    $('#mp-score').textContent = all.length ? t('mpScore', { n: num(all.length), d: num(all.length - open) }) : '';
+    const box = $('#mp-find'), any = past.some(canReview);
+    box.hidden = !mpScan && !left && !!all.length;
+    box.innerHTML = mpScan ? `<p class="note" role="status">${t('mpBusy', { i: num(mpScan.at), n: num(mpScan.of) })}</p><button class="btn btn-secondary" type="button" data-mp="stop">${t('mpStop')}</button><span class="prog"><i id="mp-prog" style="width:${mpScan.p * 100}%"></i></span>`
+      : left ? `<p class="note">${mpFailed ? t('mpFailed') + ' ' : ''}${t('mpLeft', { n: num(left) })}</p><button class="btn btn-primary" type="button" data-mp="find">${t('mpFind')}</button>`
+      : any ? `<p class="note">${t('mpEmpty')}</p>` : `<p class="note">${t('mpNoGames')}</p><button class="btn btn-primary" type="button" data-mp="play">${t('mpPlay')}</button>`;
+    $('#mp-more').hidden = all.length <= mpShown; $('#mp-kept').hidden = !all.length;
+    const games = new Map(past.map(h => [h.id, h]));
+    $('#mp-list').innerHTML = all.slice(0, mpShown).map(z => {
+      const h = games.get(z.g);
+      return `<button type="button" data-g="${esc(z.g)}" data-i="${z.i}"><span class="arr-mini" aria-hidden="true">${miniBoard(z, h)}</span>
+        <span class="mp-txt"><b>${t(z.mate ? 'mpMate' : 'mpBetter')}</b><small>${esc(pastName(h))} · ${t('mpMove', { n: num((z.i >> 1) + 1) })}</small><small>${pastDate(h)}</small>${z.done ? `<span class="chip">${t('mpSolved')}</span>` : ''}</span></button>`;
+    }).join('');
+  }
+  $('#mp-find').addEventListener('click', e => {
+    const b = e.target.closest('[data-mp]'); if (!b) return;
+    if (b.dataset.mp === 'find') findPuzzles();
+    else if (b.dataset.mp === 'stop') { stopReview(); renderMine(); }
+    else newGameWith('ai');
+  });
+  $('#mp-list').addEventListener('click', e => {
+    const b = e.target.closest('[data-g]'); if (!b) return;
+    openReview(b.dataset.g, mine.list.find(z => z.g === b.dataset.g && z.i === +b.dataset.i));
+  });
+  $('#mp-more').addEventListener('click', () => { mpShown += MP_PAGE; renderMine(); });
+  $('#mp-back').addEventListener('click', () => { if (here && here.i > 0) history.back(); else show('puzzles'); });
 
   // ---------- puzzles: non-stop checks (U Bha, chapter 17), then forced mates from the 1965 and 1989 books (src) ----------
   const PUZ = window.SITTUYIN_PUZZLES || [];
