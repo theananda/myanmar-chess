@@ -55,6 +55,7 @@ Plain HTML, CSS and JavaScript, no build step.
 - `sittuyin/js/app.js` interface
 - `sittuyin/js/account.js` Google Sign-In, nickname and XP; `sittuyin/privacy.html` privacy policy
 - `sittuyin/js/sync.js` keeps lessons, puzzles and past games the same on the account and the device
+- `sittuyin/js/review.js` finds the turning point of a past game and judges a new try; it runs on the device in `review-worker.js`
 - `sittuyin/js/online.js` connection to the online game server; `config.js` holds its address
 - `server/` online game server (Node.js, WebSocket), see [`server/README.md`](server/README.md)
 
