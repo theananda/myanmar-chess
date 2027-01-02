@@ -427,6 +427,22 @@ html[lang="my"] .rv-card h2 { font-weight: 400; line-height: 1.75; font-size: 19
 .rv-pips .on { background: var(--gold); }
 .board-banner .btn + .btn { margin-top: 10px; }
 
+/* ---------- puzzles from the player's own games ---------- */
+.mine { display: grid; gap: 14px; padding: 12px 14px 32px; max-width: 980px; margin: 0 auto; }
+#mp-find { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+#mp-find .note { flex: 1 1 200px; }
+#mp-find .prog { flex: 1 0 100%; }
+.mp-n { min-width: 22px; padding: 0 6px; border-radius: 11px; background: var(--red); color: #fff; font-size: 12px; line-height: 22px; text-align: center; }
+.mp-list { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
+.mp-list button { display: flex; align-items: center; gap: 14px; padding: 12px; text-align: left; cursor: pointer; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-m); }
+.mp-list button:hover { background: var(--panel-2); }
+.mp-list .arr-mini { aspect-ratio: 1; width: 112px; }
+.mp-list .mp-txt { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.mp-list b { font-weight: 600; font-size: 15px; }
+.mp-list small { font-size: 13px; color: var(--ink-2); }
+.mp-list .chip { justify-self: start; margin-top: 4px; }
+#mp-more { justify-self: center; }
+
 /* ---------- dialogs ---------- */
 dialog { border: 1px solid rgba(245, 184, 0, .3); padding: 0; color: var(--ink); background: linear-gradient(180deg, #2c1411, #1a0b0b); box-shadow: 0 -20px 60px rgba(0, 0, 0, .6); border-radius: 26px; width: min(460px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto; }
 dialog::backdrop { background: rgba(0, 0, 0, .6); }

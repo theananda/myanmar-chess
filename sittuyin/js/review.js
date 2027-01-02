@@ -55,24 +55,35 @@
     for (let i = g.side; i < g.moves.length; i += 2) mine.push({ i, drop: chance(sc[i]) - chance(-sc[i + 1]) });
     mine.sort((a, b) => b.drop - a.drop);
     // The quick look can be wrong, so the three worst are looked at again for longer.
-    const top = mine.slice(0, 3).map((x, k) => {
-      const best = look(at[x.i], slow), then = -look(at[x.i + 1], slow).score;
-      tell(.7 + (k + 1) * .1);
-      return { i: x.i, best: best.move, before: best.score, then, drop: best.move === g.moves[x.i] ? 0 : chance(best.score) - chance(then) };
-    }).sort((a, b) => b.drop - a.drop)[0];
-    if (!top || top.drop < BIG) return { none: true };
-    const p = at[top.i];
-    return Object.assign(top, {
-      board: Array.from(p.b), side: g.side, played: g.moves[top.i], n: (top.i >> 1) + 1,
-      why: why(p, g.moves[top.i], 450), canMate: top.before > MATE - 200, missed: gain(p, top.best, 450)
-    });
+    const close = i => {
+      const best = look(at[i], slow), then = -look(at[i + 1], slow).score;
+      return { i, best: best.move, before: best.score, then, drop: best.move === g.moves[i] ? 0 : chance(best.score) - chance(then), canMate: best.score > MATE - 200 };
+    };
+    const seen = mine.slice(0, 3).map((x, k) => { tell(.7 + (k + 1) * .08); return close(x.i); }).sort((a, b) => b.drop - a.drop);
+    const big = seen.filter(x => x.drop >= BIG);
+    // The first forced checkmate the player had and let go, even when still winning after it.
+    const slip = mine.map(x => x.i).sort((a, b) => a - b).find(i => sc[i] > MATE - 200 && -sc[i + 1] < MATE - 200);
+    let mate = slip === undefined || big.some(x => x.i === slip) ? null : close(slip);
+    if (mate && !(mate.canMate && mate.then < MATE - 200 && mate.best !== g.moves[slip])) mate = null;
+    // What the app keeps as puzzles: at most two mistakes and one missed checkmate.
+    const puzzles = big.slice(0, 2).concat(mate || []).map(({ i, best, before, then, canMate }) => ({ i, best, before, then, mate: canMate && then < MATE - 200 }));
+    const top = big[0];
+    if (opt.only) return { puzzles };
+    if (!top) return { none: true, puzzles };
+    return Object.assign(top, turn(g, top.i), { puzzles, why: why(at[top.i], g.moves[top.i], 450), missed: gain(at[top.i], top.best, 450) });
   }
-  // The player's new try at the turning point.
+  // The position before one of the player's moves, as judge() needs it.
+  function turn(g, i) {
+    let p = new S.Position(Int8Array.from(g.start), 0);
+    for (const m of g.moves.slice(0, i)) p = after(p, m);
+    return { board: Array.from(p.b), side: g.side, played: g.moves[i], n: (i >> 1) + 1 };
+  }
+  // The player's new try at the turning point. With r.mate, only a move that still forces checkmate will do.
   function judge(r, m) {
     const pos = new S.Position(Int8Array.from(r.board), r.side);
     if (m === r.best) return { ok: true, best: true, why: { line: line(pos, m, 200) } };
-    const v = -look(after(pos, m), 900).score, ok = chance(r.before) - chance(v) < GOOD;
+    const v = -look(after(pos, m), 900).score, ok = r.mate ? v > MATE - 200 : chance(r.before) - chance(v) < GOOD;
     return { ok, best: false, score: v, why: ok ? { line: line(pos, m, 200) } : why(pos, m, 250) };
   }
-  root.SittuyinReview = { review, judge, chance, after, look };
+  root.SittuyinReview = { review, turn, judge, chance, after, look };
 })(typeof self !== 'undefined' ? self : this);
